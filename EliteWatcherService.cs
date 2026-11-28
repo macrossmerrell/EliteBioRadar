@@ -888,8 +888,16 @@ namespace EliteBioRadar
                 var ownStar = ownStarId >= 0 ? stars.FirstOrDefault(x => x.BodyID == ownStarId) : null;
                 if (ownStar != null && ownDist >= 5e8 && ownDist <= (ownStar.SurfaceTemperature < 2400 ? 4.5e11 : 2.2e11))
                 {
-                    double ol = LumOf(ownStar), oau = ownDist / 1.496e11;
-                    return (ownStar.SurfaceTemperature, ownDist, ol / (oau * oau), ol);
+                    double ol = LumOf(ownStar), oau = ownDist / 1.496e11, ownFlux = ol / (oau * oau);
+                    // ...unless the own star is so faint that another star swamps it (real: the moons of the 332 K Y dwarf 3 in Qiedea YM-Q d6-22, 0.14 and 0.23 AU out, took the F primary's
+                    // white light 7 AU away, which gives them 20 000 to 56 000 times more; every verdict body lit by its own star had another star at 3.4 times at most). Then the brightest star lights it.
+                    bool swamped = stars.Any(o =>
+                    {
+                        if (o.BodyID == ownStar.BodyID) return false;
+                        double od = Math.Abs(d.DistanceFromArrivalLS - o.DistanceFromArrivalLS) * 299792458.0 / 1.496e11;
+                        return od > 0 && LumOf(o) / (od * od) >= 100 * ownFlux;
+                    });
+                    if (!swamped) return (ownStar.SurfaceTemperature, ownDist, ownFlux, ol);
                 }
                 double OtherRelFlux(BodyScanDetail o)
                 {

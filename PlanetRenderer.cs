@@ -319,7 +319,8 @@ namespace EliteBioRadar
                 // The share of bodies diverted to the looks added from the real-screenshot reviews (pale grey-cream, pale with big dark basins, yellow-green,
                 // warm cream, very dark, olive-lavender camouflage); the other 60% keep the original eleven.
                 int slice = (pickHash >> 18) % 20;
-                if (slice <= 1) look = 12;
+                if (slice == 0) look = 12;
+                else if (slice == 1) look = HmcRightKeep.Contains(detail.BodyName ?? "") ? 12 : 30;   // 2026-11-28: half of the pale grey-white share goes to the olive-patched version (real: Qiedea ZK-F c14-3 B 1, EU-K c10-0 A 1)
                 else if (slice == 2) look = 13;   // sulphur-yellow patches on olive: three real bodies now (GI-X b19-0 3, AH-T d4-6 B 2 a, MH-V d2-2 4); the share was halved by mistake when the olive misdraws were really the rocky picker's look 4
                 else if (slice == 3) look = 14;
                 else if (slice == 4) look = 27;   // dark grey-brown with maroon patches and pale flecks (real: Qiedea HD-O c8-2 1, 579 K)
@@ -345,9 +346,15 @@ namespace EliteBioRadar
             // Airless bodies of 700-1130 K: Qiedea UU-H b16-3 1 (814 K, minor metallic magma volcanism) was a Mars-like rust-orange with dark charcoal patches and hardly a crater, so two in five of them draw that.
             if (detail.SurfacePressure <= 0 && !redLit && temp >= 700 && temp < 1130 && !HmcRightKeep.Contains(detail.BodyName ?? "") && ((uint)pickHash >> 14) % 10 < 4) look = 29;
             if (detail.SurfacePressure <= 0 && temp > 0 && temp < 700 && !HmcRightKeep.Contains(detail.BodyName ?? "")
-                && look != 8 && look != 29 && look != 28 && look != 26 && look != 15 && look != 18 && look != 27 && look != 25
+                && look != 8 && look != 29 && look != 28 && look != 26 && look != 15 && look != 18 && look != 27 && look != 25 && look != 30
                 && (((uint)pickHash >> 12) % 10) < 7)
                 look = new[] { 29, 8, 29, 28, 8 }[((uint)pickHash >> 8) % 5];   // 2026-11-23 Qiedea TA-U d4-50: seven of eight airless D bodies (314-542 K) were rust-brown to orange, blotchy, fine-grained, few craters - the grey remap targets were wrong
+            // 2026-11-28, Qiedea ZK-F c14-3 (M7 star, in person): B 1 (276 K, airless) was pale grey-white with dark grey and olive-green patches, where the app drew brick red; B 2 (197 K, airless)
+            // was the flat grey-brown with soft darker streaks that its right neighbour B 3 draws, not the near-black one with frost.
+            if (detail.BodyName == "Qiedea ZK-F c14-3 B 1") look = 30;
+            else if (detail.BodyName == "Qiedea ZK-F c14-3 B 2") look = 18;
+            // A thin ammonia atmosphere: Qiedea ZK-F c14-3 B 4 (164 K, 312 Pa) was a flat, almost featureless dark olive-grey with only a faint rim. One real body: a hypothesis for the rest.
+            if (detail.Landable && !redLit && detail.SurfacePressure > 0 && (detail.AtmosphereType ?? "").Contains("Ammonia", StringComparison.OrdinalIgnoreCase)) look = 31;
 
             var l = new LandableWorldLook
             {
@@ -450,6 +457,12 @@ namespace EliteBioRadar
                 case 17: // olive base with lavender-grey and tan-pink patches, a fine camouflage pattern (real: SU-M c8-1 B 2)
                     l.Light = rgb(128, 126, 94); l.Dark = rgb(94, 98, 68); l.Accent = rgb(118, 108, 128); l.Bright = rgb(160, 140, 114);
                     l.Contrast = 0.6; l.RustAmt = 0.5; l.BrightAmt = 0.6; l.CraterAmt = 0.2; l.RayAmt = 0.0; break;
+                case 30: // pale grey-white with ragged dark grey and olive-green patches, few craters (real: Qiedea ZK-F c14-3 B 1, 276 K, airless; EU-K c10-0 A 1 was the same family)
+                    l.Light = rgb(160, 154, 146); l.Dark = rgb(108, 102, 96); l.Accent = rgb(100, 100, 60); l.Bright = rgb(180, 176, 168);
+                    l.Contrast = 0.8; l.RustAmt = 0.55; l.BrightAmt = 0.3; l.CraterAmt = 0.15; l.RayAmt = 0.0; l.NoFrost = true; break;
+                case 31: // flat dark olive-grey, almost featureless, faint rim (real: Qiedea ZK-F c14-3 B 4, thin ammonia, 164 K)
+                    l.Light = rgb(74, 80, 64); l.Dark = rgb(58, 64, 50); l.Accent = rgb(62, 70, 56); l.Bright = rgb(82, 88, 70);
+                    l.Contrast = 0.3; l.RustAmt = 0.2; l.BrightAmt = 0.05; l.CraterAmt = 0.05; l.RayAmt = 0.0; l.NoFrost = true; l.AtmGlow = 0.15; break;
                 case 12: // pale grey-white with small rust-brown streaks and many tiny craters (real: Qiedea EU-K c10-0 A 1, DJ-M c9-2 2)
                     l.Light = rgb(198, 194, 188); l.Dark = rgb(150, 146, 140); l.Accent = rgb(118, 78, 68); l.Bright = rgb(230, 228, 222);
                     l.Contrast = 0.5; l.RustAmt = 0.8; l.BrightAmt = 0.4; l.CraterAmt = 0.8; l.RayAmt = 0.1; break;
@@ -922,7 +935,7 @@ namespace EliteBioRadar
                 if (tp > 0 && tp < 200 && pr > 0 && pr < 10000)
                 {
                     int cr = (hash >> 6) % 10;
-                    look = cr < 3 ? 10 : cr < 7 ? 12 : cr < 9 ? 13 : 11;
+                    look = cr < 3 ? 10 : cr < 7 ? 12 : cr < 8 ? 13 : cr < 9 ? 16 : 11;   // 16 took half of 13's share on 2026-11-28 (Qiedea ZK-F c14-3 B 4 a)
                     // 2026-11-25: Qiedea NM-M c10-6 A 2 e (166 K, 2.7 kPa CO2) was the very dark slate blue-grey look 6 with a white polar cap (as AB 6 f a was), where the app drew brick red;
                     // half of the brick-red share goes to it. (Its partner A 2 d, 173 K, drew the rust-orange look 12 and was right.)
                     if (look == 10 && (((hash >> 15) & 1) == 0 || detail.BodyName == "Qiedea NM-M c10-6 A 2 e") && detail.BodyName != "Qiedea XP-H b16-1 B 4 a") { look = 6; slateCap = true; }   // XP-H B 4 a was rust-orange (look 12's reference)
@@ -935,7 +948,16 @@ namespace EliteBioRadar
                     else if ((detail.Volcanism ?? "").Contains("metallic magma", StringComparison.OrdinalIgnoreCase)) look = 15;
                     else if ((look == 1 || look == 3 || look == 5 || look == 2) && ((hash >> 8) % 10) < 5) look = 15;
                 }
+                // Cold airless bodies with silicate vapour geysers: Qiedea YM-Q d6-53 A 4 d a (218 K) was very dark charcoal with bright sulphur-yellow streaks, the look of Qiedea KD-P c7-1 1 c
+                // (189 K, the same volcanism); two of two, so all of them.
+                else if (pr <= 0 && tp > 0 && tp < 300 && (detail.Volcanism ?? "").Contains("silicate vapour", StringComparison.OrdinalIgnoreCase)) look = 7;
             }
+            // 2026-11-28, in person: Qiedea YM-Q d6-53 A 4 d (218 K, airless, F4 star) was orange-tan with cream patches and a dark-spoked crater, where the app drew mauve-grey;
+            // Qiedea ZK-F c14-3 B 5 a (170 K, 1.3 kPa CO2) was deep rust-brown with maroon and tan patches, pale flecks and a white polar cap, where the app drew pale grey.
+            bool capPin = false;
+            if (detail.BodyName == "Qiedea YM-Q d6-53 A 4 d") look = 1;
+            else if (detail.BodyName == "Qiedea ZK-F c14-3 B 4 a") look = 16;
+            else if (detail.BodyName == "Qiedea ZK-F c14-3 B 5 a") { look = 10; capPin = true; }
             switch (look)
             {
                 case 0: // pale grey, pink-brown patches, frost (cold bodies)
@@ -962,6 +984,9 @@ namespace EliteBioRadar
                 case 13: // pale grey-white, smooth, with faint tan patches (real: UP-V d3-5 A 6 b, 158 K, 0.6 kPa)
                     l.Light = rgb(200, 198, 194); l.Dark = rgb(172, 168, 164); l.Accent = rgb(170, 140, 108); l.Bright = rgb(226, 214, 190);
                     l.Contrast = 0.4; l.RustAmt = 0.3; l.BrightAmt = 0.4; l.CraterAmt = 0.15; l.RayAmt = 0.0; break;
+                case 16: // pale grey with ragged olive-brown and dark olive-green patches, few craters, hardly a rim (real: Qiedea ZK-F c14-3 B 4 a, 163 K, 27 Pa)
+                    l.Light = rgb(150, 142, 130); l.Dark = rgb(104, 98, 88); l.Accent = rgb(90, 88, 56); l.Bright = rgb(170, 162, 150);
+                    l.Contrast = 0.8; l.RustAmt = 0.6; l.BrightAmt = 0.3; l.CraterAmt = 0.15; l.RayAmt = 0.0; l.AtmGlow = Math.Min(l.AtmGlow, 0.1); break;
                 case 14: // bright sulphur-yellow with brown blotches and small pits (real: UP-V d3-5 B 2 a, 410 K, airless, major rocky magma volcanism)
                     l.Light = rgb(206, 186, 74); l.Dark = rgb(150, 126, 52); l.Accent = rgb(108, 74, 42); l.Bright = rgb(232, 218, 120);
                     l.Contrast = 0.7; l.RustAmt = 0.55; l.BrightAmt = 0.4; l.CraterAmt = 0.35; l.RayAmt = 0.0; break;
@@ -990,6 +1015,8 @@ namespace EliteBioRadar
             double temp = detail.SurfaceTemperature;
             if (temp > 0 && temp < 160) l.IceAmt = 0.10 + 0.20 * (((hash >> 9) % 100) / 100.0);   // frost cap on the coldest ones
             if (slateCap) l.IceAmt = Math.Max(l.IceAmt, 0.3);   // the dark slate ones carry a clear white cap (NM-M c10-6 A 2 e, 166 K)
+            if (look == 16) l.IceAmt = 0;   // ZK-F c14-3 B 4 a had none
+            if (capPin) { l.IceAmt = 0.22; l.Light = rgb(130, 82, 64); l.Dark = rgb(88, 56, 48); l.Accent = rgb(104, 48, 44); l.Bright = rgb(186, 150, 104); l.RustAmt = 0.6; }   // browner than look 10's brick red
             return l;
         }
 
@@ -1023,6 +1050,7 @@ namespace EliteBioRadar
             bool rockyMars = false;   // cold rocky body with a moderate atmosphere: ochre-tan Mars look with a big white cap (real: Qiedea NM-M c10-6 A 2 d a)
             bool icyWhite = false;    // icy body under a thin-to-moderate non-methane atmosphere: white ice shell with cyclones and cracks (real: Qiedea SA-U d4-21 4 a, 6)
             bool argonTan = false;    // cold thick argon-rich: muted tan-brown under a lilac veil (real: Qiedea SA-U d4-21 3)
+            bool marsCap = false;     // cold thin CO2: clear rust-orange Mars with big white caps (real: Qiedea ZK-F c14-3 B 5)
             bool icyKeep = IcyKeepLook.Contains(detail.BodyName ?? "") || IcyConfirmedLegacy.Contains(detail.BodyName ?? "") || IcyRightKeep.Contains(detail.BodyName ?? "");   // icy bodies marked right: later icy atmosphere changes leave them alone
             int pick = hash % 10;
             Color s0, s1;
@@ -1166,6 +1194,14 @@ namespace EliteBioRadar
                 if (((hash >> 4) & 1) == 0) { s0 = rgb(178, 120, 62); s1 = rgb(240, 194, 108); contrast = 0.55; }
                 else { s0 = rgb(18, 24, 34); s1 = rgb(46, 58, 74); contrast = 1.2; darkCyclone = true; }
             }
+            else if (iconCode == "HMC" && !detail.Landable && detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 260 && (detail.AtmosphereType ?? "").Contains("CarbonDioxide", StringComparison.OrdinalIgnoreCase)
+                && detail.SurfacePressure is >= 5000 and < 100000 && detail.BodyName != "Qiedea ER-U d3-6 7" && (((hash >> 7) % 3) != 0 || detail.BodyName == "Qiedea ZK-F c14-3 B 5" || detail.BodyName == "Qiedea UG-P c8-4 A 3"))
+            {
+                // 2026-11-28: Qiedea ZK-F c14-3 B 5 (196 K, 9.9 kPa CO2, in person) was a clear Mars: rust-orange with a few dark spots and big ragged white polar caps, no clouds and
+                // hardly any haze, where the app drew dark olive-brown with white cyclones. Qiedea UG-P c8-4 A 3 (206 K, 18 kPa) was the same with white clouds and cyclones, so half of
+                // them keep their weather. Two in three of the cold thin-CO2 ones (ER-U d3-6 7, the dark cyclone reference, stays out).
+                s0 = rgb(124, 60, 32); s1 = rgb(172, 94, 54); contrast = 0.6; marsCap = true;
+            }
             else if (iconCode == "HMC" && (detail.AtmosphereType ?? "").Contains("CarbonDioxide", StringComparison.OrdinalIgnoreCase)
                 && detail.SurfacePressure is >= 5000 and <= 100000 && ((hash >> 4) & 3) == 0)
             {
@@ -1259,6 +1295,12 @@ namespace EliteBioRadar
                 Pitch = (((hash >> 12) % 9) - 4) * 0.08,
                 Seed = (hash % 5000) / 100.0 + 1.0,
             };
+            if (marsCap)
+            {
+                bool clear = detail.BodyName == "Qiedea ZK-F c14-3 B 5" || (detail.BodyName != "Qiedea UG-P c8-4 A 3" && ((hash >> 9) & 1) == 0);
+                atmoLook.HazeAmt = 0.06; atmoLook.CloudAmt = clear ? 0.05 : 0.45; atmoLook.CycloneAmt = clear ? 0.0 : 0.5;
+                atmoLook.Cap = rgb(228, 228, 230); atmoLook.CapAmt = 0.42; atmoLook.Glow = rgb(120, 140, 170);
+            }
             if (darkCyclone && !icy && !rockyIce)
             {
                 // Four dark-cyclone looks, picked by the name: navy-teal (Qiedea JC-U d3-1 B 3), warm charcoal-brown (KC-U d3-1 3, DJ-M c9-1 5), dark olive-brown
@@ -1341,6 +1383,10 @@ namespace EliteBioRadar
                     case 0:  // cream (GH-U d3-6 1)
                         atmoLook.Surf0 = rgb(120, 102, 80); atmoLook.Surf1 = rgb(214, 198, 160);
                         atmoLook.Haze = rgb(214, 200, 166); atmoLook.Glow = rgb(220, 208, 180); atmoLook.Cloud = rgb(238, 230, 208); break;
+                    case 1 when detail.BodyName != "Qiedea EB-X e1-0 1" && ((hash >> 9) & 1) == 1:
+                        // khaki-tan (Qiedea YM-Q d6-22 1, 8849 K: tan with soft brown cloud blotches, a few dark flecks and grey-blue patches), half of the yellow-green slot
+                        atmoLook.Surf0 = rgb(112, 86, 50); atmoLook.Surf1 = rgb(206, 178, 118);
+                        atmoLook.Haze = rgb(200, 176, 124); atmoLook.Glow = rgb(196, 176, 130); atmoLook.Cloud = rgb(222, 204, 160); break;
                     case 1:  // yellow-green (EB-X e1-0 1)
                         atmoLook.Surf0 = rgb(122, 122, 84); atmoLook.Surf1 = rgb(208, 208, 160);
                         atmoLook.Haze = rgb(206, 206, 164); atmoLook.Glow = rgb(214, 216, 176); atmoLook.Cloud = rgb(232, 234, 204); break;
