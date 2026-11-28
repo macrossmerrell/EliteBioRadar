@@ -4791,7 +4791,7 @@ namespace EliteBioRadar
         // letter (base-26, so multi-letter designations still order correctly); a token BEFORE
         // it (the star letter) is never misread as one. Anything unparseable sorts last rather
         // than crashing.
-        private static (int prefixLen, string prefix, int planetNum, int moonLetter) ShortNameOrderKey(string shortName)
+        private static (int prefixLen, string prefix, int planetNum, long moonLetter) ShortNameOrderKey(string shortName)
         {
             if (string.IsNullOrEmpty(shortName)) return (int.MaxValue, "", int.MaxValue, int.MaxValue);
             var parts = shortName.Split(' ');
@@ -4803,13 +4803,22 @@ namespace EliteBioRadar
             // (B 3, B 6, B 7, then C 3) instead of interleaving by planet number across stars. No star letters (the primary) sorts first.
             string prefix = numIdx > 0 ? string.Join(" ", parts.Take(numIdx)).ToUpperInvariant() : "";
 
-            int moonLetter = 0;
-            if (numIdx >= 0 && numIdx == parts.Length - 2)
+            // Every moon level after the number counts, three digits per level: A 4 (0) < A 4 a (1 000 000) < A 4 a a (1 001 000) < A 4 d (4 000 000) < A 4 d a (4 001 000).
+            // (Only the last word used to be read, and only when it came straight after the number, so the moon of a moon "A 4 d a" got 0 and sorted ahead of "A 4 a".)
+            long moonLetter = 0;
+            if (numIdx >= 0)
             {
-                foreach (var ch in parts[^1].ToLowerInvariant())
+                long scale = 1_000_000;
+                for (int i = numIdx + 1; i < parts.Length; i++)
                 {
-                    if (ch < 'a' || ch > 'z') { moonLetter = int.MaxValue; break; }
-                    moonLetter = moonLetter * 26 + (ch - 'a' + 1);
+                    int v = 0;
+                    foreach (var ch in parts[i].ToLowerInvariant())
+                    {
+                        if (ch < 'a' || ch > 'z') { v = 999; break; }
+                        v = Math.Min(v * 26 + (ch - 'a' + 1), 999);
+                    }
+                    moonLetter += v * scale;
+                    scale = Math.Max(scale / 1000, 1);
                 }
             }
             return (prefix.Length, prefix, planetNum, moonLetter);
