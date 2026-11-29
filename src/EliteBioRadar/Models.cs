@@ -327,6 +327,17 @@ namespace EliteBioRadar
         // placement (bucketed into distance bands, see RingForDistance in MainWindow.xaml.cs)
         // instead of the arbitrary scan-order slot it used before.
         public double SemiMajorAxis { get; set; }
+        // The rest of the Scan event's orbit (System Map window): degrees for the angles, seconds for the period. MeanAnomaly is the body's place on
+        // its orbit at ScanTime (the event's timestamp), so the map can place it where it is now. OrbitalPeriod 0 = no orbit given (the arrival star).
+        public double Eccentricity       { get; set; }
+        public double OrbitalInclination { get; set; }
+        public double Periapsis          { get; set; }
+        public double AscendingNode      { get; set; }
+        public double MeanAnomaly        { get; set; }
+        public double OrbitalPeriod      { get; set; }
+        public DateTime ScanTime         { get; set; }
+        // Parents exactly as the game lists them, nearest first: ("Null"|"Planet"|"Star"|"Ring", BodyID). Empty for the system's root body.
+        public List<(string Kind, int Id)> ParentChain { get; set; } = new();
         public List<RingInfo> Rings      { get; set; } = new();
         public int BioSignalCount { get; set; }
         public int GeoSignalCount { get; set; }

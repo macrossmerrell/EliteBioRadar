@@ -4364,6 +4364,25 @@ namespace EliteBioRadar
             }
         }
 
+        private SystemMapWindow? _systemMapWindow;
+
+        private void BtnSystemMap_Click(object sender, RoutedEventArgs e)
+        {
+            if (_watcher == null) return;
+            if (_systemMapWindow != null) { _systemMapWindow.Activate(); return; }
+            try
+            {
+                _systemMapWindow = new SystemMapWindow(_watcher) { Owner = this };
+                _systemMapWindow.Closed += (_, __) => _systemMapWindow = null;
+                _systemMapWindow.Show();
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"BtnSystemMap_Click EXCEPTION: {ex}");
+                _systemMapWindow = null;
+            }
+        }
+
         private SystemScanWindow? _systemScanWindow;
 
         private void BtnSystemScan_Click(object sender, RoutedEventArgs e) => OpenSystemScanWindow();

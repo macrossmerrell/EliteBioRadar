@@ -59,6 +59,12 @@ namespace EliteBioRadar
         public bool    SystemScanHideBelts     { get; set; } = false;
         public bool    SystemScanHideFullMaterials { get; set; } = false;
 
+        // System Map (orrery) window placement.
+        public double? SystemMapLeft   { get; set; } = null;
+        public double? SystemMapTop    { get; set; } = null;
+        public double? SystemMapWidth  { get; set; } = null;
+        public double? SystemMapHeight { get; set; } = null;
+
         // Star Finder window — same "remember placement" convention, but no "was open" flag:
         // unlike Scan Log/System Scan this isn't a live monitor of the current system, just a
         // one-off lookup tool, so it doesn't reopen automatically on the next launch.

@@ -2325,6 +2325,47 @@ namespace EliteBioRadar
 
         // Shared star/planet field extraction for a "Scan" event — used both by the live
         // dispatcher (ProcessJournalLine) and by BackfillInfoPanelState's historical replay.
+        private static DateTime ReadUtc(JObject obj)
+        {
+            var t = obj.Value<DateTime?>("timestamp");
+            if (!t.HasValue) return DateTime.UtcNow;
+            return t.Value.Kind == DateTimeKind.Local ? t.Value.ToUniversalTime() : DateTime.SpecifyKind(t.Value, DateTimeKind.Utc);
+        }
+
+        // ScanBaryCentre orbits (the shared centre of a binary pair, Null entries in Parents), per system then BodyID. Kept for the System Map
+        // window, from the startup replay and live lines alike. Only the orbit fields of the BodyScanDetail are filled.
+        private readonly Dictionary<string, Dictionary<int, BodyScanDetail>> _baryOrbits = new(StringComparer.OrdinalIgnoreCase);
+
+        private void StoreBaryCentre(JObject obj)
+        {
+            string sys = obj.Value<string>("StarSystem") ?? "";
+            int id = obj.Value<int?>("BodyID") ?? -1;
+            if (sys.Length == 0 || id < 0) return;
+            var b = new BodyScanDetail
+            {
+                BodyID = id,
+                SemiMajorAxis      = obj.Value<double?>("SemiMajorAxis") ?? 0,
+                Eccentricity       = obj.Value<double?>("Eccentricity") ?? 0,
+                OrbitalInclination = obj.Value<double?>("OrbitalInclination") ?? 0,
+                Periapsis          = obj.Value<double?>("Periapsis") ?? 0,
+                AscendingNode      = obj.Value<double?>("AscendingNode") ?? 0,
+                MeanAnomaly        = obj.Value<double?>("MeanAnomaly") ?? 0,
+                OrbitalPeriod      = obj.Value<double?>("OrbitalPeriod") ?? 0,
+                ScanTime           = ReadUtc(obj),
+            };
+            lock (_baryOrbits)
+            {
+                if (!_baryOrbits.TryGetValue(sys, out var d)) _baryOrbits[sys] = d = new Dictionary<int, BodyScanDetail>();
+                d[id] = b;
+            }
+        }
+
+        public Dictionary<int, BodyScanDetail> GetBaryCentreOrbits(string system)
+        {
+            lock (_baryOrbits)
+                return _baryOrbits.TryGetValue(system ?? "", out var d) ? new Dictionary<int, BodyScanDetail>(d) : new Dictionary<int, BodyScanDetail>();
+        }
+
         internal static BodyScanDetail ParseBodyScanDetail(JObject obj, string bodyName, bool isStar)
         {
             var detail = new BodyScanDetail
@@ -2339,7 +2380,18 @@ namespace EliteBioRadar
                 WasDiscovered      = obj.Value<bool?>("WasDiscovered"),
                 WasMapped          = obj.Value<bool?>("WasMapped"),
                 WasFootfalled      = obj.Value<bool?>("WasFootfalled"),
+                Eccentricity       = obj.Value<double?>("Eccentricity") ?? 0,
+                OrbitalInclination = obj.Value<double?>("OrbitalInclination") ?? 0,
+                Periapsis          = obj.Value<double?>("Periapsis") ?? 0,
+                AscendingNode      = obj.Value<double?>("AscendingNode") ?? 0,
+                MeanAnomaly        = obj.Value<double?>("MeanAnomaly") ?? 0,
+                OrbitalPeriod      = obj.Value<double?>("OrbitalPeriod") ?? 0,
+                ScanTime           = ReadUtc(obj),
             };
+            if (obj["Parents"] is JArray chainArr)
+                foreach (var p in chainArr)
+                    if (p is JObject po && po.Properties().FirstOrDefault() is JProperty jp && jp.Value.Type == JTokenType.Integer)
+                        detail.ParentChain.Add((jp.Name, (int)jp.Value));
 
             // Parents[0] is USUALLY the immediate parent — {"Star":N} for a planet orbiting the
             // star directly, {"Planet":N} for a moon orbiting another planet — but a co-orbital
@@ -2615,6 +2667,8 @@ namespace EliteBioRadar
                         if (!string.IsNullOrEmpty(mb)) mappedBodies.Add(mb);
                         continue;
                     }
+
+                    if (ev == "ScanBaryCentre") { StoreBaryCentre(obj); continue; }
 
                     if (ev == "Scan")
                     {
@@ -4503,6 +4557,7 @@ namespace EliteBioRadar
                     TargetEvent?.Invoke($"{(obj.Value<string>("LegalStatus") ?? "").ToUpperInvariant()}|{tShip}|{(tPilot.Length > 0 ? tPilot : "UNKNOWN PILOT")}|{Clean(obj.Value<string>("PilotRank") ?? "")}|{Clean(obj.Value<string>("Faction") ?? "")}|{(obj.Value<double?>("ShieldHealth") ?? 100).ToString("0", inv)}|{(obj.Value<double?>("HullHealth") ?? 100).ToString("0", inv)}|{obj.Value<long?>("Bounty") ?? 0}");
                 }
             }
+            if (!backfill && evt == "ScanBaryCentre") StoreBaryCentre(obj);
             if (!backfill && evt == "ScanBaryCentre")
             {
                 string bSys = obj.Value<string>("StarSystem") ?? "";

@@ -163,6 +163,26 @@
                     </Viewbox>
                 </Button>
 
+                <!-- System Map (orrery): docks just left of System Scan. -->
+                <Button x:Name="btnSystemMap" DockPanel.Dock="Right"
+                        Width="30" Height="30"
+                        Background="Transparent" BorderThickness="0"
+                        Cursor="Hand" Padding="0" VerticalAlignment="Center"
+                        Click="BtnSystemMap_Click"
+                        ToolTip="System Map — live orrery of the current system">
+                    <Viewbox Width="20" Height="20">
+                        <Canvas Width="24" Height="24">
+                            <Ellipse Canvas.Left="9.5" Canvas.Top="9.5" Width="5" Height="5" Fill="#00e5ff"/>
+                            <Ellipse Canvas.Left="2" Canvas.Top="7" Width="20" Height="10" Stroke="#00e5ff" StrokeThickness="1.2">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-20" CenterX="10" CenterY="5"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Canvas.Left="18.2" Canvas.Top="6.2" Width="3.6" Height="3.6" Fill="#00e5ff"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+
                 <!-- Declared after btnSettings so it docks to Settings' visual left
                      (DockPanel.Dock="Right" stacks right-to-left in declaration order) -->
                 <Button x:Name="btnScanLog" DockPanel.Dock="Right"

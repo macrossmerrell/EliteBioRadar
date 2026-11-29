@@ -1,0 +1,831 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace EliteBioRadar
+{
+    // System Map: a live orrery of the current system, built from the journal's own orbits (Scan: SemiMajorAxis, Eccentricity, OrbitalInclination,
+    // Periapsis, AscendingNode, MeanAnomaly at the event's timestamp, OrbitalPeriod, Parents; ScanBaryCentre for the shared centres of pairs).
+    // Bodies sit where the game has them now. Distances are compressed (log scale) so a moon a few thousand km out and a companion star thousands
+    // of Ls away fit one screen; orbit shapes, tilts and phases are real. Only scanned bodies appear.
+    public partial class SystemMapWindow : Window
+    {
+        private readonly EliteWatcherService _watcher;
+        private readonly DispatcherTimer _watchTimer;
+        private string _lastSignature = "";
+
+        private static readonly SolidColorBrush CardBright = Frozen("#E6F1FB");
+        private static readonly SolidColorBrush CardMid    = Frozen("#B5D4F4");
+        private static readonly SolidColorBrush CardDim    = Frozen("#85B7EB");
+        private static readonly SolidColorBrush BioGreen   = Frozen("#97C459");
+        private static readonly SolidColorBrush GeoAmber   = Frozen("#FAC775");
+        private static readonly SolidColorBrush FfViolet   = Frozen("#AFA9EC");
+        private static readonly SolidColorBrush ButtonOn   = Frozen("#185FA5");
+        private static readonly SolidColorBrush ButtonOff  = Frozen("#08101c");
+
+        private static SolidColorBrush Frozen(string hex)
+        {
+            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+            b.Freeze();
+            return b;
+        }
+
+        public SystemMapWindow(EliteWatcherService watcher)
+        {
+            InitializeComponent();
+            _watcher = watcher;
+
+            var saved = AppSettings.Load();
+            if (saved.SystemMapLeft.HasValue && saved.SystemMapTop.HasValue)
+            {
+                double left = saved.SystemMapLeft.Value, top = saved.SystemMapTop.Value;
+                double width = saved.SystemMapWidth ?? Width, height = saved.SystemMapHeight ?? Height;
+                bool onScreen = System.Windows.Forms.Screen.AllScreens.Any(s =>
+                    left < s.WorkingArea.Right && left + width > s.WorkingArea.Left &&
+                    top < s.WorkingArea.Bottom && top + height > s.WorkingArea.Top);
+                if (onScreen)
+                {
+                    Left = left; Top = top; Width = width; Height = height;
+                    WindowStartupLocation = WindowStartupLocation.Manual;
+                }
+            }
+
+            orrery.SelectionChanged += ShowCard;
+            orrery.FrameDrawn += () =>
+            {
+                txtClock.Text = orrery.SimTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + (orrery.Speed == 1 ? "  LIVE" : "");
+                txtZoom.Text = $"zoom {orrery.Zoom:0.0}×";
+            };
+            UpdateSpeedButtons();
+
+            Rebuild();
+            _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _watchTimer.Tick += (_, __) =>
+            {
+                var sig = Signature();
+                if (sig != _lastSignature) Rebuild();
+                orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
+            };
+            _watchTimer.Start();
+
+            Closed += (_, __) =>
+            {
+                _watchTimer.Stop();
+                orrery.Stop();
+                var s = AppSettings.Load();
+                s.SystemMapLeft = Left; s.SystemMapTop = Top; s.SystemMapWidth = Width; s.SystemMapHeight = Height;
+                AppSettings.Save(s);
+            };
+        }
+
+        private List<BodyScanDetail> SystemBodies()
+        {
+            var list = _watcher.GetCurrentSystemBodyDetails();
+            var star = _watcher.CurrentStarDetail;
+            if (star != null && !list.Any(b => string.Equals(b.BodyName, star.BodyName, StringComparison.OrdinalIgnoreCase))) list.Add(star);
+            string sys = _watcher.StarSystem ?? "";
+            return list.Where(b => !b.IsBelt && b.BodyID >= 0 &&
+                    (string.Equals(b.BodyName, sys, StringComparison.OrdinalIgnoreCase) || b.BodyName.StartsWith(sys + " ", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+
+        private string Signature()
+        {
+            string sys = _watcher.StarSystem ?? "";
+            var bodies = SystemBodies();
+            return sys + "#" + bodies.Count + "#" + _watcher.GetBaryCentreOrbits(sys).Count + "#" +
+                   string.Join(",", bodies.OrderBy(b => b.BodyID).Select(b => $"{b.BodyID}:{b.BioSignalCount}:{b.GeoSignalCount}:{b.WasFootfalled}"));
+        }
+
+        private void Rebuild()
+        {
+            _lastSignature = Signature();
+            string sys = _watcher.StarSystem ?? "";
+            txtSysName.Text = string.IsNullOrEmpty(sys) ? "—" : sys.ToUpperInvariant();
+            var bodies = SystemBodies();
+            orrery.SetSystem(sys, bodies, _watcher.GetBaryCentreOrbits(sys));
+            orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
+            txtEmpty.Visibility = bodies.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowCard();
+        }
+
+        private void BtnSpeed_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button b && double.TryParse(b.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s)) orrery.Speed = s;
+            UpdateSpeedButtons();
+        }
+
+        private void BtnNow_Click(object sender, RoutedEventArgs e)
+        {
+            orrery.Speed = 1;
+            orrery.ResetTime();
+            UpdateSpeedButtons();
+        }
+
+        private void BtnFit_Click(object sender, RoutedEventArgs e) => orrery.ResetView();
+
+        private void UpdateSpeedButtons()
+        {
+            foreach (var b in new[] { btnSpeedLive, btnSpeed10m, btnSpeed30m, btnSpeed1h, btnSpeed4h, btnSpeed8h, btnSpeed1d, btnSpeed10d })
+            {
+                bool on = double.TryParse(b.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s == orrery.Speed;
+                b.Background = on ? ButtonOn : ButtonOff;
+                b.Foreground = on ? CardBright : CardDim;
+            }
+        }
+
+        // The info card for the selected body (or barycentre).
+        private void ShowCard()
+        {
+            var n = orrery.Selected;
+            infoStack.Children.Clear();
+            if (n == null) { infoCard.Visibility = Visibility.Collapsed; return; }
+            infoCard.Visibility = Visibility.Visible;
+
+            void Line(string text, Brush brush, double size = 12, bool bold = false) =>
+                infoStack.Children.Add(new TextBlock { Text = text, Foreground = brush, FontSize = size, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) });
+
+            var d = n.Detail;
+            Line(n.Label, CardBright, 13, true);
+            if (n.IsBary)
+            {
+                Line("Barycentre", CardMid);
+                Line("members: " + string.Join(", ", n.Kids.Select(k => k.Label)), CardDim);
+            }
+            else if (d == null)
+            {
+                Line(n.IsStar ? "Star (not scanned)" : "Body (not scanned)", CardMid);
+            }
+            else if (d.IsStar)
+            {
+                Line(StarClassNames.GetDisplayName(d.StarType) + $" · {d.StarType}{d.Subclass} {d.Luminosity}".TrimEnd(), CardMid);
+                if (d.StellarMass > 0) Line($"mass {d.StellarMass:0.###} sol · {d.SurfaceTemperature:N0} K", CardDim);
+            }
+            else
+            {
+                Line(d.PlanetClass + (string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ? " · terraformable" : ""), CardMid);
+                string atmo = d.AtmosphereType is "" or "None" ? "no atmosphere" : d.AtmosphereType;
+                Line($"{d.SurfaceGravity / 9.80665:0.00} g · {d.SurfaceTemperature:N0} K · {atmo}", CardDim);
+                if (d.Landable) Line("landable", CardDim);
+            }
+
+            var o = n.Orbit;
+            if (d != null && d.DistanceFromArrivalLS > 0) Line($"{d.DistanceFromArrivalLS:N0} Ls from arrival", CardDim);
+            if (o != null && o.SemiMajorAxis > 0)
+            {
+                double ls = o.SemiMajorAxis / 299792458.0;
+                string a = ls >= 1 ? $"{ls:N0} Ls" : $"{o.SemiMajorAxis / 1000:N0} km";
+                Line($"orbit {a} · ecc {o.Eccentricity:0.00} · inc {o.OrbitalInclination:0}°", CardDim);
+                double days = Math.Abs(o.OrbitalPeriod) / 86400.0;
+                if (days > 0) Line("period " + (days >= 730 ? $"{days / 365.25:0.0} yr" : days >= 2 ? $"{days:0.0} d" : $"{days * 24:0.0} h"), CardDim);
+            }
+            else if (n.Approximate && !n.IsRoot) Line("orbit not scanned · position estimated", CardDim);
+
+            if (d != null && !d.IsStar)
+            {
+                if (d.BioSignalCount > 0) Line($"◆ {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
+                if (d.GeoSignalCount > 0) Line($"▲ {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
+                if (d.Landable && d.WasFootfalled == false) Line("FF  first footfall open", FfViolet);
+            }
+            var moons = n.Kids.Where(k => !k.IsBary && !k.IsStar).Select(k => k.Label).ToList();
+            foreach (var bary in n.Kids.Where(k => k.IsBary)) moons.AddRange(bary.Kids.Select(k => k.Label));
+            if (moons.Count > 0 && !(d?.IsStar ?? n.IsStar) && !n.IsBary) Line("moons: " + string.Join(", ", moons), CardDim);
+        }
+    }
+
+    // The orrery itself: a custom-drawn element redrawn every frame (CompositionTarget.Rendering) while the window is open.
+    public class OrreryView : FrameworkElement
+    {
+        public class Node
+        {
+            public int Id;
+            public bool IsBary, IsStar, IsRoot, MoonLevel, Approximate;
+            public double SubScale = 1;
+            public BodyScanDetail? Detail;
+            public BodyScanDetail? Orbit;          // the orbital elements in use (the body's own, the ScanBaryCentre's, or an estimate)
+            public Node? Parent;
+            public readonly List<Node> Kids = new();
+            public string Label = "";
+            public Color Colour;
+            public double BaseRadius;
+            // per frame
+            public Vec Pos;
+            public Point Screen;
+            public double Depth, Rpx;
+            public bool Visible;
+        }
+
+        public struct Vec
+        {
+            public double X, Y, Z;
+            public Vec(double x, double y, double z) { X = x; Y = y; Z = z; }
+            public static Vec operator +(Vec a, Vec b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+            public static Vec operator -(Vec a, Vec b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+            public static Vec operator *(Vec a, double s) => new(a.X * s, a.Y * s, a.Z * s);
+            public double Len => Math.Sqrt(X * X + Y * Y + Z * Z);
+        }
+
+        private const double LightSecond = 299792458.0;
+        private const double GMsun = 1.32712440018e20;
+
+        private readonly List<Node> _nodes = new();
+        private readonly List<Node> _roots = new();
+        private string _system = "";
+        private double[,] _ref = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };   // turns the system's average orbital plane flat
+        private double _extent = 4;
+
+        // camera: V = shown, T = target (eased towards each frame)
+        private double _yaw = 0.6, _pitch = 55 * Math.PI / 180, _zoom = 1;
+        private double _tYaw = 0.6, _tPitch = 55 * Math.PI / 180, _tZoom = 1;
+        private Vec _centre, _tCentre;
+        private double _panX, _panY;
+        private Node? _follow;
+
+        private DateTime _lastFrame = DateTime.UtcNow;
+        private double _simOffsetSec;
+        public double Speed { get; set; } = 1;
+        public DateTime SimTimeUtc => DateTime.UtcNow.AddSeconds(_simOffsetSec);
+        public double Zoom => _zoom;
+        public Node? Selected { get; private set; }
+        public string CurrentBodyName { get; set; } = "";
+        public event Action? SelectionChanged;
+        public event Action? FrameDrawn;
+
+        private Point _dragStart;
+        private MouseButton? _dragButton;
+        private bool _dragMoved;
+        private double _dragYaw, _dragPitch, _dragPanX, _dragPanY;
+
+        // palette
+        private static readonly Color OrbitCol   = C("#378ADD");
+        private static readonly Color OrbitSel   = C("#B5D4F4");
+        private static readonly Color RingCol    = C("#185FA5");
+        private static readonly Color LabelCol   = C("#E6F1FB");
+        private static readonly Color LeadCol    = C("#378ADD");
+        private static readonly Color BioCol     = C("#97C459");
+        private static readonly Color FfCol      = C("#AFA9EC");
+        private static readonly Color YouCol     = C("#85B7EB");
+        private static readonly Typeface Face = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        private readonly Dictionary<(string, Color, double), FormattedText> _textCache = new();
+
+        private static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+        public OrreryView()
+        {
+            Focusable = true;
+            ClipToBounds = true;
+            CompositionTarget.Rendering += OnFrame;
+        }
+
+        public void Stop() => CompositionTarget.Rendering -= OnFrame;
+
+        private void OnFrame(object? sender, EventArgs e)
+        {
+            var now = DateTime.UtcNow;
+            double dt = Math.Min(0.25, (now - _lastFrame).TotalSeconds);
+            _lastFrame = now;
+            _simOffsetSec += dt * (Speed - 1);
+            InvalidateVisual();
+        }
+
+        public void ResetTime() => _simOffsetSec = 0;
+
+        public void ResetView()
+        {
+            _follow = null;
+            _tCentre = new Vec(0, 0, 0);
+            _tZoom = 1; _panX = _panY = 0;
+            _tPitch = 55 * Math.PI / 180;
+        }
+
+        // ---------------------------------------------------------------- model
+
+        public void SetSystem(string system, List<BodyScanDetail> bodies, Dictionary<int, BodyScanDetail> barys)
+        {
+            bool newSystem = !string.Equals(system, _system, StringComparison.OrdinalIgnoreCase);
+            int selectedId = Selected?.Id ?? -1, followId = _follow?.Id ?? -1;
+            _system = system;
+            _nodes.Clear(); _roots.Clear();
+            var byId = new Dictionary<int, Node>();
+
+            Node Get(int id, string kind)
+            {
+                if (!byId.TryGetValue(id, out var n))
+                {
+                    n = new Node { Id = id, IsBary = kind == "Null", IsStar = kind == "Star" };
+                    byId[id] = n; _nodes.Add(n);
+                }
+                return n;
+            }
+
+            foreach (var b in bodies)
+            {
+                var n = Get(b.BodyID, b.IsStar ? "Star" : "Planet");
+                n.Detail = b; n.IsStar = b.IsStar; n.IsBary = false;
+            }
+            foreach (var b in bodies)
+            {
+                var chain = b.ParentChain;
+                if (chain.Count == 0) continue;
+                var self = byId[b.BodyID];
+                for (int k = 0; k < chain.Count; k++)
+                {
+                    if (chain[k].Kind == "Ring") continue;
+                    var p = Get(chain[k].Id, chain[k].Kind);
+                    if (self.Parent == null && p != self) { self.Parent = p; p.Kids.Add(self); }
+                    self = p;
+                }
+            }
+            foreach (var n in _nodes) if (n.Parent == null) { n.IsRoot = true; _roots.Add(n); }
+
+            // orbits
+            foreach (var n in _nodes)
+            {
+                if (n.IsRoot) { n.Approximate = true; continue; }
+                if (n.Detail != null && (n.Detail.SemiMajorAxis > 0 || n.Detail.OrbitalPeriod != 0)) n.Orbit = n.Detail;
+                else if (n.IsBary && barys.TryGetValue(n.Id, out var bo)) n.Orbit = bo;
+                else { n.Approximate = true; n.Orbit = Estimate(n); }
+            }
+            foreach (var n in _nodes)
+            {
+                var p = n.Parent;
+                n.MoonLevel = p != null && !n.IsStar && ((!p.IsStar && !p.IsBary) || (p.IsBary && p.Kids.Any(k => !k.IsStar && !k.IsBary) && !p.Kids.Any(k => k.IsStar)));
+                if (n.MoonLevel && p != null && p.MoonLevel) n.SubScale = 0.45;
+                if (n.IsBary && n.Kids.Count > 0 && n.Kids.All(k => !k.IsStar) && p != null && !p.IsStar && !p.IsBary) n.MoonLevel = true;
+                n.Label = LabelFor(n);
+                n.Colour = ColourFor(n);
+                n.BaseRadius = RadiusFor(n);
+            }
+            ComputeReferencePlane();
+            _extent = ComputeExtent();
+
+            Selected = byId.TryGetValue(selectedId, out var sel) && !newSystem ? sel : null;
+            _follow = byId.TryGetValue(followId, out var fol) && !newSystem ? fol : null;
+            if (newSystem) ResetView();
+            SelectionChanged?.Invoke();
+        }
+
+        // A node with no orbit of its own in the journal (a barycentre without ScanBaryCentre, an unscanned parent): a circular orbit at the members'
+        // distance from arrival when it hangs off the root, else sitting on its parent. Tilt taken from a member, phase from its id.
+        private BodyScanDetail Estimate(Node n)
+        {
+            var est = new BodyScanDetail { BodyID = n.Id, ScanTime = DateTime.UtcNow };
+            var members = n.Kids.Where(k => k.Detail != null).Select(k => k.Detail!).ToList();
+            if (n.Parent != null && n.Parent.IsRoot && members.Count > 0)
+            {
+                double ls = members.Average(m => m.DistanceFromArrivalLS);
+                if (n.Parent.Detail != null && n.Parent.Detail.IsStar) est.SemiMajorAxis = ls * LightSecond;
+                else est.SemiMajorAxis = ls * LightSecond;
+            }
+            var tilt = members.FirstOrDefault(m => m.OrbitalPeriod != 0);
+            if (tilt != null) { est.OrbitalInclination = tilt.OrbitalInclination; est.AscendingNode = tilt.AscendingNode; }
+            est.MeanAnomaly = (n.Id * 137.5) % 360;
+            double mass = ParentMass(n.Parent);
+            if (est.SemiMajorAxis > 0) est.OrbitalPeriod = 2 * Math.PI * Math.Sqrt(Math.Pow(est.SemiMajorAxis, 3) / (GMsun * mass));
+            return est;
+        }
+
+        private static double ParentMass(Node? p)
+        {
+            if (p == null) return 1;
+            if (p.Detail != null && p.Detail.IsStar && p.Detail.StellarMass > 0) return p.Detail.StellarMass;
+            double m = p.Kids.Where(k => k.Detail != null && k.Detail.IsStar).Sum(k => k.Detail!.StellarMass);
+            return m > 0 ? m : 1;
+        }
+
+        private string LabelFor(Node n)
+        {
+            if (n.IsBary) return "barycentre " + n.Id;
+            string name = n.Detail?.BodyName ?? "";
+            if (name.Length == 0) return (n.IsStar ? "star " : "body ") + n.Id;
+            if (string.Equals(name, _system, StringComparison.OrdinalIgnoreCase)) return "A";
+            if (name.StartsWith(_system + " ", StringComparison.OrdinalIgnoreCase)) return name.Substring(_system.Length + 1);
+            return name;
+        }
+
+        private static Color ColourFor(Node n)
+        {
+            var d = n.Detail;
+            if (n.IsBary) return C("#378ADD");
+            if (d == null) return C("#4c6a8a");
+            if (d.IsStar)
+            {
+                string t = d.StarType ?? "";
+                if (t.StartsWith("D")) return C("#E6F1FB");
+                if (t == "N") return C("#B5D4F4");
+                if (t == "H" || t == "SupermassiveBlackHole") return C("#2a2a38");
+                if (t.StartsWith("W")) return C("#9bb0ff");
+                if (t.StartsWith("C") || t == "MS" || t == "S") return C("#ff8a50");
+                if (t == "TTS" || t == "AeBe") return C("#ffcc88");
+                return (t.Length > 0 ? t[0] : 'G') switch
+                {
+                    'O' => C("#9bb0ff"), 'B' => C("#aabfff"), 'A' => C("#cad7ff"), 'F' => C("#f8f7ff"), 'G' => C("#fff1d0"),
+                    'K' => C("#ffc98a"), 'M' => C("#ff9f5c"), 'L' => C("#ff7a5c"), 'T' => C("#d0607a"), 'Y' => C("#9a4f78"),
+                    _ => C("#fff1d0"),
+                };
+            }
+            string pc = (d.PlanetClass ?? "").ToLowerInvariant();
+            if (pc.Contains("earthlike")) return C("#4f9fd8");
+            if (pc.Contains("water world")) return C("#4a7ec8");
+            if (pc.Contains("ammonia world")) return C("#a87a4c");
+            if (pc.Contains("water giant")) return C("#6aa0d8");
+            if (pc.Contains("gas giant")) return C("#d9a66c");
+            if (pc.Contains("rocky ice")) return C("#b8c4c8");
+            if (pc.Contains("icy")) return C("#d6e8f4");
+            if (pc.Contains("high metal")) return C("#c0905e");
+            if (pc.Contains("metal rich")) return C("#8a8078");
+            if (pc.Contains("rocky")) return C("#a89a88");
+            return C("#b0b8c0");
+        }
+
+        private static double RadiusFor(Node n)
+        {
+            var d = n.Detail;
+            if (n.IsBary) return 0;
+            if (d == null) return 3;
+            if (d.IsStar)
+            {
+                if (d.StarType == "N" || (d.StarType ?? "").StartsWith("D")) return 4;
+                double sol = d.Radius > 0 ? d.Radius / 6.957e8 : 1;
+                return Math.Clamp(9 + 3 * Math.Log10(sol), 5, 15);
+            }
+            double r = d.Radius > 0 ? d.Radius : 2e6;
+            return Math.Clamp(1.5 + 1.7 * Math.Log10(r / 1e5), 2, 9);
+        }
+
+        // ---------------------------------------------------------------- orbit maths
+
+        private static double Rad(double deg) => deg * Math.PI / 180;
+
+        // Shown distance for a true distance r (metres). Planets and stars: log of light-seconds. Moons: their own, much smaller, log scale.
+        private static double Shown(double r, Node n)
+        {
+            if (r <= 0) return 0;
+            if (n.MoonLevel) return n.SubScale * (0.012 + 0.022 * Math.Max(0, Math.Log10(r) - 6.3));
+            return 0.2 + Math.Log10(1 + r / LightSecond);
+        }
+
+        // Position on the orbit at eccentric anomaly E, relative to the parent, already compressed.
+        private static Vec OrbitPoint(BodyScanDetail o, Node n, double E)
+        {
+            double a = o.SemiMajorAxis, e = Math.Clamp(o.Eccentricity, 0, 0.99);
+            if (a <= 0) return new Vec(0, 0, 0);
+            double x = a * (Math.Cos(E) - e), y = a * Math.Sqrt(1 - e * e) * Math.Sin(E);
+            double r = Math.Sqrt(x * x + y * y);
+            double s = Shown(r, n) / r;
+            x *= s; y *= s;
+            double w = Rad(o.Periapsis), i = Rad(o.OrbitalInclination), W = Rad(o.AscendingNode);
+            double cw = Math.Cos(w), sw = Math.Sin(w), ci = Math.Cos(i), si = Math.Sin(i), cW = Math.Cos(W), sW = Math.Sin(W);
+            return new Vec(
+                (cW * cw - sW * sw * ci) * x + (-cW * sw - sW * cw * ci) * y,
+                (sW * cw + cW * sw * ci) * x + (-sW * sw + cW * cw * ci) * y,
+                (sw * si) * x + (cw * si) * y);
+        }
+
+        private static double EccentricAnomaly(BodyScanDetail o, DateTime t)
+        {
+            double P = Math.Abs(o.OrbitalPeriod);
+            double M = Rad(o.MeanAnomaly);
+            if (P > 0) M += 2 * Math.PI * ((t - o.ScanTime).TotalSeconds / P);
+            if (o.OrbitalPeriod < 0) M = Rad(o.MeanAnomaly) - (M - Rad(o.MeanAnomaly));
+            M %= 2 * Math.PI;
+            double e = Math.Clamp(o.Eccentricity, 0, 0.99), E = e > 0.8 ? Math.PI : M;
+            for (int k = 0; k < 12; k++) E -= (E - e * Math.Sin(E) - M) / (1 - e * Math.Cos(E));
+            return E;
+        }
+
+        // Rotation that lays the system's average orbital plane flat (the game measures inclination against its own frame, so whole systems
+        // often come out near 90° and would open edge-on).
+        private void ComputeReferencePlane()
+        {
+            double nx = 0, ny = 0, nz = 0;
+            Vec? first = null;
+            foreach (var n in _nodes)
+            {
+                if (n.MoonLevel || n.Approximate || n.Orbit == null || n.Orbit.SemiMajorAxis <= 0) continue;
+                double i = Rad(n.Orbit.OrbitalInclination), W = Rad(n.Orbit.AscendingNode);
+                var v = new Vec(Math.Sin(i) * Math.Sin(W), -Math.Sin(i) * Math.Cos(W), Math.Cos(i));
+                first ??= v;
+                if (v.X * first.Value.X + v.Y * first.Value.Y + v.Z * first.Value.Z < 0) v = v * -1;
+                nx += v.X; ny += v.Y; nz += v.Z;
+            }
+            double len = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+            if (len < 1e-9) { _ref = new double[,] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }; return; }
+            nx /= len; ny /= len; nz /= len;
+            // Rodrigues: rotate n onto z
+            double kx = ny, ky = -nx, s = Math.Sqrt(kx * kx + ky * ky), c = nz;
+            if (s < 1e-9) { _ref = c > 0 ? new double[,] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } : new double[,] { { 1, 0, 0 }, { 0, -1, 0 }, { 0, 0, -1 } }; return; }
+            kx /= s; ky /= s;
+            double v1 = 1 - c;
+            _ref = new double[,]
+            {
+                { c + kx * kx * v1, kx * ky * v1,      ky * s },
+                { ky * kx * v1,     c + ky * ky * v1, -kx * s },
+                { -ky * s,          kx * s,            c },
+            };
+        }
+
+        private Vec Ref(Vec v) => new(
+            _ref[0, 0] * v.X + _ref[0, 1] * v.Y + _ref[0, 2] * v.Z,
+            _ref[1, 0] * v.X + _ref[1, 1] * v.Y + _ref[1, 2] * v.Z,
+            _ref[2, 0] * v.X + _ref[2, 1] * v.Y + _ref[2, 2] * v.Z);
+
+        private double ComputeExtent()
+        {
+            double max = 1;
+            foreach (var n in _nodes)
+            {
+                double sum = 0;
+                for (var m = n; m != null && !m.IsRoot; m = m.Parent)
+                    if (m.Orbit != null && m.Orbit.SemiMajorAxis > 0) sum += Shown(m.Orbit.SemiMajorAxis * (1 + Math.Clamp(m.Orbit.Eccentricity, 0, 0.99)), m);
+                max = Math.Max(max, sum);
+            }
+            return max;
+        }
+
+        private void UpdatePositions(DateTime t)
+        {
+            foreach (var r in _roots) Place(r, new Vec(0, 0, 0), t);
+        }
+
+        private void Place(Node n, Vec parentPos, DateTime t)
+        {
+            n.Pos = parentPos;
+            if (!n.IsRoot && n.Orbit != null && n.Orbit.SemiMajorAxis > 0)
+                n.Pos = parentPos + Ref(OrbitPoint(n.Orbit, n, EccentricAnomaly(n.Orbit, t)));
+            foreach (var k in n.Kids) Place(k, n.Pos, t);
+        }
+
+        // ---------------------------------------------------------------- camera
+
+        private double BaseScale => 0.45 * Math.Min(ActualWidth, ActualHeight) / Math.Max(1, _extent);
+
+        private Point Project(Vec p, out double depth)
+        {
+            var q = p - _centre;
+            double cy = Math.Cos(_yaw), sy = Math.Sin(_yaw);
+            double x = q.X * cy - q.Y * sy, y = q.X * sy + q.Y * cy;
+            double cp = Math.Cos(_pitch), sp = Math.Sin(_pitch);
+            double y2 = y * cp - q.Z * sp;
+            depth = y * sp + q.Z * cp;
+            double s = BaseScale * _zoom;
+            return new Point(ActualWidth / 2 + x * s + _panX, ActualHeight / 2 + y2 * s + _panY);
+        }
+
+        // ---------------------------------------------------------------- drawing
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double W = ActualWidth, H = ActualHeight;
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
+            if (_nodes.Count == 0) { FrameDrawn?.Invoke(); return; }
+
+            // ease the camera
+            const double ease = 0.15;
+            _yaw += (_tYaw - _yaw) * ease; _pitch += (_tPitch - _pitch) * ease; _zoom += (_tZoom - _zoom) * ease;
+            var t = SimTimeUtc;
+            UpdatePositions(t);
+            if (_follow != null) { _tCentre = _follow.Pos; _panX *= 1 - ease; _panY *= 1 - ease; }
+            _centre = _centre + (_tCentre - _centre) * ease;
+
+            double scale = BaseScale * _zoom;
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+            // distance rings on the reference plane, around the root
+            var ringPen = MakePen(RingCol, 1, 0.45);
+            foreach (double ls in new[] { 10.0, 100.0, 1000.0, 10000.0, 100000.0 })
+            {
+                double r = 0.2 + Math.Log10(1 + ls);
+                if (r > _extent * 1.6) break;
+                var g = new StreamGeometry();
+                using (var ctx = g.Open())
+                {
+                    for (int k = 0; k <= 96; k++)
+                    {
+                        double a = k / 96.0 * 2 * Math.PI;
+                        var p = Project(new Vec(Math.Cos(a) * r, Math.Sin(a) * r, 0), out _);
+                        if (k == 0) ctx.BeginFigure(p, false, false); else ctx.LineTo(p, true, false);
+                    }
+                }
+                g.Freeze();
+                dc.DrawGeometry(null, ringPen, g);
+                var lp = Project(new Vec(r * 0.72, r * 0.70, 0), out _);
+                dc.DrawText(Text(ls >= 1000 ? $"{ls / 1000:0}k Ls" : $"{ls:0} Ls", RingCol, 11, dpi, 0.9), lp);
+            }
+
+            // orbits
+            foreach (var n in _nodes)
+            {
+                if (n.IsRoot || n.Orbit == null || n.Orbit.SemiMajorAxis <= 0 || n.Parent == null) continue;
+                double shownR = Shown(n.Orbit.SemiMajorAxis, n) * scale;
+                if (shownR < 3) continue;
+                bool sel = n == Selected || (Selected != null && n.Parent == Selected && n.MoonLevel);
+                Color col = sel ? OrbitSel : (n.Detail?.IsStar == true ? C("#ED93B1") : OrbitCol);
+                double alpha = sel ? 0.95 : n.MoonLevel ? 0.45 : 0.6;
+                var pen = MakePen(col, sel ? 1.5 : 1, alpha, n.Approximate);
+                var g = new StreamGeometry();
+                using (var ctx = g.Open())
+                {
+                    int N = n.MoonLevel ? 72 : 160;
+                    for (int k = 0; k <= N; k++)
+                    {
+                        var p = Project(n.Parent.Pos + Ref(OrbitPoint(n.Orbit, n, k / (double)N * 2 * Math.PI)), out _);
+                        if (k == 0) ctx.BeginFigure(p, false, false); else ctx.LineTo(p, true, false);
+                    }
+                }
+                g.Freeze();
+                dc.DrawGeometry(null, pen, g);
+            }
+
+            // bodies, far to near
+            foreach (var n in _nodes)
+            {
+                n.Screen = Project(n.Pos, out n.Depth);
+                double grow = Math.Min(2.5, Math.Sqrt(Math.Max(1, _zoom)));
+                n.Rpx = n.BaseRadius * (n.Detail?.IsStar == true ? Math.Min(1.6, grow) : grow);
+                // a moon is drawn once it clears its parent's disc
+                n.Visible = !n.MoonLevel || n.Parent == null || (n.Screen - n.Parent.Screen).Length > (n.Parent.BaseRadius + 1.5);
+            }
+            foreach (var n in _nodes.OrderBy(n => n.Depth))
+            {
+                if (!n.Visible) continue;
+                var p = n.Screen;
+                if (n.IsBary)
+                {
+                    var bp = MakePen(OrbitCol, 1, 0.7);
+                    dc.DrawLine(bp, new Point(p.X - 3, p.Y), new Point(p.X + 3, p.Y));
+                    dc.DrawLine(bp, new Point(p.X, p.Y - 3), new Point(p.X, p.Y + 3));
+                    if (n == Selected) dc.DrawEllipse(null, MakePen(LabelCol, 1, 0.9), p, 8, 8);
+                    continue;
+                }
+                var fill = new SolidColorBrush(n.Colour); fill.Freeze();
+                if (n.Detail == null)
+                    dc.DrawEllipse(null, MakePen(n.Colour, 1, 0.8), p, n.Rpx, n.Rpx);
+                else
+                    dc.DrawEllipse(fill, null, p, n.Rpx, n.Rpx);
+                if (n.Detail != null && !n.Detail.IsStar && n.Detail.Rings.Count > 0)
+                    dc.DrawEllipse(null, MakePen(n.Colour, 1, 0.6), p, n.Rpx * 2, n.Rpx * 0.6);
+                if (n == Selected) dc.DrawEllipse(null, MakePen(LabelCol, 1, 0.95), p, n.Rpx + 5, n.Rpx + 5);
+
+                if (n.Detail != null && CurrentBodyName.Length > 0 && string.Equals(n.Detail.BodyName, CurrentBodyName, StringComparison.OrdinalIgnoreCase))
+                {
+                    double pulse = 0.5 + 0.5 * Math.Sin(DateTime.UtcNow.TimeOfDay.TotalSeconds * 3);
+                    dc.DrawEllipse(null, MakePen(YouCol, 1.2, 0.4 + 0.5 * pulse), p, n.Rpx + 9 + 2 * pulse, n.Rpx + 9 + 2 * pulse);
+                    dc.DrawText(Text("YOU", YouCol, 10, dpi), new Point(p.X - n.Rpx - 32, p.Y - 6));
+                }
+
+                // label: stars and planets always; moons once they are spread out enough to read
+                bool label = !n.MoonLevel || n == Selected || (n.Parent != null && (n.Screen - n.Parent.Screen).Length > 26);
+                if (!label) continue;
+                DrawLabel(dc, n, dpi);
+            }
+
+            FrameDrawn?.Invoke();
+        }
+
+        private void DrawLabel(DrawingContext dc, Node n, double dpi)
+        {
+            var p = n.Screen;
+            double lx = p.X + n.Rpx + 6, ly = p.Y - n.Rpx - 6;
+            var d = n.Detail;
+            int moonCount = n.Kids.Count(k => !k.IsStar && !k.IsBary) + n.Kids.Where(k => k.IsBary).Sum(b => b.Kids.Count);
+            string name = n.Label + (moonCount > 0 && !(d?.IsStar ?? false) && !n.IsBary ? $" +{moonCount}" : "");
+            if (d != null && d.IsStar) name += "  " + d.StarType;
+            var nameText = Text(name, LabelCol, 11, dpi);
+            double x = lx + 2, w = nameText.WidthIncludingTrailingWhitespace + 4;
+            var parts = new List<FormattedText> { nameText };
+            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("◆" + d.BioSignalCount, BioCol, 11, dpi));
+            if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false) parts.Add(Text("FF", FfCol, 11, dpi));
+            double total = parts.Sum(t => t.WidthIncludingTrailingWhitespace) + 6 * (parts.Count - 1) + 4;
+            var lead = MakePen(LeadCol, 1, 0.6);
+            dc.DrawLine(lead, new Point(p.X + n.Rpx * 0.7, p.Y - n.Rpx * 0.7), new Point(lx, ly + 2));
+            dc.DrawLine(lead, new Point(lx, ly + 2), new Point(lx + total, ly + 2));
+            foreach (var part in parts)
+            {
+                dc.DrawText(part, new Point(x, ly - part.Height + 1));
+                x += part.WidthIncludingTrailingWhitespace + 6;
+            }
+        }
+
+        private FormattedText Text(string s, Color c, double size, double dpi, double alpha = 1)
+        {
+            var key = (s, Color.FromArgb((byte)(alpha * 255), c.R, c.G, c.B), size);
+            if (_textCache.TryGetValue(key, out var ft)) return ft;
+            if (_textCache.Count > 600) _textCache.Clear();
+            var brush = new SolidColorBrush(key.Item2); brush.Freeze();
+            ft = new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
+            _textCache[key] = ft;
+            return ft;
+        }
+
+        private readonly Dictionary<(Color, double, double, bool), Pen> _penCache = new();
+        private Pen MakePen(Color c, double thick, double alpha, bool dashed = false)
+        {
+            var key = (c, thick, Math.Round(alpha, 2), dashed);
+            if (_penCache.TryGetValue(key, out var pen)) return pen;
+            if (_penCache.Count > 200) _penCache.Clear();
+            var b = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(alpha, 0, 1) * 255), c.R, c.G, c.B)); b.Freeze();
+            pen = new Pen(b, thick);
+            if (dashed) pen.DashStyle = new DashStyle(new double[] { 3, 3 }, 0);
+            pen.Freeze();
+            _penCache[key] = pen;
+            return pen;
+        }
+
+        // ---------------------------------------------------------------- input
+
+        private Node? HitTest(Point pt)
+        {
+            Node? best = null; double bd = 14;
+            foreach (var n in _nodes)
+            {
+                if (!n.Visible) continue;
+                double d = (n.Screen - pt).Length - n.Rpx;
+                if (d < bd) { bd = d; best = n; }
+            }
+            return best;
+        }
+
+        protected override void OnMouseDown(MouseButtonEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            var pt = e.GetPosition(this);
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
+            {
+                var hit = HitTest(pt);
+                if (hit != null)
+                {
+                    Selected = hit; SelectionChanged?.Invoke();
+                    _follow = hit;
+                    double moonExtent = hit.Kids.Select(k => k.Orbit != null ? Shown(k.Orbit.SemiMajorAxis * (1 + k.Orbit.Eccentricity), k) + k.Kids.Select(g => g.Orbit != null ? Shown(g.Orbit.SemiMajorAxis, g) : 0).DefaultIfEmpty(0).Max() : 0).DefaultIfEmpty(0).Max();
+                    if (moonExtent <= 0) moonExtent = 0.05;
+                    _tZoom = Math.Clamp(0.35 * Math.Min(ActualWidth, ActualHeight) / (moonExtent * BaseScale), 2, 400);
+                }
+                else ResetView();
+                _dragButton = null;
+                return;
+            }
+            _dragStart = pt; _dragButton = e.ChangedButton; _dragMoved = false;
+            _dragYaw = _tYaw; _dragPitch = _tPitch; _dragPanX = _panX; _dragPanY = _panY;
+            CaptureMouse();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (_dragButton == null) return;
+            var pt = e.GetPosition(this);
+            double dx = pt.X - _dragStart.X, dy = pt.Y - _dragStart.Y;
+            if (Math.Abs(dx) + Math.Abs(dy) > 3) _dragMoved = true;
+            if (!_dragMoved) return;
+            if (_dragButton == MouseButton.Right || _dragButton == MouseButton.Middle)
+            {
+                if (_follow != null) { _tCentre = _follow.Pos; _follow = null; }
+                _panX = _dragPanX + dx; _panY = _dragPanY + dy;
+            }
+            else if (_dragButton == MouseButton.Left)
+            {
+                _tYaw = _dragYaw - dx * 0.008;
+                _tPitch = Math.Clamp(_dragPitch - dy * 0.008, 0, 89 * Math.PI / 180);
+                _yaw = _tYaw; _pitch = _tPitch;
+            }
+        }
+
+        protected override void OnMouseUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_dragButton == MouseButton.Left && !_dragMoved && e.ChangedButton == MouseButton.Left)
+            {
+                Selected = HitTest(e.GetPosition(this));
+                SelectionChanged?.Invoke();
+            }
+            if (_dragButton == e.ChangedButton) { _dragButton = null; ReleaseMouseCapture(); }
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            double f = e.Delta > 0 ? 1.2 : 1 / 1.2;
+            double nz = Math.Clamp(_tZoom * f, 0.5, 400);
+            if (_follow == null)
+            {
+                var pt = e.GetPosition(this);
+                double mx = pt.X - ActualWidth / 2, my = pt.Y - ActualHeight / 2;
+                _panX = mx - (mx - _panX) * nz / _tZoom;
+                _panY = my - (my - _panY) * nz / _tZoom;
+                _zoom = nz;   // pan and zoom change together, so no easing here (it would drift off the cursor)
+            }
+            _tZoom = nz;
+            e.Handled = true;
+        }
+
+        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) { base.OnMouseRightButtonUp(e); e.Handled = true; }
+    }
+}
