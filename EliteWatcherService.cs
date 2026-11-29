@@ -1287,8 +1287,9 @@ namespace EliteBioRadar
                 }
             }
 
-            if (!ShipDepartureCrossed && ShipAnchor != null &&
-                (status.InSRV || status.OnFoot || status.InFighter) && status.HasPosition)
+            // On foot only: the game sends the ship away when the commander WALKS out of range, not when they drive off in the SRV (real: Qiedea YM-Q d6-27 ABC 2 c, the SRV
+            // went well past the range and the ship stayed down, but the radar had dropped its SHIP dot). A real departure still arrives as Liftoff PlayerControlled:false.
+            if (!ShipDepartureCrossed && ShipAnchor != null && status.OnFoot && status.HasPosition)
             {
                 double dist = DistanceMeters(status.Latitude, status.Longitude,
                     ShipAnchor.Latitude, ShipAnchor.Longitude, status.PlanetRadius);

@@ -151,8 +151,9 @@ namespace EliteBioRadar
             {
                 if (shipAnchor != null)
                 {
-                    DrawShipDepartureRing(shipAnchor, status, cx, cy, r, pixelsPerMetre,
-                        shipDepartureCrossed, shipDepartureThresholdMetres);
+                    if (status.OnFoot)   // the departure range only applies on foot
+                        DrawShipDepartureRing(shipAnchor, status, cx, cy, r, pixelsPerMetre,
+                            shipDepartureCrossed, shipDepartureThresholdMetres);
                     if (!shipDepartureCrossed)
                         DrawAnchorDot(shipAnchor, status, cx, cy, r, pixelsPerMetre, ColShip, "SHIP");
                 }
@@ -314,11 +315,13 @@ namespace EliteBioRadar
             double py = dist * pixelsPerMetre * Math.Sin(angleRad);
 
             bool offscreen = (px * px + py * py) > r * r;
+            double ux = 0, uy = 0;
             if (offscreen)
             {
                 double norm = Math.Sqrt(px * px + py * py);
-                px = px / norm * (r - 8);
-                py = py / norm * (r - 8);
+                ux = px / norm; uy = py / norm;
+                px = ux * (r - 8);
+                py = uy * (r - 8);
             }
 
             double sx = cx + px;
@@ -326,7 +329,9 @@ namespace EliteBioRadar
 
             DrawDisc(sx, sy, offscreen ? 4 : 6, Color.FromArgb(0xdd, col.R, col.G, col.B), Colors.Transparent);
 
-            if (!offscreen)
+            if (offscreen)
+                DrawRimLabel(sx, sy, ux, uy, label, 9, col);   // the name only (no distance) on the rim, on the radar side of the dot
+            else
             {
                 string distStr = dist < 1000 ? $"{dist:F0}m" : $"{dist / 1000:F2}km";
                 DrawText(sx + 8, sy - 16, label,   9, col, bold: true);
@@ -625,6 +630,27 @@ namespace EliteBioRadar
             };
             Canvas.SetLeft(tb, x);
             Canvas.SetTop(tb,  y);
+            _canvas.Children.Add(tb);
+        }
+
+        // A label for a dot pinned to the radar's rim: placed on the radar side of the dot, along the line to the centre, so it stays inside
+        // the radar whichever way the dot sits (above, below, left or right of the dot, or anywhere between as it moves round the rim).
+        private void DrawRimLabel(double dotX, double dotY, double ux, double uy, string text, double size, Color col)
+        {
+            var tb = new TextBlock
+            {
+                Text       = AppFonts.TrackLight(text),
+                Foreground = new SolidColorBrush(col),
+                FontFamily = AppFonts.Mono,
+                FontSize   = size,
+                FontWeight = FontWeights.Bold,
+            };
+            tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double w = tb.DesiredSize.Width, h = tb.DesiredSize.Height;
+            // (ux, uy) = unit vector from the centre out to the dot; step inward far enough that the text box clears the dot.
+            double gap = 7 + Math.Abs(ux) * w / 2 + Math.Abs(uy) * h / 2;
+            Canvas.SetLeft(tb, dotX - ux * gap - w / 2);
+            Canvas.SetTop(tb,  dotY - uy * gap - h / 2);
             _canvas.Children.Add(tb);
         }
     }

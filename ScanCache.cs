@@ -245,20 +245,24 @@ namespace EliteBioRadar
                             ScanCount = o.ScanCount, IsComplete = false, LastSeen = o.LastSeen,
                         }).ToList();
 
-                    if (toSave.Count == 0 && inProgress.Count == 0 && bioCount == 0 && genera.Count == 0)
+                    if (toSave.Count == 0 && inProgress.Count == 0 && bioCount == 0 && genera.Count == 0 && existing?.ShipAnchor == null && existing?.SrvAnchor == null)
                         all.Remove(bodyName);
                     else
-                        all[bodyName] = new CachedBodyData
+                    {
+                        var data = new CachedBodyData
                         {
                             BiologyCount  = bioCount,
-                            GeologyCount  = existing?.GeologyCount ?? 0,
                             WasFootfalled = footfalled,
                             KnownGenera   = genera,
                             Scans         = toSave,
                             InProgress    = inProgress,
-                            GeoSites      = existing?.GeoSites ?? new List<CachedGeoSite>(),
                             System        = systemName,
                         };
+                        // Everything this save doesn't set is kept: it used to build the record afresh and so dropped the ship and SRV positions (real: Qiedea YM-Q d6-27
+                        // ABC 2 c, the SHIP dot vanished after a scan), the phenomena and the star/planet details.
+                        CopyUntouched(existing, data);
+                        all[bodyName] = data;
+                    }
 
                     WriteAll(all);
                     int doneBefore = existing?.Scans.Where(o => o.IsComplete).Select(o => o.Genus).Distinct(StringComparer.OrdinalIgnoreCase).Count() ?? 0;
@@ -300,21 +304,41 @@ namespace EliteBioRadar
                                       ?? existing?.KnownGenera
                                       ?? new List<string>();
 
-                    all[bodyName] = new CachedBodyData
+                    var data = new CachedBodyData
                     {
                         BiologyCount  = biologyCount > 0 ? biologyCount : existing?.BiologyCount ?? 0,
-                        GeologyCount  = existing?.GeologyCount ?? 0,
                         WasFootfalled = finalFF,
                         KnownGenera   = finalGenera,
                         Scans         = existing?.Scans ?? new List<CachedOrganism>(),
                         InProgress    = existing?.InProgress ?? new List<CachedOrganism>(),
-                        GeoSites      = existing?.GeoSites ?? new List<CachedGeoSite>(),
+                        System        = existing?.System ?? "",
                     };
+                    CopyUntouched(existing, data);   // keep the anchors, phenomena and star/planet details (see SaveForBody)
+                    all[bodyName] = data;
                     WriteAll(all);
                     Log.Write($"ScanCache: saved meta '{bodyName}' bio={biologyCount} ff={finalFF} (FFarg={(wasFootfalled.HasValue ? wasFootfalled.Value.ToString() : "null")})");
                 }
             }
             catch (Exception ex) { Log.Write($"ScanCache.SaveBodyMeta error: {ex.Message}"); }
+        }
+
+        // The fields the organism / meta saves don't own, carried from the old record into the rebuilt one.
+        private static void CopyUntouched(CachedBodyData? from, CachedBodyData to)
+        {
+            if (from == null) return;
+            to.GeologyCount   = from.GeologyCount;
+            to.GeoSites       = from.GeoSites ?? new List<CachedGeoSite>();
+            to.Phenomena      = from.Phenomena ?? new List<CachedPhenomenon>();
+            to.ShipAnchor     = from.ShipAnchor;
+            to.SrvAnchor      = from.SrvAnchor;
+            to.StarType       = from.StarType;
+            to.StarSubclass   = from.StarSubclass;
+            to.PlanetClass    = from.PlanetClass;
+            to.TerraformState = from.TerraformState;
+            to.Landable       = from.Landable;
+            to.WasDiscovered  = from.WasDiscovered;
+            to.ScannedAt      = from.ScannedAt;
+            to.FootfallAt     = from.FootfallAt;
         }
 
         // ---------------------------------------------------------------
