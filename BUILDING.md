@@ -5,13 +5,14 @@
 - [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows)
 - Windows 10 or later
 
-No Visual Studio required — all commands run from a terminal in the project folder.
+No Visual Studio required — all commands run from a terminal in the project folder, `src\EliteBioRadar\` (the repository root holds the solution file, which opens the project in Visual Studio or Rider). Paths below are relative to that folder.
 
 ---
 
 ## Standard Build (recommended)
 
 ```
+cd src\EliteBioRadar
 dotnet restore
 dotnet build -c Release
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true

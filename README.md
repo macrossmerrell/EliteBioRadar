@@ -318,12 +318,15 @@ If you abandon a scan mid-sequence and switch to a different organism, the incom
 
 Requires **.NET 10.0 SDK** (Windows only). See [BUILDING.md](BUILDING.md) for full instructions.
 
+The source lives in `src\EliteBioRadar\`:
+
 ```
+cd src\EliteBioRadar
 dotnet restore
 dotnet publish -c Release
 ```
 
-Output: `bin\Release\net10.0-windows\BioRadar-App\`
+Output: `src\EliteBioRadar\bin\Release\net10.0-windows\BioRadar-App\`
 
 ---
 
