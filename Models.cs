@@ -152,6 +152,7 @@ namespace EliteBioRadar
         public double PlanetRadius { get; set; }
         public double FuelMain      { get; set; }
         public double FuelReservoir { get; set; }
+        public double Cargo         { get; set; }   // tonnes aboard the vehicle the commander is in (the ship's hold only while in the ship)
         // On-foot readings from Status.json (zero while in a ship): suit temperature in kelvin, oxygen and health as 0..1.
         public double SuitTemperatureK { get; set; }
         public double Oxygen { get; set; }
@@ -361,6 +362,7 @@ namespace EliteBioRadar
         public double CurrentJumpRange      { get; set; } // recalculated from current fuel/mass each Status.json tick
         public double FuelMain              { get; set; }
         public double FuelReservoir         { get; set; }
+        public double CargoTons             { get; set; }   // the ship's hold, from Status.json's Cargo while aboard
         public double FuelCapacityMain      { get; set; }
         public double RemainingDistanceLy   { get; set; } // sum of hop distances
         public int    TotalRouteJumps       { get; set; } // total systems in the plotted route, incl. origin

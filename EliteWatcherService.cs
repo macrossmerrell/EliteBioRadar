@@ -1399,6 +1399,7 @@ namespace EliteBioRadar
                     PlanetRadius = obj.Value<double?>("PlanetRadius") ?? 0,
                     FuelMain      = fuelObj?.Value<double?>("FuelMain")      ?? 0,
                     FuelReservoir = fuelObj?.Value<double?>("FuelReservoir") ?? 0,
+                    Cargo         = obj.Value<double?>("Cargo") ?? 0,
                     SuitTemperatureK = obj.Value<double?>("Temperature") ?? 0,
                     Oxygen = obj.Value<double?>("Oxygen") ?? 0,
                     Health = obj.Value<double?>("Health") ?? 0,
@@ -1424,9 +1425,14 @@ namespace EliteBioRadar
                 LogFlagChanges(status);
                 if (CurrentDestination != null)
                 {
-                    CurrentDestination.FuelMain      = status.FuelMain;
-                    CurrentDestination.FuelReservoir = status.FuelReservoir;
-                    CurrentDestination.CurrentJumpRange = ComputeJumpRange(CurrentDestination, status.FuelMain);
+                    // Fuel and cargo are the ship's only while aboard it (in the SRV or on foot Status.json reports the SRV's / suit's own, or nothing); the last ship values are kept otherwise.
+                    if (!status.InSRV && !status.OnFoot && !status.InFighter && status.Flags != 0)
+                    {
+                        CurrentDestination.FuelMain      = status.FuelMain;
+                        CurrentDestination.FuelReservoir = status.FuelReservoir;
+                        CurrentDestination.CargoTons     = status.Cargo;
+                    }
+                    CurrentDestination.CurrentJumpRange = ComputeJumpRange(CurrentDestination, CurrentDestination.FuelMain);
                 }
 
                 // Changing vehicle or context (out of the ship, into the SRV, into supercruise, docking, a menu or loading screen with empty flags) makes the HUD flags rearrange
@@ -2290,15 +2296,27 @@ namespace EliteBioRadar
             }
         }
 
-        // Rough current jump range: the real Coriolis-verified FSD formula (optimal mass, fuel
-        // used this jump capped at the drive's per-jump max, current total mass) plus any
-        // Guardian FSD Booster's flat bonus. Cargo tonnage isn't tracked by this app, so mass
-        // is UnladenMass + current main tank fuel only — close enough for a "roughly" estimate,
-        // but will run a bit high for a ship carrying cargo.
+        // Current jump range: the Coriolis-verified FSD formula (optimal mass, fuel used this jump capped at the drive's per-jump max, current total mass) plus any
+        // Guardian FSD Booster's flat bonus. Mass = UnladenMass + main tank + reserve tank + cargo, as the game counts it. (It used to leave out the cargo and the
+        // reserve tank and ran high: a Mandalay with 28.5 t fuel, 0.5 t reserve and 2 limpets showed 75.8 ly against the game's 75.4. Checked: unladen + max fuel
+        // per jump gives the Loadout's own MaxJumpRange, 80.78 ly, to two decimals.)
+        // After a Loadout or the startup replay: take the ship's fuel and cargo from the last Status.json read (when it was read aboard the ship) and recompute.
+        private void RefreshJumpRangeFromStatus()
+        {
+            var dest = CurrentDestination;
+            if (dest == null) return;
+            var s = CurrentStatus;
+            if (s != null && !s.InSRV && !s.OnFoot && !s.InFighter && s.Flags != 0)
+            {
+                dest.FuelMain = s.FuelMain; dest.FuelReservoir = s.FuelReservoir; dest.CargoTons = s.Cargo;
+            }
+            dest.CurrentJumpRange = ComputeJumpRange(dest, dest.FuelMain);
+        }
+
         private static double ComputeJumpRange(DestinationInfo dest, double currentFuelMain)
         {
             if (dest.FsdOptimalMass <= 0 || dest.FsdMaxFuelPerJump <= 0 || dest.FsdFuelMul <= 0) return 0;
-            double totalMass = dest.UnladenMass + currentFuelMain;
+            double totalMass = dest.UnladenMass + currentFuelMain + dest.FuelReservoir + dest.CargoTons;
             if (totalMass <= 0) return 0;
             double fuelUsed = Math.Min(currentFuelMain, dest.FsdMaxFuelPerJump);
             double range = dest.FsdOptimalMass * Math.Pow(fuelUsed / dest.FsdFuelMul, 1.0 / dest.FsdFuelPower) / totalMass;
@@ -2718,7 +2736,7 @@ namespace EliteBioRadar
                 {
                     CurrentDestination = dest;
                     FsdTargetedAt = fsdTargetedAt;
-                    CurrentDestination.CurrentJumpRange = ComputeJumpRange(CurrentDestination, CurrentStatus.FuelMain);
+                    RefreshJumpRangeFromStatus();
                 }
                 // LoadNavRoute -> EnsureRouteState derives TotalRouteJumps/TotalRouteLy/
                 // FullRouteHops from the persisted route cache, restoring true hop position
@@ -6454,7 +6472,7 @@ namespace EliteBioRadar
                     if (fuelCap != null)
                         CurrentDestination.FuelCapacityMain = fuelCap.Value<double?>("Main") ?? 0;
                     ParseFsdStats(obj, CurrentDestination);
-                    CurrentDestination.CurrentJumpRange = ComputeJumpRange(CurrentDestination, CurrentStatus.FuelMain);
+                    RefreshJumpRangeFromStatus();
                     _hullHealth = obj.Value<double?>("HullHealth") ?? _hullHealth;   // the ship's hull at the moment, so the first hit is measured from the real level
                     if (!backfill) DestinationUpdated?.Invoke(this, EventArgs.Empty);
                     break;
