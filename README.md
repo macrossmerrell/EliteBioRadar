@@ -16,14 +16,22 @@ Latest Release can be found here: https://github.com/macrossmerrell/EliteBioRada
 
 ![image](https://github.com/macrossmerrell/EliteBioRadar/blob/669e4cc2e8c27867c3fa8925104955077e02f87f/screenshots/elitebioradar.gif)
 
-There are multiple windows you can use: the **main window**, which follows whatever you're doing (flying, landing, sitting in a system, mid-jump), and three pop-out windows you open on demand — **System Scan**, a dashboard of everything you've found in the current system, **Scan Log**, a lifetime survey of everything you've ever found, anywhere, and **Star Finder**, a lookup tool for the nearest star of a chosen type (neutron star, black hole, white dwarf, and more) relative to your current system.
+There are multiple windows you can use: the **main window**, which follows whatever you're doing (flying, landing, sitting in a system, mid-jump), and pop-out windows you open on demand from the top bar:
+
+- **[System Scan](#system-scan-window)** — a dashboard of everything you've found in the current system
+- **[System Map](#system-map)** — a live, rotatable orrery of the current system, with every scanned body where the game has it right now
+- **[Scan Log](#scan-log--galactic-survey)** — a lifetime survey of everything you've ever found, anywhere
+- **[Star Finder](#star-finder)** — a lookup tool for the nearest star of a chosen type (neutron star, black hole, white dwarf, and more)
+- **[System Notifications](#animations)** — a second screen for the app's ~100 animations, so they can play beside the game instead of over the main window
+
+Also built in: opt-in [EDSM upload](#edsm-integration), opt-in [screenshot conversion](#screenshot-conversion) from `.bmp` to `.png`, lifetime [earnings](#earnings-tracking) and per-trip [value tracking](#trip-value-tracking), and [session persistence](#session-persistence) so scan locations, First Footfall status, route progress and window positions survive a restart.
 
 ### Main window — six modes, one tab bar
 
 The tab bar switches automatically between six modes based on what you're actually doing. Click a tab to override it manually — it stays put until something real changes (a new target, a jump, landing).
 
 - **🛰️ RADAR** — your boots-on-the-ground and low-altitude instrument. Colony-exclusion range rings around organisms you've scanned, scan dots that change color through the Log → Sample → Sample → Analyse sequence, geological site markers, and a dashed ship-departure-range ring so you know how far you can wander before losing the ability to call your ship back. A **ship event chip** at the top centre announces what you just did (gear, lights, cargo scoop, hardpoints, night vision, SRV drive assist and brake, boarding, liftoff and more), and on foot a persistent **hazard chip** shows overheating, freezing, low oxygen or low health with the live reading until the danger passes.
-- **☀️ STAR** — class, solar mass, age, temperature, radius, rings, habitable zone. Shows a "fuel scooping" title while you're scooping.
+- **☀️ STAR** — a live, shader-drawn star (with dedicated looks for white dwarfs, neutron stars and black holes), class, solar mass, age, temperature, radius, rings, habitable zone. Shows a "fuel scooping" title while you're scooping.
 - **🪐 PLANET** — a live, GPU-rendered planet instead of a flat icon: gas giants, thick-atmosphere worlds, landable and airless worlds (including rocky ice) and rings are drawn by pixel shaders, with craters and rays, frost, atmosphere glow scaled to actual surface pressure, and colour that follows the star's light for hot blue-white stars. Class, gravity, atmosphere, bio/geo/mining signal counts, scan-state tag, DSS composition once mapped. A "D" badge marks a body someone else discovered first; an "M" badge marks one someone else already mapped — both read from your own journal history, so they never credit another commander for something you did yourself. An optional **Gravity Warning** flags a landable body's gravity in a caution colour once it meets or exceeds a threshold you set. On software-only rendering it falls back to the older CPU render. See [Planet rendering](#planet-rendering).
 - **⛛ DEORBIT / ⤒ LAUNCH** — takes over while you're descending or launching: a glide-path scene using the same rendered planet as the Planet tab, with a ship that follows your telemetry-derived altitude and vertical speed instead of a fixed-duration animation (drawn once per display frame, so it stays smooth). Holds on a neutral state until it actually knows which direction you're going. A **hyperspace jump from a planet** plays here too: target alignment and lock, the charge ring, the 3-2-1-0 countdown once the jump starts, then the flash and the hyperspace tunnel until you arrive.
 - **📡 FSS SCANNER** — takes over while the FSS scanner is open: an orbital overview with the star at center and every resolved planet placed on a distance-ranked ring, zooming into a planet's own moons once you resolve one. The manifest sorts live by real designation (stars first, then planets by star letter and number).
@@ -31,48 +39,6 @@ The tab bar switches automatically between six modes based on what you're actual
 
 A left-side **Biological & Geological Sites** panel and a right-side **Bio Survey** sidebar stay available throughout, with per-organism payout figures, wiki links, and a First Footfall indicator.
 
-### 🛰️ System Scan window
-
-Everything scanned in the current system, opened from the top bar. Every body gets a card: a real render, class, bio/geo/mining signal badges with hover tooltips, a habitable-zone chip, a "high value" chip, and material chips you can hover for a full breakdown.
-
-- **Live thumbnails** — planets, moons and stars are drawn with the same shaders as the Planet tab (rings and all), not flat icons; each star card also shows its **distance from the primary star**.
-- **Mapped marker** — a body you've DSS-mapped gets a small tilted orbit ring around its thumbnail (the planet stays fully visible).
-- **All-scanned badge** — the leaf badge turns gold with a green check once every biological signal on a body is fully sampled, and it updates as you finish the last species.
-- **Revisited systems** — jumping back to a system you've already scanned restores its bodies instead of leaving the window blank (the game doesn't re-send scans for bodies you already have).
-- **Colored outlines** on the cards mark terraformable, water world, earthlike, and ammonia-world bodies, and habitable-zone placement, at a glance.
-- **Current value updates live** as you scan and map bodies — the figure on each card is the body's actual current worth, not a one-time estimate frozen at first scan.
-- **Discovery and mapping notifications** — the "D" and "M" badges flag a body already discovered or mapped by another commander, worked out from your own journal history so it only fires when it genuinely wasn't you.
-- **Binary/trinary grouping** — bodies that actually orbit each other around a shared barycenter get bracketed together with a labeled line, instead of scattering across the layout. Stars themselves get the same treatment: two or three stars genuinely orbiting each other are grouped under a shared bracket, and a star that orbits another one but has no bodies of its own is folded into that star's own section as a compact card instead of getting a whole separate one.
-- **Barycenter Orbit / Parent Not Yet Scanned sections** — bodies with no clean single parent star still show up, grouped and labeled, instead of vanishing.
-- **Ring class chips** — a "rocky rings" / "icy rings" / "metallic rings" / "metal rich rings" chip on any card (planet, moon, or star) that actually carries them, including the rare dim star with a real ring of its own.
-- **Gravity Warning chip** — matches the Planet tab's own gravity warning threshold, shown on any landable body that meets or exceeds it.
-- **FSD injection material notification** — a chip that tells you whether the system's scanned bodies carry every raw material for a Basic, Standard, or Premium FSD synthesis recipe. Color-coded per tier (orange/blue/green) and shows only the best one you qualify for.
-- **Material inventory aware** — reads your actual raw-material stock from the journal, and can hide chips for anything you're already capped out on ("Hide Full Mats"), so what's shown is what you'd actually benefit from picking up.
-- **Trip value tracking** — a running total since your last reset, survivable across restarts, with an **Import Trip Data** option to backfill it from journal history without double-counting.
-- **Mining signal targeting** — selecting a Planetary Mining Location Signal in the nav panel resolves to its real parent planet and shows a dedicated illustration, instead of the radar jumping to the primary star.
-- Toggle between "Notable Only" and every scanned body, hide asteroid belts, and click the EDSM status chip to jump straight to EDSM settings.
-
-### 🗂️ Scan Log — Galactic Survey
-
-Everything you've ever scanned, across every session — Biology, Geology, Stellar, Worlds, Phenomena, and Journals tabs, grouped by real in-game galactic region, with lifetime totals, first-discovery breakdowns, and a date-range filter. **Scan All** rebuilds the whole library from your journal history in well under a minute.
-
-### EDSM Integration
-
-Live journal-event upload to EDSM as you play (opt-in, off by default), with your ship name/type attributed correctly. A background sync catches up recent history automatically; **Sync Journals to EDSM** runs it on demand.
-
-### Screenshot Conversion
-
-Opt-in: watches for new Elite Dangerous screenshots and converts them from its own huge, uncompressed `.bmp` to `.png`, deleting the original once the `.png` is confirmed saved — with a brief toast notification when one finishes, and a manual button to convert an existing backlog all at once.
-
-### Star Finder
-
-A pop-out window, opened from the top bar, for finding the nearest star of a chosen type — neutron star, black hole, white dwarf, Wolf-Rayet, supergiant classes, and more — relative to your current system. Results show system name, distance, and region, with a one-click **Copy** per result (and a **Copy All**) so you can paste the system name straight into the in-game galaxy map to plot your own route. The app has no way to plot or push a route into Elite Dangerous itself, so this is a lookup-and-copy tool rather than automation.
-
-### Session persistence
-
-Scan locations, First Footfall status, earnings, route progress, trip value, and window positions all survive an app restart, and most survive a game restart too. Writes are atomic, so a hard kill mid-write can't corrupt your data.
-
-**Second-monitor and VR ready** — works pinned into any VR environment that supports overlaying Windows applications (Meta Quest, Virtual Desktop, SteamVR, Windows Mixed Reality).
 
 ---
 
@@ -128,10 +94,15 @@ The RADAR tab only means something while you have Lat/Long. The rest of the time
 ### System Scan window
 A dashboard for the current system, opened from the top bar, with a card for every scanned body.
 
-- **Real render per card**, matching the Planet tab's own rendering
+- **Real render per card** — planets, moons and stars drawn with the same shaders as the Planet tab (rings and all); each star card also shows its distance from the primary star
+- **Class, habitable-zone and "high value" chips** on every card
+- **Mapped marker** — a body you've DSS-mapped gets a small tilted orbit ring around its thumbnail
+- **All-scanned badge** — the leaf badge turns gold with a green check once every biological signal on a body is fully sampled
+- **Revisited systems** — jumping back to a system you've already scanned restores its bodies (the game doesn't re-send scans for bodies you already have)
 - **Colored outlines** for terraformable, water world, earthlike, and ammonia-world bodies, plus habitable-zone placement
 - **Bio/geo/mining signal badges** with hover tooltips
-- **Material chips** — hover for a full surface-material breakdown, with materials you're already capped on optionally hidden ("Hide Full Mats")
+- **Material chips** — hover for a full surface-material breakdown; your raw-material stock is read from the journal, so materials you're already capped on can be hidden ("Hide Full Mats")
+- **Mining signal targeting** — selecting a Planetary Mining Location Signal in the nav panel resolves to its real parent planet and shows a dedicated illustration
 - **Current value updates live** as bodies get scanned and mapped
 - **Discovery and mapping notifications** — "D" and "M" badges for bodies already discovered or mapped by another commander
 - **Binary/trinary grouping** — genuinely co-orbiting bodies bracketed together with a labeled connector line, including the stars themselves; an orbiting star with no bodies of its own is folded into its parent's section as a compact card instead of getting a whole separate one
@@ -142,6 +113,35 @@ A dashboard for the current system, opened from the top bar, with a card for eve
 - **Trip value tracking** — a running credit total since the last reset, with **Import Trip Data** to backfill it from journal history without double-counting
 - **EDSM status chip** — click to jump straight to EDSM settings on the main window
 - Toggle between "Notable Only" and every scanned body, hide/show asteroid belts
+
+### System Map
+A live orrery of the current system, opened from the orbit icon in the top bar.
+
+- **Real orbits** — each body is placed from its own `Scan` orbit (size, eccentricity, tilt, orientation, period and where it was on the orbit when scanned), carried forward to the present, so the map matches the game. Binary and co-orbiting pairs circle their shared barycentre, using the game's `ScanBaryCentre` data; where that hasn't been recorded the centre is estimated and its orbit drawn dashed
+- **Compressed distances** — distances use a log scale, with a separate smaller scale for moons, so a moon a few thousand km out and a companion star thousands of light-seconds away fit on one screen; orbit shapes, tilts and positions stay true. Distance rings mark 10, 100, 1k and 10k Ls
+- **Levelled view** — the game measures orbital tilt against its own fixed frame, so whole systems often come out near 90°; the map lays the system's average orbital plane flat so it opens face-on
+- **Controls** — drag to rotate, mouse wheel to zoom toward the cursor, right-drag to pan, click a body to select it, double-click a body to fly to it and follow it (zooming in on its moons), double-click empty space to reset; **Fit** shows the whole system again
+- **Time controls** — **Live** (real time), then 10 min, 30 min, 1 h, 4 h, 8 h, 1 day and 10 days per second; **Now** returns to live positions
+- **Labels** — body name, moon count (`+3`), biological signal count (`◆4`) and **FF** where First Footfall is still open; your current body gets a pulsing **YOU** ring
+- **Info card** — class, gravity, temperature, atmosphere, distance from arrival, orbit size, eccentricity, inclination, period, bio/geo signals and moons of the selected body
+- Updates as you scan more bodies and follows you to the next system. Only scanned bodies appear — honk and FSS-scan to fill it in
+- Window position and size are remembered
+
+### Animations
+Short full-panel animations that mark game events, routed to one or both of two surfaces: the main window and the **System Notifications** window (a resizable window of its own, for a second monitor or a spot beside the game).
+
+- **Per-animation routing** — **Notification Settings** (from the Settings panel) lists every animation with a tick box for each window: both, either, or neither (off). Changes apply straight away, and **Play** previews any animation with sample data
+- **Queued, not lost** — animations queue behind each other; the hyperspace jump and arrival play at once over anything else, and ambient ones such as fuel scooping play underneath the queue for as long as they last
+- **Live atmosphere scenes** — descent, climb-out and hyperspace jump from an atmosphere follow the ship's state for as long as the phase lasts
+- **Coverage**, by group:
+  - **Jump** — hyperspace departure and arrival, supercruise entry/exit, overcharge, supercruise assist, neutron/white-dwarf supercharge, fuel scooping, route plotted/cancelled/complete, fleet carrier jumps and management
+  - **Discovery and exploration** — first discovery of a system, discovery scan (honk), FSS complete, signals found, planet mapped, binary pair charted, planet held as nav target, codex entries, materials, data links, nav beacons, signal sources, synthesis, exploration and exobiology data sold, screenshots
+  - **Surface** — landed, lift-off, first footfall, ship touched down / dismissed / recalled, SRV deployed and recovered, boarding and disembarking, settlements, suit loadouts
+  - **Biology** — organism samples 1/2/3 and genus complete, colony range left and entered
+  - **HUD** — landing gear, hardpoints, cargo scoop, headlights, night vision, shields, flight assist, silent running, combat and analysis mode, SRV drive assist, handbrake and turret, low fuel, overheating, extreme heat or cold, low oxygen or health, hull damage, mass lock, FSD cooldown, interdiction, fighters, wings and crew, rank up, engineering and tech broker unlocks, ship destroyed
+  - **Docking and stations** — docking requests, docked, station services, modules, ships, suits and weapons, storage, taxis
+  - **Missions, cargo and combat** — missions, community goals, cargo, trade, mining, limpets, search and rescue, vouchers, bounties and bonds, crimes, target scans, cockpit breach, self destruct, AFMU repairs
+  - **Commander** — game start and exit, friends and messages, squadron, Powerplay, lifetime milestones, and a **While you were away** summary of what the journal recorded while the app was closed
 
 ### Biological & Geological Sites Panel (left toggle — "Bio Sites Sidebar")
 - Lists every planet in the current system with biological signals
@@ -178,6 +178,8 @@ A dashboard for the current system, opened from the top bar, with a card for eve
 - Current zoom scale with scroll hint
 - **POTENTIAL:** — total possible payout for the current planet
 - **System Scan icon** — opens the [System Scan window](#system-scan-window)
+- **System Map icon** — opens the [System Map](#system-map)
+- **System Notifications icon** — opens the second animation window (see [Animations](#animations))
 - **Scan Log icon** — opens the [Scan Log — Galactic Survey](#scan-log--galactic-survey) window
 - **Star Finder icon** — opens the [Star Finder](#star-finder) window
 - **⟳ Refresh button** — forces a full journal re-read and state rebuild without restarting the app, useful if the app picks up incorrect data after a journal file switch. Saves a timestamped log snapshot before refreshing (see [Log Snapshots](#log-snapshots))
@@ -219,7 +221,7 @@ A separate browsable window (opened from the **Scan Log icon** in the top bar) c
 - **Worlds tab** — every planet you've scanned, grouped by class, with Earthlikes shown in bold; Terraformable-only and Footfalled-only filters, plus a First Footfall breakdown
 - **Phenomena tab** — Notable Stellar Phenomena finds (Anomalies, Mineral Formations, Molluscs, Plants, Seed Pods), matching the game's own Codex breakdown
 - **Lifetime / Date Range / Since-date filter** — a persistent range picker above every tab
-- **Journals tab** — **Scan All** rebuilds the entire library from your full journal history; **Clear** wipes it for a fresh rebuild. Neither touches your actual Elite Dangerous journal files
+- **Journals tab** — **Scan All** rebuilds the entire library from your full journal history in well under a minute; **Clear** wipes it for a fresh rebuild. Neither touches your actual Elite Dangerous journal files
 - Opens as a separate window without disturbing the live radar/info panel underneath
 
 ### EDSM Integration
@@ -258,6 +260,7 @@ A pop-out window (opened from its own top-bar icon) for finding the nearest star
 - Default Scale (200m – 10km)
 - Gravity Warning (enable toggle, threshold in G)
 - Screenshot Conversion (enable toggle, source/destination folders, convert-existing button)
+- Notification Settings (which window each animation plays on, with a Play preview)
 - Earnings section with journal scan and clear options
 - EDSM Integration (enable toggle, commander name, API key, manual sync)
 - About (version, credits, links)
@@ -285,7 +288,7 @@ A pop-out window (opened from its own top-bar icon) for finding the nearest star
 6. The radar shows your position relative to all scan sites, with colony range rings to help plan your route between them
 7. After the third scan, wait for the **Analyse** prompt — all dots go grey and the organism is logged
 
-Along the way, open **System Scan** from the top bar for a dashboard of the whole system, or **Scan Log** for your lifetime survey. Both work whether or not you're currently in the system they cover.
+Along the way, open **System Scan** from the top bar for a dashboard of the whole system, **System Map** to see where everything is, or **Scan Log** for your lifetime survey.
 
 ### VR Usage
 EliteBioRadar is a standard Windows application and works in any VR environment that supports pinning Windows apps into the playspace, including:
@@ -359,6 +362,9 @@ Planets are drawn live by compiled pixel shaders (`Shaders\*.fx`, compiled to `.
 - **Starlight tint.** A surface looks like its albedo times the star's light: the same Metal-rich class is brick red under an M0 star and blue-grey under a B7 star. For hot stars (A, B and O) the landable looks and the rings are tinted by the star's light colour, and Metal-rich bodies start from a neutral grey. Cooler stars are not tinted, because the existing looks were tuned from bodies of those stars.
 - **Latitude/longitude mapping** pinches at the poles, so the shader fades its fine detail out toward them, and the landing scene turns the planet a quarter turn so the visible ground sits on the equator.
 
+### System Map orbits
+Each `Scan` gives a body's orbital elements and its mean anomaly at the moment of the scan. The map advances the mean anomaly by the time elapsed over the orbital period, solves Kepler's equation for the position on the ellipse, and rotates it by the argument of periapsis, inclination and ascending node. Positions are chained up the `Parents` list (moon → planet → barycentre → star → system centre), so a moon of a planet in a binary pair around a secondary star still lands in the right place. The displayed distance is compressed per level, but the direction from the parent is the true one, so the arrangement you see is the game's.
+
 ### Journal events used
 
 | Event | Purpose |
@@ -367,12 +373,13 @@ Planets are drawn live by compiled pixel shaders (`Shaders\*.fx`, compiled to `.
 | `SAASignalsFound` | DSS completion — provides genus names, bio count, and geological signal counts |
 | `SAAScanComplete` | DSS mapping complete — flips a body's scan-state tag to `MAPPED` |
 | `FSSBodySignals` | FSS scan — registers biology and geology signal counts per body |
-| `Scan` | Star/planet/asteroid-belt scan — provides `WasFootfalled`/`WasDiscovered`/`WasMapped` for payout and discovery-credit calculation, and the physical detail shown on the STAR/PLANET/System Scan views |
+| `Scan` | Star/planet/asteroid-belt scan — provides `WasFootfalled`/`WasDiscovered`/`WasMapped` for payout and discovery-credit calculation, the physical detail shown on the STAR/PLANET/System Scan views, and the orbit (`SemiMajorAxis`, `Eccentricity`, `OrbitalInclination`, `Periapsis`, `AscendingNode`, `MeanAnomaly`, `OrbitalPeriod`, `Parents`) that places the body on the System Map |
+| `ScanBaryCentre` | The orbit of a binary pair's shared centre — places barycentres on the System Map, and plays the "binary pair charted" animation |
 | `FSDTarget` | Nav-panel/galaxy-map target set — drives the DESTINATION tab's next-system info |
 | `Loadout` / `LoadGame` | Ship jump range/fuel capacity, FSD module stats, and current ship type/ID — used for live jump range and EDSM attribution |
 | `StartJump` | Backup signal for FSD charging (see Status.json polling above), and the moment a hyperspace jump begins - starts the jump scene's countdown |
 | `Disembark` | Confirms First Footfall when player steps off ship on an unvisited planet |
-| `Liftoff` / `Touchdown` / `LaunchSRV` / `DockSRV` / `Embark` | Ship event chip on the Radar tab (live lines only, never replayed at startup) || `NavRouteClear` | Route cleared or next system un-selected - forgets the destination so a planet goes back to the radar || `CodexEntry` | A geological site scan on the current body, so Geo Survey registers it (a live scan switches the display to its body if another planet was being previewed) |
+| `Liftoff` / `Touchdown` / `LaunchSRV` / `DockSRV` / `Embark` | Ship event chip on the Radar tab (live lines only, never replayed at startup) |
 | `NavRouteClear` | Route cleared or next system un-selected - forgets the destination so a planet goes back to the radar |
 | `CodexEntry` | A geological site scan on the current body, so Geo Survey registers it (a live scan switches the display to its body if another planet was being previewed) |
 | `Touchdown` | Body detection — loads cached scan history |
