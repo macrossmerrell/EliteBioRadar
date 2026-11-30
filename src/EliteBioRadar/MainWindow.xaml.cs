@@ -4090,7 +4090,7 @@ namespace EliteBioRadar
                 genusLine.MouseLeftButtonUp += (_, __) =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(wikiUrl) { UseShellExecute = true }); }
-                    catch { }
+                    catch (Exception ex) { Log.Error("Open genus wiki link", ex); }
                 };
             panel.Children.Add(genusLine);
 

@@ -753,6 +753,17 @@ namespace EliteBioRadar
             lock (_planetLock)
                 return SystemBioPlanets.FirstOrDefault(p => string.Equals(p.FullBodyName, fullBodyName, StringComparison.OrdinalIgnoreCase))?.BioCount ?? 0;
         }
+        // Species fully analysed (three samples) on a body of this system, and geo site types found there (System Map: "worth a visit" marks).
+        public int CompletedBioCount(string fullBodyName)
+        {
+            lock (_planetLock)
+                return SystemBioPlanets.FirstOrDefault(p => string.Equals(p.FullBodyName, fullBodyName, StringComparison.OrdinalIgnoreCase))?.CompletedCount ?? 0;
+        }
+        public int FoundGeoCount(string fullBodyName)
+        {
+            lock (_planetLock)
+                return SystemGeoPlanets.FirstOrDefault(p => string.Equals(p.FullBodyName, fullBodyName, StringComparison.OrdinalIgnoreCase))?.DiscoveredCount ?? 0;
+        }
         public readonly List<PlanetGeoInfo> SystemGeoPlanets = new();
         public readonly List<PlanetMiningInfo> SystemMiningPlanets = new();
 
@@ -855,14 +866,17 @@ namespace EliteBioRadar
         // a planet of the L6 dwarf C, 155,000 ls from the M0 primary, is red-lit by C: the dwarf's light there is about 100 times the primary's), while a moon of a Y dwarf
         // 1,862 ls from an A7 primary is lit by the A7 (Qiedea MX-T d3-2 AB 2 d: 1,000 times brighter than the dwarf's). Distance is the body's orbit round the star it
         // orbits, or else the difference of the light-second distances from arrival. A star reports its own temperature and no distance.
-        private (double tempK, double distM, double flux, double lum) LightingStar(BodyScanDetail d)
+        private (double tempK, double distM, double flux, double lum) LightingStar(BodyScanDetail d) =>
+            LightingFor(d, GetCurrentSystemBodyDetails(), CurrentStarDetail);
+
+        // The lighting maths on its own (no watcher state): the body, every scanned body of its system, and the arrival star. Static so the look
+        // regression harness (tools/LookHarness) lights bodies exactly as the app does.
+        internal static (double tempK, double distM, double flux, double lum) LightingFor(BodyScanDetail d, List<BodyScanDetail> all, BodyScanDetail? primary)
         {
             if (d.IsStar) return (d.SurfaceTemperature, 0, 0, 0);
             try
             {
-                var all = GetCurrentSystemBodyDetails();
                 var stars = all.Where(x => x.IsStar).ToList();
-                var primary = CurrentStarDetail;
                 if (primary != null && !stars.Any(x => x.BodyID == primary.BodyID)) stars.Add(primary);
                 stars = stars.Where(x => x.SurfaceTemperature > 0 && (x.Radius > 0 || x.AbsoluteMagnitude != 0)).ToList();
                 if (stars.Count == 0) return (primary?.SurfaceTemperature ?? 0, 0, 0, 0);
@@ -933,20 +947,19 @@ namespace EliteBioRadar
                 if (best.flux >= 0) return best;
                 return (primary?.SurfaceTemperature ?? 0, 0, 0, 0);
             }
-            catch { return (CurrentStarDetail?.SurfaceTemperature ?? 0, 0, 0, 0); }
+            catch (Exception ex) { Log.Error("LightingFor " + d.BodyName, ex); return (primary?.SurfaceTemperature ?? 0, 0, 0, 0); }
         }
+
+        // Starlight relative to the lighting star's full-brightness level (see PrimaryStarFlux), from a LightingFor result.
+        internal static double RelativeFlux((double tempK, double distM, double flux, double lum) ls) =>
+            ls.flux <= 0 || ls.lum <= 0 ? 0 : ls.flux / (0.011 * Math.Pow(ls.lum / 0.48, 0.6));
 
         public double ParentStarTemperature(BodyScanDetail d) => LightingStar(d).tempK;
         public double ParentStarDistanceM(BodyScanDetail d) => LightingStar(d).distM;
         // Starlight at the body relative to the "full brightness" level for its lighting star (1 = full, less = dimmer; may exceed 1). The game seems to adapt
         // its exposure to the star: bodies of the K0 star FW-L c8-0 were normal at 0.011 Earth-Sun units and dim below, but the bodies of the L6 dwarf in DL-N c7-0
         // were bright at 1.8e-4 and dark by 1.4e-5. The reference level follows luminosity: 0.011 * (L / 0.48)^0.6, which fits both. 0 when unknown.
-        public double PrimaryStarFlux(BodyScanDetail d)
-        {
-            var ls = LightingStar(d);
-            if (ls.flux <= 0 || ls.lum <= 0) return 0;
-            return ls.flux / (0.011 * Math.Pow(ls.lum / 0.48, 0.6));
-        }
+        public double PrimaryStarFlux(BodyScanDetail d) => RelativeFlux(LightingStar(d));
 
         // For the System Scan body panel's details: the star that lights the body, its distance and the relative light (1 = the star's full-brightness level).
         public (string name, double tempK, double distAU, double relLight) LightingInfo(BodyScanDetail d)
@@ -1231,7 +1244,10 @@ namespace EliteBioRadar
                     if (File.Exists(_navRouteFile))
                         LoadNavRoute();
                 }
-                catch { }
+                catch (IOException) { /* a file mid-write by the game: next tick */ }
+                catch (Newtonsoft.Json.JsonException) { /* half-written file: next tick */ }
+                catch (System.Text.Json.JsonException) { /* same */ }
+                catch (Exception ex) { Log.Error("Status/NavRoute poll", ex); }
                 Thread.Sleep(30);
             }
         }
@@ -1900,7 +1916,17 @@ namespace EliteBioRadar
 
                 StatusUpdated?.Invoke(this, new StatusUpdatedEventArgs { Status = status });
             }
-            catch { }
+            catch (IOException) { /* Status.json mid-write by the game: read again next tick */ }
+            catch (Newtonsoft.Json.JsonException) { /* half-written Status.json: same */ }
+            catch (System.Text.Json.JsonException) { /* same */ }
+            catch (Exception ex) { Log.Error("Status.json handling", ex); }
+        }
+
+        // The "event" name of a journal line, for error messages (no full parse).
+        private static string JournalEventName(string line)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line, "\"event\"\\s*:\\s*\"([^\"]+)\"");
+            return m.Success ? m.Groups[1].Value : "?";
         }
 
         // ---------------------------------------------------------------
@@ -3063,12 +3089,17 @@ namespace EliteBioRadar
                         using var sr = new StreamReader(fs);
                         string? line;
                         while ((line = sr.ReadLine()) != null)
-                            if (!string.IsNullOrWhiteSpace(line))
-                                ProcessJournalLine(line, backfill: false, lat: 0, lon: 0);
+                        {
+                            if (string.IsNullOrWhiteSpace(line)) continue;
+                            // One bad event must not stall the rest: before, an exception here skipped the position update, so the
+                            // next tick re-read (and re-applied) every line before it, forever. Now it is logged with the event name and passed over.
+                            try { ProcessJournalLine(line, backfill: false, lat: 0, lon: 0); }
+                            catch (Exception lineEx) { Log.Error("Journal event " + JournalEventName(line), lineEx); }
+                        }
                         _journalPosition = fs.Position;
                     }
                 }
-                catch { }
+                catch (Exception ex) { Log.Error("Journal live read", ex); }
 
                 Thread.Sleep(500);
             }
@@ -4044,7 +4075,7 @@ namespace EliteBioRadar
                     if (!string.IsNullOrWhiteSpace(line))
                         result.Add(line);
             }
-            catch { }
+            catch (Exception ex) { Log.Error("Journal read " + Path.GetFileName(file), ex); }
             return result;
         }
 
@@ -6697,7 +6728,7 @@ namespace EliteBioRadar
                 var dir = Path.Combine(savedGames, "Frontier Developments", "Elite Dangerous");
                 if (Directory.Exists(dir)) return dir;
             }
-            catch { }
+            catch (Exception ex) { Log.Error("Saved Games folder lookup", ex); }
             finally { if (path != IntPtr.Zero) Marshal.FreeCoTaskMem(path); }
 
             return Path.Combine(

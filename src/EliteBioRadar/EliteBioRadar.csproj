@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- tools/LookHarness lights and parses bodies with the app's own internal code -->
+    <InternalsVisibleTo Include="LookHarness" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\PlanetIcons\png\*.png" />
     <Resource Include="Shaders\*.ps" />
     <Resource Include="Assets\Fonts\*.ttf" />

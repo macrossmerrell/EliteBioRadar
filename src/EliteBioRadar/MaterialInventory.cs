@@ -98,7 +98,7 @@ namespace EliteBioRadar
                 while ((line = sr.ReadLine()) != null)
                     if (line.Contains("\"event\":\"Materials\"")) return true;
             }
-            catch { }
+            catch (Exception ex) { Log.Error("MaterialInventory read " + Path.GetFileName(file), ex); }
             return false;
         }
 

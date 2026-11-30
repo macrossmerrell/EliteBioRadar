@@ -57,6 +57,8 @@ namespace EliteBioRadar
             }
 
             orrery.SelectionChanged += ShowCard;
+            orrery.BioDone = _watcher.CompletedBioCount;
+            orrery.GeoFound = _watcher.FoundGeoCount;
             orrery.FrameDrawn += () =>
             {
                 txtClock.Text = orrery.SimTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + (orrery.Speed == 1 ? "  LIVE" : "");
@@ -73,6 +75,7 @@ namespace EliteBioRadar
                 var sig = Signature();
                 if (sig != _lastSignature) Rebuild();
                 orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
+                if (orrery.Selected != null) ShowCard();   // keeps the distance from you and what is left to do current
             };
             _watchTimer.Start();
 
@@ -189,6 +192,13 @@ namespace EliteBioRadar
 
             var o = n.Orbit;
             if (d != null && d.DistanceFromArrivalLS > 0) Line($"{d.DistanceFromArrivalLS:N0} Ls from arrival", CardDim);
+            var you = orrery.YouNode;
+            if (you == n) Line("◉ you are here", CardBright);
+            else if (orrery.DistanceFromYouLs(n, out bool approx) is double ls0)
+            {
+                string dist = ls0 >= 1 ? $"{ls0:N0} Ls" : $"{ls0 * 299792.458:N0} km";
+                Line($"{(approx ? "≈ " : "")}{dist} from you ({you!.Label})", CardBright);
+            }
             if (o != null && o.SemiMajorAxis > 0)
             {
                 double ls = o.SemiMajorAxis / 299792458.0;
@@ -199,11 +209,16 @@ namespace EliteBioRadar
             }
             else if (n.Approximate && !n.IsRoot) Line("orbit not scanned · position estimated", CardDim);
 
+            var worth = orrery.WorthReasons(n);
+            if (worth.Count > 0)
+            {
+                Line("WORTH A VISIT", CardMid, 11, true);
+                foreach (var (text, col) in worth) { var br = new SolidColorBrush(col); br.Freeze(); Line("• " + text, br); }
+            }
             if (d != null && !d.IsStar)
             {
                 if (d.BioSignalCount > 0) Line($"◆ {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
                 if (d.GeoSignalCount > 0) Line($"▲ {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
-                if (d.Landable && d.WasFootfalled == false) Line("FF  first footfall open", FfViolet);
             }
             var moons = n.Kids.Where(k => !k.IsBary && !k.IsStar).Select(k => k.Label).ToList();
             foreach (var bary in n.Kids.Where(k => k.IsBary)) moons.AddRange(bary.Kids.Select(k => k.Label));
@@ -233,6 +248,7 @@ namespace EliteBioRadar
             public Point Screen;
             public double Depth, Rpx;
             public bool Visible;
+            public List<(string Text, Color Col)> Worth = new();   // refreshed about once a second
         }
 
         public struct Vec
@@ -262,6 +278,7 @@ namespace EliteBioRadar
         private Node? _follow;
 
         private DateTime _lastFrame = DateTime.UtcNow;
+        private DateTime _worthStamp;
         private double _simOffsetSec;
         public double Speed { get; set; } = 1;
         public DateTime SimTimeUtc => DateTime.UtcNow.AddSeconds(_simOffsetSec);
@@ -285,6 +302,8 @@ namespace EliteBioRadar
         private static readonly Color BioCol     = C("#97C459");
         private static readonly Color FfCol      = C("#AFA9EC");
         private static readonly Color YouCol     = C("#85B7EB");
+        private static readonly Color GeoCol     = C("#FAC775");
+        private static readonly Color MapCol     = C("#5DCAA5");
         private static readonly Typeface Face = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         private readonly Dictionary<(string, Color, double), FormattedText> _textCache = new();
 
@@ -546,6 +565,48 @@ namespace EliteBioRadar
             return R;
         }
 
+        // ---------------------------------------------------------------- distance from you, worth a visit
+
+        // Real position in metres (no compression), summed up the orbit chain, at time t. approx turns true if any orbit on the way was estimated.
+        private Vec TruePos(Node n, DateTime t, ref bool approx)
+        {
+            if (n.Approximate && !n.IsRoot) approx = true;
+            if (n.IsRoot || n.Parent == null || n.Orbit == null || n.Orbit.SemiMajorAxis <= 0) return n.Parent == null ? new Vec(0, 0, 0) : TruePos(n.Parent, t, ref approx);
+            return TruePos(n.Parent, t, ref approx) + OrbitPoint(n.Orbit, n, EccentricAnomaly(n.Orbit, t), true);
+        }
+
+        public Node? YouNode => CurrentBodyName.Length == 0 ? null
+            : _nodes.FirstOrDefault(n => n.Detail != null && string.Equals(n.Detail.BodyName, CurrentBodyName, StringComparison.OrdinalIgnoreCase));
+
+        // Straight-line distance in light-seconds from the body you are at to n, at live time (not the sped-up map time). Null when you are
+        // not at a body of this system or n is that body.
+        public double? DistanceFromYouLs(Node n, out bool approx)
+        {
+            approx = false;
+            var you = YouNode;
+            if (you == null || you == n) return null;
+            var t = DateTime.UtcNow;
+            return (TruePos(n, t, ref approx) - TruePos(you, t, ref approx)).Len / LightSecond;
+        }
+
+        // What is still to do on a body: species left to analyse, geo sites left, first footfall open, first map open on a valuable world.
+        public Func<string, int>? BioDone, GeoFound;
+        public List<(string Text, Color Col)> WorthReasons(Node n)
+        {
+            var list = new List<(string, Color)>();
+            var d = n.Detail;
+            if (d == null || d.IsStar) return list;
+            int bioLeft = d.BioSignalCount - (BioDone?.Invoke(d.BodyName) ?? 0);
+            if (bioLeft > 0) list.Add(($"{bioLeft} species left to analyse", BioCol));
+            int geoLeft = d.GeoSignalCount - (GeoFound?.Invoke(d.BodyName) ?? 0);
+            if (geoLeft > 0) list.Add(($"{geoLeft} geo site type{(geoLeft == 1 ? "" : "s")} not yet found", GeoCol));
+            if (d.Landable && d.WasFootfalled == false) list.Add(("first footfall open", FfCol));
+            bool valuable = d.PlanetClass is "Earthlike body" or "Water world" or "Ammonia world" ||
+                            string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase);
+            if (valuable && d.WasMapped == false && !d.IsMapped) list.Add(("first to map it (high value)", MapCol));
+            return list;
+        }
+
         // Shown size for x light-seconds out from the parent, and how that compares with level 0 at a typical planet distance (for moons).
         private double Curve(double x) => Math.Log10(1 + x / _knee);
         private double Unit => Curve(1000) / Math.Log10(1001);
@@ -560,13 +621,13 @@ namespace EliteBioRadar
         }
 
         // Position on the orbit at eccentric anomaly E, relative to the parent, already compressed.
-        private Vec OrbitPoint(BodyScanDetail o, Node n, double E)
+        private Vec OrbitPoint(BodyScanDetail o, Node n, double E, bool trueScale = false)
         {
             double a = o.SemiMajorAxis, e = Math.Clamp(o.Eccentricity, 0, 0.99);
             if (a <= 0) return new Vec(0, 0, 0);
             double x = a * (Math.Cos(E) - e), y = a * Math.Sqrt(1 - e * e) * Math.Sin(E);
             double r = Math.Sqrt(x * x + y * y);
-            double s = Shown(r, n) / r;
+            double s = trueScale ? 1 : Shown(r, n) / r;
             x *= s; y *= s;
             double w = Rad(o.Periapsis), i = Rad(o.OrbitalInclination), W = Rad(o.AscendingNode);
             double cw = Math.Cos(w), sw = Math.Sin(w), ci = Math.Cos(i), si = Math.Sin(i), cW = Math.Cos(W), sW = Math.Sin(W);
@@ -735,6 +796,11 @@ namespace EliteBioRadar
             }
 
             // bodies, far to near
+            if ((DateTime.UtcNow - _worthStamp).TotalSeconds >= 1)
+            {
+                _worthStamp = DateTime.UtcNow;
+                foreach (var n in _nodes) n.Worth = WorthReasons(n);
+            }
             foreach (var n in _nodes)
             {
                 n.Screen = Project(n.Pos, out n.Depth);
@@ -763,6 +829,20 @@ namespace EliteBioRadar
                 if (n.Detail != null && !n.Detail.IsStar && n.Detail.Rings.Count > 0)
                     dc.DrawEllipse(null, MakePen(n.Colour, 1, 0.6), p, n.Rpx * 2, n.Rpx * 0.6);
                 if (n == Selected) dc.DrawEllipse(null, MakePen(LabelCol, 1, 0.95), p, n.Rpx + 5, n.Rpx + 5);
+                // worth a visit: a slow-breathing halo in the colour of the top reason (bio, geo, footfall, first map)
+                if (n.Worth.Count > 0)
+                {
+                    double breathe = 0.5 + 0.5 * Math.Sin(DateTime.UtcNow.TimeOfDay.TotalSeconds * 1.6 + n.Id);
+                    var halo = new RadialGradientBrush(Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0, 0, 0, 0));
+                    var hc = n.Worth[0].Col;
+                    halo.GradientStops.Clear();
+                    double hr = n.Rpx + 10, inner = n.Rpx / hr;   // the glow starts at the body's edge, never over its disc
+                    halo.GradientStops.Add(new GradientStop(Color.FromArgb(0, hc.R, hc.G, hc.B), inner));
+                    halo.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(70 + 60 * breathe), hc.R, hc.G, hc.B), inner + (1 - inner) * 0.25));
+                    halo.GradientStops.Add(new GradientStop(Color.FromArgb(0, hc.R, hc.G, hc.B), 1));
+                    halo.Freeze();
+                    dc.DrawEllipse(halo, null, p, hr, hr);
+                }
 
                 if (n.Detail != null && CurrentBodyName.Length > 0 && string.Equals(n.Detail.BodyName, CurrentBodyName, StringComparison.OrdinalIgnoreCase))
                 {
@@ -791,7 +871,13 @@ namespace EliteBioRadar
             var nameText = Text(name, LabelCol, 11, dpi);
             double x = lx + 2, w = nameText.WidthIncludingTrailingWhitespace + 4;
             var parts = new List<FormattedText> { nameText };
-            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("◆" + d.BioSignalCount, BioCol, 11, dpi));
+            if (d != null && !d.IsStar && d.BioSignalCount > 0)
+            {
+                int done = Math.Min(d.BioSignalCount, BioDone?.Invoke(d.BodyName) ?? 0);
+                parts.Add(done >= d.BioSignalCount ? Text("◆✓", BioCol, 11, dpi, 0.45)
+                        : Text("◆" + (done > 0 ? $"{done}/{d.BioSignalCount}" : $"{d.BioSignalCount}"), BioCol, 11, dpi));
+            }
+            if (d != null && !d.IsStar && d.GeoSignalCount > (GeoFound?.Invoke(d.BodyName) ?? 0)) parts.Add(Text("▲" + d.GeoSignalCount, GeoCol, 11, dpi));
             if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false) parts.Add(Text("FF", FfCol, 11, dpi));
             double total = parts.Sum(t => t.WidthIncludingTrailingWhitespace) + 6 * (parts.Count - 1) + 4;
             var lead = MakePen(LeadCol, 1, 0.6);

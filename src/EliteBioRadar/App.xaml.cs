@@ -23,6 +23,21 @@ namespace EliteBioRadar
                 return;
             }
 
+            // Crash nets: every unhandled exception lands in Errors.log (kept across restarts) with its stack trace.
+            // UI-thread exceptions are marked handled so one bad frame or click does not close the app mid-flight; the error is still logged.
+            DispatcherUnhandledException += (_, args) =>
+            {
+                Log.Error("UNHANDLED on UI thread (kept running)", args.Exception);   // throttled: a failing render repeats every frame
+                args.Handled = true;
+            };
+            AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+                Log.Fatal(args.IsTerminating ? "background thread (app closing)" : "background thread", args.ExceptionObject as Exception);
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+            {
+                Log.Fatal("unobserved task", args.Exception);
+                args.SetObserved();
+            };
+
             Log.Write("App.OnStartup begin");
             base.OnStartup(e);
             Log.Write("App.OnStartup base done");
@@ -37,7 +52,7 @@ namespace EliteBioRadar
             }
             catch (Exception ex)
             {
-                Log.Write($"OnStartup EXCEPTION: {ex}");
+                Log.Fatal("startup", ex);
                 MessageBox.Show($"Fatal startup error:\n{ex}", "Elite Bio Radar");
                 Shutdown();
             }

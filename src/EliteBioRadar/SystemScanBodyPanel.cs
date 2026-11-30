@@ -364,7 +364,7 @@ namespace EliteBioRadar
                     WriteVerdictSummary();
                     good.IsEnabled = bad.IsEnabled = false; self.Content = "noted ✓";
                 }
-                catch { }
+                catch (Exception ex) { Log.Error("Look verdict write", ex); self.Content = "could not save ✗"; }
             }
             if (Verdicts().TryGetValue(b.BodyName, out var given))
             {
@@ -428,7 +428,7 @@ namespace EliteBioRadar
                         if (parts.Length >= 4) d[parts[1]] = parts[3];
                     }
             }
-            catch { }
+            catch (Exception ex) { Log.Error("LookVerdicts read", ex); }
             _verdictMemory = d;
             WriteVerdictSummary();
             return d;
@@ -481,7 +481,7 @@ namespace EliteBioRadar
                 Line("All types", rows.Select(x => (x.Type, x.When, x.Right)).ToList());
                 File.WriteAllText(System.IO.Path.Combine(dir, "LookVerdicts-summary.txt"), sb.ToString());
             }
-            catch { }
+            catch (Exception ex) { Log.Error("LookVerdicts summary", ex); }
         }
 
         private static string FormatPressure(double pascals)

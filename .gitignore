@@ -5,6 +5,13 @@ obj/
 # Published app (users download this separately, not committed to repo)
 src/EliteBioRadar/bin/Release/net10.0-windows/BioRadar-App/
 
+# Look regression harness snapshots (personal exploration data)
+tools/LookHarness/out/
+
+# Error log (runtime)
+Errors.log
+Errors.old.log
+
 # Local packaging output (dotnet publish -o dist/...)
 dist/
 
