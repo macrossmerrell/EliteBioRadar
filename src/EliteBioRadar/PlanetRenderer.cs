@@ -245,10 +245,58 @@ namespace EliteBioRadar
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
             var look = GetLandableWorldLookCore(detail, iconCode, starK);
+            // Rocky ice round an L dwarf: Hypoae Ain ZO-V b29-2 B 1 (L6, 123 K, thin argon) was a deep maroon-red in person, about half the brightness the tinted look gave.
+            if (iconCode == "RIB" && starK >= 1300 && starK < LowStarTintMaxK)
+            {
+                ApplyStarTint(look, starK);
+                (double, double, double) half = (0.5, 0.5, 0.5);
+                look.Light = Tinted(look.Light, half); look.Dark = Tinted(look.Dark, half); look.Accent = Tinted(look.Accent, half); look.Bright = Tinted(look.Bright, half);
+                look.Pretinted = true;
+            }
+            ApplySeenLook(look, detail.BodyName);
             ApplyStarTint(look, starK);
             // (the old L-dwarf distance rule is replaced by the relative-flux rule below, which covers every star)
             ApplyStarFlux(look, starK, starFlux);
             return look;
+        }
+
+        // Landable bodies seen in person whose look no hash share reproduces: the game colours (disc mean / 0.75, the app's render-to-Light ratio) with the matching surface detail.
+        // These are game-lit, so neither the star tint nor the distance dimming goes on top. From the 2026-11-29 verdict batch.
+        private sealed record SeenLook((int, int, int) L, (int, int, int) D, (int, int, int) A, (int, int, int) B, double Con, double Rust, double BrAmt, double Crater, double Ray,
+            double Ice = 0, (int, int, int)? IceC = null, double Line = 0, double Spec = -1);
+        private static readonly Dictionary<string, SeenLook> SeenLooks = new(StringComparer.OrdinalIgnoreCase)
+        {
+            // High metal content, airless
+            ["Qiedea YM-Q d6-27 C 1"]          = new((156, 143, 133), (112, 104, 98), (70, 64, 60), (214, 212, 208), 0.6, 0.3, 0.6, 0.2, 0.0),          // pale grey, white patches, fine dark cracks (918 K)
+            ["Qiedea CR-D c15-3 1"]            = new((172, 166, 156), (130, 124, 116), (104, 104, 60), (190, 186, 178), 0.7, 0.55, 0.3, 0.15, 0.0),     // pale cream, olive-green streaks (174 K)
+            ["Qiedea CR-D c15-3 3"]            = new((206, 154, 114), (150, 108, 80), (120, 84, 60), (222, 176, 134), 0.6, 0.5, 0.3, 0.3, 0.0),        // orange-tan, brown mottling (125 K)
+            ["Scheau Phoe HS-D c15-5 A 1"]     = new((236, 190, 152), (160, 120, 94), (128, 96, 74), (240, 204, 170), 0.6, 0.5, 0.4, 0.4, 0.0),        // salmon-tan, darker brown patches (692 K)
+            ["Scheau Phoe HS-D c15-5 A 2"]     = new((92, 88, 78), (70, 68, 60), (80, 78, 66), (100, 98, 88), 0.3, 0.15, 0.05, 0.15, 0.0),             // dark grey-olive, almost featureless (523 K)
+            ["Scheau Phoe HS-D c15-5 A 3"]     = new((96, 80, 68), (60, 50, 44), (54, 44, 40), (110, 94, 80), 0.6, 0.5, 0.15, 0.3, 0.0),               // dark brown, darker patches (465 K)
+            ["Scheau Phoe HS-D c15-5 B 1"]     = new((100, 80, 64), (52, 44, 38), (36, 32, 30), (200, 196, 90), 0.8, 0.6, 0.12, 0.2, 0.0),             // dark brown, black patches, yellow-green glints (590 K, metallic magma)
+            // Rocky
+            ["Qiedea YM-Q d6-27 ABC 1 a"]      = new((188, 184, 176), (150, 146, 140), (120, 114, 108), (210, 208, 202), 0.45, 0.3, 0.3, 0.4, 0.0),     // pale grey-white, faint mottles (230 K)
+            ["Qiedea YM-Q d6-27 ABC 1 f a"]    = new((104, 102, 76), (66, 66, 50), (84, 84, 62), (170, 170, 150), 0.55, 0.3, 0.3, 0.3, 0.0, 0.25),     // dark olive-grey, pale flecks, white cap (170 K)
+            ["Qiedea YM-Q d6-27 ABC 1 f"]      = new((188, 152, 106), (146, 112, 80), (120, 94, 70), (200, 166, 120), 0.45, 0.4, 0.2, 0.08, 0.0),      // smooth tan-orange, soft brown patches (thin ammonia, 172 K)
+            ["Qiedea YM-Q d6-27 ABC 2 c"]      = new((206, 166, 138), (150, 128, 112), (118, 104, 94), (222, 186, 156), 0.55, 0.5, 0.3, 0.5, -1.0),    // peach-salmon, grey-brown patches, big dark-rayed crater (thin CO2)
+            ["Qiedea YM-Q d6-27 ABC 2 d"]      = new((98, 88, 88), (60, 54, 54), (80, 70, 70), (200, 200, 200), 0.6, 0.3, 0.25, 0.3, 0.0),             // very dark grey-brown, white flecks (thin CO2)
+            ["Qiedea CR-D c15-3 3 a"]          = new((76, 66, 64), (46, 40, 40), (88, 70, 72), (96, 88, 88), 0.7, 0.5, 0.2, 0.35, 0.0),                // dark charcoal-mauve, mottled (111 K)
+            ["Scheau Phoe HS-D c15-5 A 3 a"]   = new((122, 94, 82), (96, 74, 66), (110, 84, 78), (132, 104, 92), 0.3, 0.2, 0.05, 0.12, 0.0),           // muted brown-mauve, featureless (465 K, silicate geysers)
+            // Rocky ice and icy
+            ["Hypoae Ain ZO-V b29-2 B 1"]      = new((116, 52, 56), (78, 36, 40), (96, 44, 48), (130, 64, 68), 0.5, 0.4, 0.2, 0.3, 0.0, 0.35, (220, 150, 160)),   // deep maroon-red, pink caps (L6)
+            ["Hypoae Ain ZO-V b29-4 1 a"]      = new((122, 108, 112), (92, 82, 86), (70, 60, 64), (190, 156, 112), 0.5, 0.45, 0.5, 0.2, 0.05, 0, (40, 34, 38), 1.0, 0.3),   // mauve-grey, tan patches, dark cracks
+        };
+
+        private static void ApplySeenLook(LandableWorldLook l, string? name)
+        {
+            if (string.IsNullOrEmpty(name) || !SeenLooks.TryGetValue(name, out var s)) return;
+            Color c((int r, int g, int b) v) => Color.FromRgb((byte)v.r, (byte)v.g, (byte)v.b);
+            l.Light = c(s.L); l.Dark = c(s.D); l.Accent = c(s.A); l.Bright = c(s.B);
+            l.Contrast = s.Con; l.RustAmt = s.Rust; l.BrightAmt = s.BrAmt; l.CraterAmt = s.Crater; l.RayAmt = s.Ray;
+            l.IceAmt = s.Ice; if (s.IceC is { } ic) l.Ice = c(ic);
+            l.LineAmt = s.Line; l.LineFine = s.Line > 0 ? 1.0 : l.LineFine;
+            if (s.Spec >= 0) l.SpecAmt = s.Spec;
+            l.HotAmt = 0; l.Pretinted = true; l.GameLit = true;
         }
 
         // Partners on one barycentre (Parents [{"Null":1},{"Star":0}]: Qiedea IR-V d2-0 1 and 2, DL-N c7-0 B 1 and B 2, B 4 and B 5) came out in one look family in game,
@@ -269,6 +317,20 @@ namespace EliteBioRadar
             "Qiedea UP-V d3-31 B 7", "Qiedea UP-V d3-31 B 4", "Qiedea UP-V d3-3 2", "Qiedea NK-R c7-4 2", "Qiedea NK-R c7-4 1", "Qiedea NK-R c7-4 3", "Qiedea UP-V d3-5 B 3", "Qiedea UP-V d3-5 B 2",
             "Qiedea UP-V d3-5 C 8", "Qiedea UP-V d3-5 C 2", "Qiedea XP-H b16-1 B 5", "Qiedea TA-G b17-3 A 2", "Qiedea KG-O c9-0 A 5", "Qiedea KG-O c9-0 A 4", "Qiedea KG-O c9-0 C 3",
             "Qiedea TA-U d4-50 AB 1", "Qiedea TA-U d4-50 AB 2", "Qiedea TA-U d4-50 AB 3", "Qiedea TA-U d4-50 D 7",
+        };
+
+        private static readonly Dictionary<string, int> HmcAirlessPins = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Qiedea EI-O c8-1 A 3"] = 6,      // grey-brown, pale mottling, long dark ray streaks
+            ["Qiedea NK-R c7-4 4"] = 29,       // warm orange-tan sand, grey-brown patches, no craters
+            ["Qiedea UP-V d3-0 C 5"] = 28,     // dark brick red with grey-tan patches (look 28's reference)
+            ["Qiedea UP-V d3-31 A 1"] = 30,    // pale grey-cream, pink-brown patches, olive streaks
+            ["Qiedea UP-V d3-31 B 1"] = 29,    // rust-orange with olive-grey blotches
+            ["Qiedea UP-V d3-3 1"] = 18,       // plain medium grey-taupe, flat
+            ["Qiedea UP-V d3-5 C 3"] = 13,     // mustard yellow-olive with yellow-green flecks
+            ["Qiedea IY-N c8-1 A 4"] = 25,     // look 25's references: moderate brown-grey, big dark-rayed crater
+            ["Qiedea IY-N c8-1 A 5"] = 25,
+            ["Qiedea TA-U d4-50 D 6"] = 8,     // no look recorded: keeps its old pick
         };
 
         // Icy bodies round L dwarfs marked RIGHT in the verdict log (to 2026-11-25): the L-dwarf look shares in GetIcyLandableLook never move them.
@@ -348,9 +410,13 @@ namespace EliteBioRadar
             if (detail.SurfacePressure <= 0 && temp > 0 && temp < 700 && !HmcRightKeep.Contains(detail.BodyName ?? "")
                 && look != 8 && look != 29 && look != 28 && look != 26 && look != 15 && look != 18 && look != 27 && look != 25 && look != 30
                 && (((uint)pickHash >> 12) % 10) < 7)
-                look = new[] { 29, 8, 29, 28, 8 }[((uint)pickHash >> 8) % 5];   // 2026-11-23 Qiedea TA-U d4-50: seven of eight airless D bodies (314-542 K) were rust-brown to orange, blotchy, fine-grained, few craters - the grey remap targets were wrong
+                look = new[] { 29, 8, 28, 8, 24, 5, 30, 15 }[((uint)pickHash >> 8) % 8];   // 2026-11-23 Qiedea TA-U d4-50: seven of eight airless D bodies (314-542 K) were rust-brown to orange, blotchy, fine-grained, few craters - the grey remap targets were wrong.
+                // 2026-11-29: six more airless ones under 700 K (Qiedea CR-D c15-3 1 and 3, Scheau Phoe HS-D c15-5 A 1, A 2, A 3, B 1) were pale cream, orange-tan, salmon-tan, dark grey-olive and dark brown, none red,
+                // so the rust and brick-red share drops from three in five to one in four, the dark brown keeps a quarter and the rest go to peach, orange-tan, pale olive-patched and near-black.
             // 2026-11-28, Qiedea ZK-F c14-3 (M7 star, in person): B 1 (276 K, airless) was pale grey-white with dark grey and olive-green patches, where the app drew brick red; B 2 (197 K, airless)
             // was the flat grey-brown with soft darker streaks that its right neighbour B 3 draws, not the near-black one with frost.
+            // Earlier WRONG bodies the 2026-11-29 remap moved, each fixed to the look nearest its recorded game look (or its old pick when none was recorded).
+            if (HmcAirlessPins.TryGetValue(detail.BodyName ?? "", out int pinned)) look = pinned;
             if (detail.BodyName == "Qiedea ZK-F c14-3 B 1") look = 30;
             else if (detail.BodyName == "Qiedea ZK-F c14-3 B 2") look = 18;
             // A thin ammonia atmosphere: Qiedea ZK-F c14-3 B 4 (164 K, 312 Pa) was a flat, almost featureless dark olive-grey with only a faint rim. One real body: a hypothesis for the rest.
@@ -1240,6 +1306,9 @@ namespace EliteBioRadar
                 bool veryThick = detail.SurfacePressure >= 5.0e8;
                 if (silicate || (detail.SurfaceTemperature >= 2500 && (veryThick || detail.SurfacePressure <= 0)) || (detail.SurfaceTemperature >= 1130 && detail.SurfaceTemperature < 2500 && detail.SurfacePressure >= 5.0e6 && !co2Thick)) denseVariant = 8;
                 else if (detail.SurfaceTemperature >= 2500) { denseVariant = 4; s0 = rgb(14, 14, 17); s1 = rgb(34, 33, 38); contrast = 0.8; }
+                // 2026-11-29: hot thick CO2 at 2000 K and up is a lava world too: Qiedea YM-Q d6-27 C 3 (2101 K, 485 MPa, silicate vapour geysers) was dark charcoal-brown with glowing red
+                // lava patches in game, where the app drew the pale sulphur-ochre cloud. A browner ground than the near-black lava look.
+                else if (co2Thick && detail.SurfaceTemperature >= 2000) { denseVariant = 4; s0 = rgb(28, 20, 16); s1 = rgb(58, 42, 32); contrast = 0.8; }
                 // Hot thick CO2 of 1000 K and up stays a smooth saturated orange-red (real: Qiedea IR-V d2-0 5, 27 MPa, 1276 K; GI-X b19-0 5 at 1086 K earlier): a thin veil, dark red flecks.
                 else if (co2Thick && detail.SurfaceTemperature >= 1000) { denseVariant = 1; s0 = rgb(160, 72, 38); s1 = rgb(214, 102, 52); contrast = 0.6; orangeFlat = true;
                     // Half of them are a muted ochre-tan with pale cloud patches instead (real: Qiedea AL-W d2-5 1 and 2, F7 star, 1031 to 1212 K at 28 to 30 MPa: dim ochre-brown and beige-tan, not orange-red).
@@ -1549,7 +1618,40 @@ namespace EliteBioRadar
                 if (icyWhite) { atmoLook.Haze = rgb(196, 212, 216); atmoLook.HazeAmt = Math.Min(atmoLook.HazeAmt, 0.18); atmoLook.CycloneAmt = 0.4; atmoLook.CloudAmt = 0.3; atmoLook.Cloud = rgb(226, 232, 236); atmoLook.CrackAmt = 0.7; atmoLook.FleckAmt = 0.5; }
                 if ((detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !icyKeep) atmoLook.CrackAmt = 0.75;   // long dark crevasses through the haze (SA-U d4-21 5)
             }
+            ApplySeenAtmoLook(atmoLook, detail.BodyName);
             return atmoLook;
+        }
+
+        // Thick-atmosphere bodies seen in person whose look no rule reproduces (2026-11-29 verdict batch). Scheau Phoe RT-O d7-0 AB 1-4 are four hot thick CO2 worlds of one system
+        // (829-1236 K, 16-34 MPa) with four different looks, so nothing in the scan picks them; each is set from its own shot.
+        private static void ApplySeenAtmoLook(AtmoWorldLook a, string? name)
+        {
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+            void Calm() { a.CycloneAmt = 0; a.CapAmt = 0; a.HotAmt = 0; a.CrackAmt = 0; }
+            switch (name)
+            {
+                case "Scheau Phoe RT-O d7-0 AB 1":   // dark murky charcoal-brown under a faint blue-grey haze (1236 K, 31 MPa)
+                    Calm(); a.Surf0 = rgb(40, 32, 24); a.Surf1 = rgb(80, 64, 46); a.SurfContrast = 0.8;
+                    a.Haze = rgb(90, 100, 116); a.HazeAmt = 0.3; a.Cloud = rgb(110, 104, 96); a.CloudAmt = 0.2; a.Glow = rgb(90, 110, 140); a.FleckAmt = 0; break;
+                case "Scheau Phoe RT-O d7-0 AB 2":   // salmon-rust ground in plain view with dark spots (961 K, 16 MPa, major rocky magma)
+                    Calm(); a.Surf0 = rgb(130, 76, 58); a.Surf1 = rgb(196, 124, 94); a.SurfContrast = 0.8;
+                    a.Haze = rgb(170, 180, 196); a.HazeAmt = 0.12; a.Cloud = rgb(190, 140, 118); a.CloudAmt = 0.1; a.Glow = rgb(180, 190, 210); a.FleckAmt = 0.8; break;
+                case "Scheau Phoe RT-O d7-0 AB 3":   // smooth pale blue-grey cloud (928 K, 34 MPa)
+                    Calm(); a.Surf0 = rgb(112, 120, 132); a.Surf1 = rgb(150, 164, 184); a.SurfContrast = 0.6;
+                    a.Haze = rgb(150, 166, 188); a.HazeAmt = 0.75; a.Cloud = rgb(160, 176, 198); a.CloudAmt = 0.6; a.Glow = rgb(170, 196, 226); a.FleckAmt = 0; break;
+                case "Scheau Phoe RT-O d7-0 AB 4":   // pale grey-white with soft yellow patches (829 K, 30 MPa)
+                    Calm(); a.Surf0 = rgb(176, 166, 120); a.Surf1 = rgb(226, 218, 180); a.SurfContrast = 0.7;
+                    a.Haze = rgb(196, 198, 200); a.HazeAmt = 0.55; a.Cloud = rgb(214, 214, 212); a.CloudAmt = 0.5; a.Glow = rgb(190, 204, 220); a.FleckAmt = 0; break;
+                case "Scheau Phoe RT-O d7-0 AB 5":   // pale cream-tan with olive-brown patches, a thin blue rim, no caps (250 K, 7.9 bar nitrogen)
+                    a.CapAmt = 0; a.Surf0 = rgb(120, 110, 74); a.Surf1 = rgb(214, 196, 150); a.Glow = rgb(140, 170, 210); break;
+                case "Scheau Phoe RT-O d7-0 AB 7":   // dark rust-orange with faint darker streaks (1120 K, 4190 bar water)
+                    Calm(); a.Surf0 = rgb(84, 46, 18); a.Surf1 = rgb(130, 72, 30); a.SurfContrast = 0.6;
+                    a.Haze = rgb(110, 70, 40); a.HazeAmt = 0.2; a.Cloud = rgb(120, 76, 44); a.CloudAmt = 0.15; a.Glow = rgb(150, 100, 60); a.FleckAmt = 0; break;
+                case "Qiedea CR-D c15-3 2":          // cream-yellow land, dark navy basins, a white cap on top (397 K, 3.6 MPa CO2): the navy-basin look of the dense cold worlds
+                    Calm(); a.Surf0 = rgb(40, 46, 66); a.Surf1 = rgb(214, 190, 128); a.SurfContrast = 1.6;
+                    a.Haze = rgb(204, 212, 228); a.HazeAmt = 0.15; a.Cloud = rgb(240, 244, 250); a.CloudAmt = 0.08; a.Glow = rgb(150, 190, 232);
+                    a.Cap = rgb(244, 244, 248); a.CapAmt = 0.35; a.FleckAmt = 0; break;
+            }
         }
 
         // Per-class look, tuned against real in-game screenshots of each Sudarsky class. Several
@@ -1559,7 +1661,7 @@ namespace EliteBioRadar
         {
             int hash = StableHash(detail.BodyName);
             double seed = (hash % 5000) / 100.0 + 1.0;
-            bool variantB = ((hash >> 8) & 1) == 1;
+            bool variantB = ((hash >> 8) & 1) == 1 || detail.BodyName == "Qiedea YM-Q d6-27 ABC 1";   // 2026-11-29: ABC 1 (Class IV, 842 K) was the maroon-brown banded look in game
             double tiltJitter = (((hash >> 4) % 100) / 100.0 - 0.5) * 0.30;
             Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
 
