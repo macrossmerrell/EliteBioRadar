@@ -24,6 +24,10 @@ namespace EliteBioRadar
         // How much of what lies underneath is hidden while it plays (1 = fully covered); set from the animation's catalog entry.
         public double BackdropOpacity { get; set; } = 1.0;
 
+        // False for scenes drawn in true colour (ground, sky, star glow): their dark and blended pixels pass the per-pixel teal test patchily, so
+        // the theme pass would leave blocks and halos; they carry almost no teal chrome anyway.
+        protected virtual bool FollowsTheme => true;
+
         // Seconds from Start to the end of the final fade.
         protected abstract double Duration { get; }
         // The look the full-area animations share: Consolas, the same face as the atmosphere scenes and most of the app.
@@ -69,6 +73,9 @@ namespace EliteBioRadar
         {
             HookDispatcher();
             _text.Clear(); _spaced.Clear(); _clips.Clear();
+            // Colour theme: the teal chrome is moved onto the current theme on the GPU (see ThemeRemapEffect); nothing is attached under Teal.
+            try { Effect = FollowsTheme ? ThemeRemapEffect.ForCurrentTheme() : null; }
+            catch (Exception ex) { Effect = null; Log.Error($"{GetType().Name}: theme effect", ex); }
             try { OnStart(subject, detail); }
             catch (Exception ex)
             {

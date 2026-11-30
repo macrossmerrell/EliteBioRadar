@@ -205,6 +205,9 @@ namespace EliteBioRadar
             return Color.FromRgb(B(Ch(hh + 1.0 / 3)), B(Ch(hh)), B(Ch(hh - 1.0 / 3)));
         }
 
+        public static bool IsTeal => ReferenceEquals(Current, All[0]);
+        public static (double h, double s, double l) Hsl(Color c) => ToHsl(c);
+
         public static string Hex(Color c) => c.A == 255 ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
     }
 }

@@ -18,6 +18,8 @@ namespace EliteBioRadar
     // Open-ended: runs for as long as the game reports the scoop working, then fades. Subject = star name, detail = "TYPE=<star type>|~STAR=<kelvin>".
     public sealed class FuelScoopVisual : AnimationVisual
     {
+        protected override bool FollowsTheme => false;   // true-colour scene: kept out of the colour-theme pass
+
         private const double EndSeconds = 0.8, GiveUpSeconds = 300;
         private static readonly Pen GaugeFrame = FrozenPen(Color.FromRgb(0x2f, 0x4f, 0x55), 1);
         private static readonly double[] HashA = MakeHash(12.9898, 43758.5453), HashB = MakeHash(3.7, 9999), HashC = MakeHash(7.1, 9999), HashD = MakeHash(9.3, 9999), HashE = MakeHash(1.7, 9999);

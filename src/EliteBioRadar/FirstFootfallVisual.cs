@@ -10,6 +10,8 @@ namespace EliteBioRadar
     // Subject = body name, detail = the hidden "~STAR / ~FLUX / ~GROUND" entries (see AnimationVisual.ReadSurfaceTint).
     public sealed class FirstFootfallVisual : AnimationVisual
     {
+        protected override bool FollowsTheme => false;   // true-colour scene: kept out of the colour-theme pass
+
         private const double FadeOutAt = 5.0;
         protected override double Duration => FadeOutAt + 0.6;
 

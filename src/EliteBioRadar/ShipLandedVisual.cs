@@ -11,6 +11,8 @@ namespace EliteBioRadar
     // Drawn on a 720 x 450 canvas inside the usual 240 x 150 scene (scaled by a third).
     public sealed class ShipLandedVisual : AnimationVisual
     {
+        protected override bool FollowsTheme => false;   // true-colour scene: kept out of the colour-theme pass
+
         private const double SceneW = 240, SceneH = 150, FadeOutAt = 5.6, Ground = 300;
         private static readonly Color Cyan = Color.FromRgb(85, 242, 255), Green = Color.FromRgb(125, 255, 176), Amber = Color.FromRgb(255, 180, 80);
         private static readonly Brush CyanBrush = Frozen(Cyan), OkBrush = Frozen(Green), AmberBrush = Frozen(Amber), NameBrush = Frozen(Color.FromRgb(0xe8, 0xf2, 0xff)),

@@ -12,6 +12,8 @@ namespace EliteBioRadar
     // Subject = body name, detail = "LABEL=value|LABEL=value".
     public class LandedVisual : AnimationVisual
     {
+        protected override bool FollowsTheme => false;   // true-colour scene: kept out of the colour-theme pass
+
         private const double FadeOutAt = 5.8;
         // Overridden by the lift-off, which is the same cockpit view run the other way: the ground drops away and the dust blows outward and thins.
         protected virtual bool Rising => false;

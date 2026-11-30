@@ -8,6 +8,8 @@ namespace EliteBioRadar
     // title ARRIVED, the system's name and the star type. About 5 seconds. Subject = system name, detail = "TYPE=<star type>|~STAR=<kelvin>" (the kelvin only picks the colour).
     public sealed class SystemArrivalVisual : AnimationVisual
     {
+        protected override bool FollowsTheme => false;   // true-colour scene: kept out of the colour-theme pass
+
         private const double FadeOutAt = 4.6;
         protected override double Duration => FadeOutAt + 0.6;
 
