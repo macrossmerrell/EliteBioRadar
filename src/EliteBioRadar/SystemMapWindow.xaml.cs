@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -60,7 +60,7 @@ namespace EliteBioRadar
             orrery.FrameDrawn += () =>
             {
                 txtClock.Text = orrery.SimTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + (orrery.Speed == 1 ? "  LIVE" : "");
-                txtZoom.Text = $"zoom {orrery.Zoom:0.0}Ã—";
+                txtZoom.Text = $"zoom {orrery.Zoom:0.0}×";
             };
             UpdateSpeedButtons();
 
@@ -109,7 +109,7 @@ namespace EliteBioRadar
         {
             _lastSignature = Signature();
             string sys = _watcher.StarSystem ?? "";
-            txtSysName.Text = string.IsNullOrEmpty(sys) ? "â€”" : sys.ToUpperInvariant();
+            txtSysName.Text = string.IsNullOrEmpty(sys) ? "—" : sys.ToUpperInvariant();
             var bodies = SystemBodies();
             orrery.SetSystem(sys, bodies, _watcher.GetBaryCentreOrbits(sys));
             orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
@@ -176,14 +176,14 @@ namespace EliteBioRadar
             }
             else if (d.IsStar)
             {
-                Line(StarClassNames.GetDisplayName(d.StarType) + $" Â· {d.StarType}{d.Subclass} {d.Luminosity}".TrimEnd(), CardMid);
-                if (d.StellarMass > 0) Line($"mass {d.StellarMass:0.###} sol Â· {d.SurfaceTemperature:N0} K", CardDim);
+                Line(StarClassNames.GetDisplayName(d.StarType) + $" · {d.StarType}{d.Subclass} {d.Luminosity}".TrimEnd(), CardMid);
+                if (d.StellarMass > 0) Line($"mass {d.StellarMass:0.###} sol · {d.SurfaceTemperature:N0} K", CardDim);
             }
             else
             {
-                Line(d.PlanetClass + (string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ? " Â· terraformable" : ""), CardMid);
+                Line(d.PlanetClass + (string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ? " · terraformable" : ""), CardMid);
                 string atmo = d.AtmosphereType is "" or "None" ? "no atmosphere" : d.AtmosphereType;
-                Line($"{d.SurfaceGravity / 9.80665:0.00} g Â· {d.SurfaceTemperature:N0} K Â· {atmo}", CardDim);
+                Line($"{d.SurfaceGravity / 9.80665:0.00} g · {d.SurfaceTemperature:N0} K · {atmo}", CardDim);
                 if (d.Landable) Line("landable", CardDim);
             }
 
@@ -193,16 +193,16 @@ namespace EliteBioRadar
             {
                 double ls = o.SemiMajorAxis / 299792458.0;
                 string a = ls >= 1 ? $"{ls:N0} Ls" : $"{o.SemiMajorAxis / 1000:N0} km";
-                Line($"orbit {a} Â· ecc {o.Eccentricity:0.00} Â· inc {o.OrbitalInclination:0}Â°", CardDim);
+                Line($"orbit {a} · ecc {o.Eccentricity:0.00} · inc {o.OrbitalInclination:0}°", CardDim);
                 double days = Math.Abs(o.OrbitalPeriod) / 86400.0;
                 if (days > 0) Line("period " + (days >= 730 ? $"{days / 365.25:0.0} yr" : days >= 2 ? $"{days:0.0} d" : $"{days * 24:0.0} h"), CardDim);
             }
-            else if (n.Approximate && !n.IsRoot) Line("orbit not scanned Â· position estimated", CardDim);
+            else if (n.Approximate && !n.IsRoot) Line("orbit not scanned · position estimated", CardDim);
 
             if (d != null && !d.IsStar)
             {
-                if (d.BioSignalCount > 0) Line($"â—† {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
-                if (d.GeoSignalCount > 0) Line($"â–² {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
+                if (d.BioSignalCount > 0) Line($"◆ {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
+                if (d.GeoSignalCount > 0) Line($"▲ {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
                 if (d.Landable && d.WasFootfalled == false) Line("FF  first footfall open", FfViolet);
             }
             var moons = n.Kids.Where(k => !k.IsBary && !k.IsStar).Select(k => k.Label).ToList();
@@ -589,7 +589,7 @@ namespace EliteBioRadar
         }
 
         // Rotation that lays the system's average orbital plane flat (the game measures inclination against its own frame, so whole systems
-        // often come out near 90Â° and would open edge-on).
+        // often come out near 90° and would open edge-on).
         private void ComputeReferencePlane()
         {
             double nx = 0, ny = 0, nz = 0;
@@ -791,7 +791,7 @@ namespace EliteBioRadar
             var nameText = Text(name, LabelCol, 11, dpi);
             double x = lx + 2, w = nameText.WidthIncludingTrailingWhitespace + 4;
             var parts = new List<FormattedText> { nameText };
-            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("â—†" + d.BioSignalCount, BioCol, 11, dpi));
+            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("◆" + d.BioSignalCount, BioCol, 11, dpi));
             if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false) parts.Add(Text("FF", FfCol, 11, dpi));
             double total = parts.Sum(t => t.WidthIncludingTrailingWhitespace) + 6 * (parts.Count - 1) + 4;
             var lead = MakePen(LeadCol, 1, 0.6);
