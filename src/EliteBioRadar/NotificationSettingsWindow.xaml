@@ -5,7 +5,7 @@
         Width="810" Height="620"
         MinWidth="810" MinHeight="240"
         WindowStartupLocation="CenterOwner"
-        Background="#0a0f0f"
+        Background="{DynamicResource Tb_0A0F0F}"
         FontFamily="Consolas">
 
     <Grid Margin="16">
@@ -16,8 +16,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="NOTIFICATIONS" Foreground="#00e5ff" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
-        <TextBlock Grid.Row="1" Foreground="#446666" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"
+        <TextBlock Grid.Row="0" Text="NOTIFICATIONS" Foreground="{DynamicResource Tb_00E5FF}" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
+        <TextBlock Grid.Row="1" Foreground="{DynamicResource Tb_446666}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="Choose which window shows each animation. Tick both to show it in both windows; tick neither to turn it off. Changes apply immediately. System Notifications shows animations only while that window is open (the bell button in the header). Rows marked live follow the ship and show for as long as it is in that phase; with neither window ticked the screen is skipped."/>
 
         <!-- Column headings; the rows below use the same column widths (built in code, see NotificationSettingsWindow.cs). -->
@@ -28,9 +28,9 @@
                 <ColumnDefinition Width="160"/>
                 <ColumnDefinition Width="70"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Animation" Foreground="#88bbbb" FontSize="12"/>
-            <TextBlock Grid.Column="1" Text="Elite Bio Radar" Foreground="#88bbbb" FontSize="12"/>
-            <TextBlock Grid.Column="2" Text="System Notifications" Foreground="#88bbbb" FontSize="12"/>
+            <TextBlock Grid.Column="0" Text="Animation" Foreground="{DynamicResource Tb_88BBBB}" FontSize="12"/>
+            <TextBlock Grid.Column="1" Text="Elite Bio Radar" Foreground="{DynamicResource Tb_88BBBB}" FontSize="12"/>
+            <TextBlock Grid.Column="2" Text="System Notifications" Foreground="{DynamicResource Tb_88BBBB}" FontSize="12"/>
         </Grid>
 
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

@@ -254,6 +254,22 @@ namespace EliteBioRadar
                 if (double.TryParse(item.Tag?.ToString(), out double v) && Math.Abs(v - _defaultScale) < 1)
                     { cmbDefaultScale.SelectedItem = item; break; }
 
+            // Colour theme list (applied at startup in App.OnStartup)
+            foreach (var p in Theme.All) cmbTheme.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Name });
+            foreach (ComboBoxItem item in cmbTheme.Items)
+                if ((string)item.Tag == Theme.Current.Name) { cmbTheme.SelectedItem = item; break; }
+
+            // A theme change repaints everything this window builds in code (tabs, info panel, both sidebars, counters).
+            Theme.Changed += () => Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    ApplyInfoPanelMode(_lastMode);
+                    UpdatePlanetPanel(); UpdateSidebar(); UpdateBioCounter(); UpdateEarningsDisplay(); UpdatePotentialPayout();
+                }
+                catch (Exception ex) { Log.Error("Theme repaint (main window)", ex); }
+            });
+
             UpdateScaleLabel();
             _settingsInitializing = false;  // Allow settings saves from here on
 
@@ -606,13 +622,13 @@ namespace EliteBioRadar
         // ---------------------------------------------------------------
         //  Info panel: STAR / PLANET / DESTINATION / RADAR mode
         // ---------------------------------------------------------------
-        private static readonly SolidColorBrush InfoLeaderBrush = new(Color.FromRgb(0x1a, 0x44, 0x44));
-        private static readonly SolidColorBrush InfoValueBrush  = new(Color.FromRgb(0x00, 0xe5, 0xff));
+        private static SolidColorBrush InfoLeaderBrush => Theme.BrushOf(Color.FromRgb(0x1a, 0x44, 0x44));
+        private static SolidColorBrush InfoValueBrush  => Theme.BrushOf(Color.FromRgb(0x00, 0xe5, 0xff));
         // Star/planet callout value text defaults to bright white; headings default to the
         // same teal as the star/planet designation label at the bottom of the panel.
-        private static readonly SolidColorBrush InfoBrightValueBrush = new(Color.FromRgb(0xf2, 0xfc, 0xfc));
+        private static SolidColorBrush InfoBrightValueBrush => Theme.BrushOf(Color.FromRgb(0xf2, 0xfc, 0xfc));
         private static readonly SolidColorBrush InfoOrangeBrush = new(Color.FromRgb(0xff, 0xaa, 0x00));
-        private static readonly SolidColorBrush InfoDimBrush    = new(Color.FromRgb(0x44, 0x66, 0x66));
+        private static SolidColorBrush InfoDimBrush    => Theme.BrushOf(Color.FromRgb(0x44, 0x66, 0x66));
         // DEORBIT's "correct course now" tier — distinct from the amber "drifting" warning.
         private static readonly SolidColorBrush InfoDangerBrush = new(Color.FromRgb(0xff, 0x4d, 0x3d));
         // High-gravity warning — a vivid, saturated yellow rather than the desaturated gold
@@ -621,7 +637,7 @@ namespace EliteBioRadar
         private static readonly SolidColorBrush InfoGravityWarnBrush = new(Color.FromRgb(0xff, 0xcc, 0x00));
         // The same soft teal-green already used for the top bar's SYSTEM/BODY/BIO/SCALE
         // labels ("BarLabel" style in XAML) — trying it for planet/star classification text.
-        private static readonly SolidColorBrush InfoLabelGreenBrush = new(Color.FromRgb(0x88, 0xbb, 0xbb));
+        private static SolidColorBrush InfoLabelGreenBrush => Theme.BrushOf(Color.FromRgb(0x88, 0xbb, 0xbb));
         // Mining signals — violet, deliberately as far from both BIO's cyan and GEO's amber as
         // this palette allows, so a third signal type reads as genuinely distinct at a glance.
         private static readonly SolidColorBrush InfoMiningBrush = new(Color.FromRgb(0xb9, 0x78, 0xff));
@@ -870,8 +886,8 @@ namespace EliteBioRadar
         {
             void Style(Button b, bool selected)
             {
-                b.Background = selected ? new SolidColorBrush(Color.FromRgb(0x0d, 0x1a, 0x1a)) : new SolidColorBrush(Color.FromRgb(0x08, 0x0d, 0x0d));
-                b.Foreground = selected ? InfoValueBrush : new SolidColorBrush(Color.FromRgb(0x33, 0x55, 0x55));
+                b.Background = selected ? new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))) : new SolidColorBrush(Theme.Map(Color.FromRgb(0x08, 0x0d, 0x0d)));
+                b.Foreground = selected ? InfoValueBrush : new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x55, 0x55)));
             }
             Style(tabRadar,       mode == InfoPanelMode.Radar   || mode == InfoPanelMode.Deorbit);
             Style(tabStar,        mode == InfoPanelMode.Star    || mode == InfoPanelMode.FssScanner);
@@ -2249,7 +2265,7 @@ namespace EliteBioRadar
                 var barHost = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 12) };
                 barHost.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x0d, 0x1a, 0x1a)),
+                    Background = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))),
                     CornerRadius = new CornerRadius(4)
                 });
                 var barOverlay = new Grid();
@@ -2289,7 +2305,7 @@ namespace EliteBioRadar
 
                 var row = new Border
                 {
-                    Background = isNext ? new SolidColorBrush(Color.FromRgb(0x0d, 0x22, 0x22)) : new SolidColorBrush(Color.FromRgb(0x0d, 0x1a, 0x1a)),
+                    Background = isNext ? new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x22, 0x22))) : new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))),
                     BorderBrush = isNext ? InfoValueBrush : InfoLeaderBrush,
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(8, 7, 8, 7),
@@ -2303,7 +2319,7 @@ namespace EliteBioRadar
                 DockPanel.SetDock(distTb, Dock.Right);
                 var clsTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.StarClass), Foreground = InfoOrangeBrush, FontFamily = AppFonts.Mono, FontSize = 12, Width = 34, TextAlignment = TextAlignment.Right };
                 DockPanel.SetDock(clsTb, Dock.Right);
-                var sysTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.StarSystem.ToUpperInvariant()), Foreground = isNext ? InfoValueBrush : new SolidColorBrush(Color.FromRgb(0x88, 0xbb, 0xbb)), FontFamily = AppFonts.Mono, FontSize = 13 };
+                var sysTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.StarSystem.ToUpperInvariant()), Foreground = isNext ? InfoValueBrush : new SolidColorBrush(Theme.Map(Color.FromRgb(0x88, 0xbb, 0xbb))), FontFamily = AppFonts.Mono, FontSize = 13 };
 
                 rowPanel.Children.Add(idxTb);
                 rowPanel.Children.Add(distTb);
@@ -2770,7 +2786,7 @@ namespace EliteBioRadar
             };
             var statusPlate = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0xe6, 0x08, 0x0d, 0x0d)),
+                Background = new SolidColorBrush(Theme.Map(Color.FromArgb(0xe6, 0x08, 0x0d, 0x0d))),
                 BorderBrush = statusBrush, BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 4, 12, 4),
                 Child = statusLabelInner,
@@ -2909,7 +2925,7 @@ namespace EliteBioRadar
             {
                 var border = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x0d, 0x1c, 0x1c)),
+                    Background = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1c, 0x1c))),
                     BorderBrush = isStarRow ? InfoOrangeBrush : InfoLeaderBrush,
                     BorderThickness = new Thickness(1, 0, 0, 0),
                     Padding = new Thickness(6, 4, 6, 4),
@@ -3079,7 +3095,7 @@ namespace EliteBioRadar
             var starDot = new Ellipse
             {
                 Width = starResolved ? 12 : 8, Height = starResolved ? 12 : 8,
-                Fill = starResolved ? InfoBrightValueBrush : new SolidColorBrush(Color.FromArgb(90, 0xf2, 0xfc, 0xfc)),
+                Fill = starResolved ? InfoBrightValueBrush : new SolidColorBrush(Theme.Map(Color.FromArgb(90, 0xf2, 0xfc, 0xfc))),
             };
             Canvas.SetLeft(starDot, cx - starDot.Width / 2);
             Canvas.SetTop(starDot, cy - starDot.Height / 2);
@@ -3140,7 +3156,7 @@ namespace EliteBioRadar
                 var dot = new Ellipse
                 {
                     Width = isResolved ? 9 : 6, Height = isResolved ? 9 : 6,
-                    Fill = isResolved ? InfoOrangeBrush : new SolidColorBrush(Color.FromArgb(90, 0xf2, 0xfc, 0xfc)),
+                    Fill = isResolved ? InfoOrangeBrush : new SolidColorBrush(Theme.Map(Color.FromArgb(90, 0xf2, 0xfc, 0xfc))),
                 };
                 Canvas.SetLeft(dot, x - dot.Width / 2);
                 Canvas.SetTop(dot, y - dot.Height / 2);
@@ -3254,7 +3270,7 @@ namespace EliteBioRadar
                 ViewportUnits = BrushMappingMode.Absolute,
                 Drawing = new GeometryDrawing
                 {
-                    Pen = new Pen(new SolidColorBrush(Color.FromRgb(0x1a, 0x44, 0x44)), 1),
+                    Pen = new Pen(new SolidColorBrush(Theme.Map(Color.FromRgb(0x1a, 0x44, 0x44))), 1),
                     Geometry = new GeometryGroup
                     {
                         Children =
@@ -3316,7 +3332,7 @@ namespace EliteBioRadar
             var disc = new Ellipse
             {
                 Width = size * 0.86, Height = size * 0.86,
-                Fill = new SolidColorBrush(Color.FromRgb(0x0d, 0x14, 0x14)),
+                Fill = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x14, 0x14))),
                 Stroke = brush, StrokeThickness = 2,
             };
             Canvas.SetLeft(disc, size * 0.07); Canvas.SetTop(disc, size * 0.07);
@@ -3374,7 +3390,7 @@ namespace EliteBioRadar
             var canvas = MakeSignalBadge(centerX, centerY, size, gold, BioGlyph);
             double d = size * 0.46;
             var ok = new Ellipse { Width = d, Height = d, Fill = new SolidColorBrush(Color.FromRgb(0x2e, 0xa0, 0x43)),
-                Stroke = new SolidColorBrush(Color.FromRgb(0x0d, 0x14, 0x14)), StrokeThickness = 1.2 };
+                Stroke = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x14, 0x14))), StrokeThickness = 1.2 };
             Canvas.SetLeft(ok, size - d * 0.85); Canvas.SetTop(ok, size - d * 0.85);
             canvas.Children.Add(ok);
             var tick = new System.Windows.Shapes.Path
@@ -3801,7 +3817,7 @@ namespace EliteBioRadar
                 Text       = AppFonts.TrackLight(ff ? "✓ First Footfall" : "○ First Footfall"),
                 Foreground = ff
                     ? new SolidColorBrush(Color.FromRgb(0xff, 0xd7, 0x00))
-                    : new SolidColorBrush(Color.FromRgb(0x33, 0x55, 0x55)),
+                    : new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x55, 0x55))),
                 FontFamily = AppFonts.Mono,
                 FontSize   = 12,
                 FontWeight = ff ? FontWeights.Bold : FontWeights.Normal,
@@ -3870,8 +3886,8 @@ namespace EliteBioRadar
                 // Only add to total once the organism is fully scanned
                 if (isDone && payout > 0) sidebarTotal += payout;
 
-                var nameColor = isDone ? Color.FromRgb(0x00, 0x99, 0xaa) :
-                    dotCount == 0 ? Color.FromRgb(0x44, 0x88, 0x88) :
+                var nameColor = isDone ? Theme.Map(Color.FromRgb(0x00, 0x99, 0xaa)) :
+                    dotCount == 0 ? Theme.Map(Color.FromRgb(0x44, 0x88, 0x88)) :
                     dotCount == 1 ? Color.FromRgb(0x44, 0xaa, 0xff) :
                     dotCount == 2 ? Color.FromRgb(0x00, 0xff, 0x44) :
                                     Color.FromRgb(0xff, 0xaa, 0x00);
@@ -3906,7 +3922,7 @@ namespace EliteBioRadar
             int unknownCount = Math.Max(0, totalBio - shown.Count);
             for (int i = 0; i < unknownCount; i++)
                 sidebarStack.Children.Add(MakeSidebarEntry(
-                    "?", "Unknown", 0, Color.FromRgb(0x44, 0x66, 0x66), false, 0));
+                    "?", "Unknown", 0, Theme.Map(Color.FromRgb(0x44, 0x66, 0x66)), false, 0));
 
             // Completed genera at bottom (any that weren't already listed via knownGenera)
             foreach (var comp in completed.Where(c => !shown.Contains(c.Genus)))
@@ -3916,7 +3932,7 @@ namespace EliteBioRadar
                 var payout   = PayoutData.GetValue(fullName, ff);
                 if (payout > 0) sidebarTotal += payout;
                 sidebarStack.Children.Add(MakeSidebarEntry(
-                    comp.Genus, comp.Species, 3, Color.FromRgb(0x00, 0x99, 0xaa), false, payout, ff));
+                    comp.Genus, comp.Species, 3, Theme.Map(Color.FromRgb(0x00, 0x99, 0xaa)), false, payout, ff));
             }
 
             // Total payout at bottom of sidebar
@@ -3924,14 +3940,14 @@ namespace EliteBioRadar
             {
                 sidebarStack.Children.Add(new Border
                 {
-                    BorderBrush     = new SolidColorBrush(Color.FromArgb(0x55, 0x00, 0xe5, 0xff)),
+                    BorderBrush     = new SolidColorBrush(Theme.Map(Color.FromArgb(0x55, 0x00, 0xe5, 0xff))),
                     BorderThickness = new Thickness(0, 1, 0, 0),
                     Margin          = new Thickness(0, 8, 0, 4),
                 });
                 sidebarStack.Children.Add(new TextBlock
                 {
                     Text       = AppFonts.TrackLight("Total Payout:"),
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0xbb, 0xbb)),
+                    Foreground = new SolidColorBrush(Theme.Map(Color.FromRgb(0x88, 0xbb, 0xbb))),
                     FontFamily = AppFonts.Mono,
                     FontSize   = 12,
                     Margin     = new Thickness(0, 2, 0, 0),
@@ -3953,7 +3969,7 @@ namespace EliteBioRadar
                 sidebarStack.Children.Add(new TextBlock
                 {
                     Text       = AppFonts.TrackLight(msg),
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x66, 0x66)),
+                    Foreground = new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x66, 0x66))),
                     FontFamily = AppFonts.Mono,
                     FontSize   = 13,
                     TextWrapping = TextWrapping.Wrap,
@@ -4072,7 +4088,7 @@ namespace EliteBioRadar
 
             var genusRun = new System.Windows.Documents.Run(AppFonts.TrackMinimal(genus))
             {
-                Foreground      = new SolidColorBrush(Color.FromRgb(0x00, 0xe5, 0xff)),
+                Foreground      = new SolidColorBrush(Theme.Map(Color.FromRgb(0x00, 0xe5, 0xff))),
                 TextDecorations = hasWiki ? TextDecorations.Underline : null,
             };
             genusLine.Inlines.Add(genusRun);
@@ -4081,7 +4097,7 @@ namespace EliteBioRadar
             {
                 genusLine.Inlines.Add(new System.Windows.Documents.Run(AppFonts.TrackMinimal($" {species}"))
                 {
-                    Foreground      = new SolidColorBrush(Color.FromArgb(0xcc, 0x00, 0xe5, 0xff)),
+                    Foreground      = new SolidColorBrush(Theme.Map(Color.FromArgb(0xcc, 0x00, 0xe5, 0xff))),
                     TextDecorations = null,
                 });
             }
@@ -4144,7 +4160,7 @@ namespace EliteBioRadar
 
             panel.Children.Add(new Border
             {
-                BorderBrush     = new SolidColorBrush(Color.FromArgb(0x33, 0x00, 0xe5, 0xff)),
+                BorderBrush     = new SolidColorBrush(Theme.Map(Color.FromArgb(0x33, 0x00, 0xe5, 0xff))),
                 BorderThickness = new Thickness(0, 0, 0, 1),
                 Margin          = new Thickness(0, 5, 0, 0),
             });
@@ -4872,7 +4888,7 @@ namespace EliteBioRadar
                     planetStack.Children.Add(new TextBlock
                     {
                         Text         = AppFonts.TrackLight("No bio planets\nscanned yet"),
-                        Foreground   = new SolidColorBrush(Color.FromRgb(0x33, 0x55, 0x55)),
+                        Foreground   = new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x55, 0x55))),
                         FontFamily   = AppFonts.Mono,
                         FontSize     = 12,
                         TextWrapping = TextWrapping.Wrap,
@@ -4885,7 +4901,7 @@ namespace EliteBioRadar
                     planetStack.Children.Add(new TextBlock
                     {
                         Text         = AppFonts.TrackLight("No bio planets\nscanned yet"),
-                        Foreground   = new SolidColorBrush(Color.FromRgb(0x33, 0x55, 0x55)),
+                        Foreground   = new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x55, 0x55))),
                         FontFamily   = AppFonts.Mono,
                         FontSize     = 12,
                         TextWrapping = TextWrapping.Wrap,
@@ -4917,7 +4933,7 @@ namespace EliteBioRadar
                     row.Children.Add(new TextBlock
                     {
                         Text       = isCurrent ? "▶ " : "  ",
-                        Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xe5, 0xff)),
+                        Foreground = new SolidColorBrush(Theme.Map(Color.FromRgb(0x00, 0xe5, 0xff))),
                         FontFamily = AppFonts.Mono,
                         FontSize   = 12,
                         Width      = 18,
@@ -4932,8 +4948,8 @@ namespace EliteBioRadar
                     {
                         Text       = AppFonts.TrackLight($"{planet.ShortName.ToUpper()} ({planet.BioCount})"),
                         Foreground = allDone
-                            ? new SolidColorBrush(Color.FromRgb(0x33, 0x55, 0x55))
-                            : new SolidColorBrush(Color.FromRgb(0x00, 0xe5, 0xff)),
+                            ? new SolidColorBrush(Theme.Map(Color.FromRgb(0x33, 0x55, 0x55)))
+                            : new SolidColorBrush(Theme.Map(Color.FromRgb(0x00, 0xe5, 0xff))),
                         FontFamily = AppFonts.Mono,
                         FontSize   = 12,
                         FontWeight = isCurrent ? FontWeights.Bold : FontWeights.Normal,
@@ -5137,6 +5153,16 @@ namespace EliteBioRadar
             _autoScale = chkAutoScale.IsChecked == true;
             if (!_autoScale) { _scaleMetres = _defaultScale; UpdateScaleLabel(); }
             SaveSettings();
+        }
+
+        // Colour theme: XAML colours switch at once; panels the code builds pick it up on their next refresh (most within a second).
+        private void CmbTheme_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_settingsInitializing || cmbTheme.SelectedItem is not ComboBoxItem item) return;
+            string name = (string)item.Tag;
+            if (name == Theme.Current.Name) return;
+            Theme.Apply(name);
+            var s = AppSettings.Load(); s.Theme = name; AppSettings.Save(s);
         }
 
         private void CmbDefaultScale_Changed(object sender, SelectionChangedEventArgs e)

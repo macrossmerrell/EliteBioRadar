@@ -11,22 +11,21 @@ namespace EliteBioRadar
 {
     public partial class ScanLogWindow : Window
     {
-        private static readonly SolidColorBrush BioAccent       = Brush("#00e5ff");
-        private static readonly SolidColorBrush GeoAccent       = Brush("#ffaa00");
-        private static readonly SolidColorBrush StellarAccent   = Brush("#ffd166");
-        private static readonly SolidColorBrush WorldsAccent    = Brush("#7ee787");
-        private static readonly SolidColorBrush PhenomenaAccent = Brush("#c792ea");
-        private static readonly SolidColorBrush JournalsAccent  = Brush("#9db4c9");
-        private static readonly SolidColorBrush DimLabel        = Brush("#4c7373");
-        private static readonly SolidColorBrush RowHoverBg      = Brush("#123030");
-        private static readonly SolidColorBrush RowBg           = Brush("#0a1515");
-        private static readonly SolidColorBrush RowBorder       = Brush("#153636");
-        private static readonly SolidColorBrush EarthlikeColor  = Brush("#eafff0");
-        private static readonly SolidColorBrush ExoticColor     = Brush("#fff1cf");
-        private static readonly SolidColorBrush ChipActiveBg    = Brush("#123018");
+        private static SolidColorBrush BioAccent       => Brush("#00e5ff");
+        private static SolidColorBrush GeoAccent       => Brush("#ffaa00");
+        private static SolidColorBrush StellarAccent   => Brush("#ffd166");
+        private static SolidColorBrush WorldsAccent    => Brush("#7ee787");
+        private static SolidColorBrush PhenomenaAccent => Brush("#c792ea");
+        private static SolidColorBrush JournalsAccent  => Brush("#9db4c9");
+        private static SolidColorBrush DimLabel        => Brush("#4c7373");
+        private static SolidColorBrush RowHoverBg      => Brush("#123030");
+        private static SolidColorBrush RowBg           => Brush("#0a1515");
+        private static SolidColorBrush RowBorder       => Brush("#153636");
+        private static SolidColorBrush EarthlikeColor  => Brush("#eafff0");
+        private static SolidColorBrush ExoticColor     => Brush("#fff1cf");
+        private static SolidColorBrush ChipActiveBg    => Brush("#123018");
 
-        private static SolidColorBrush Brush(string hex) =>
-            (SolidColorBrush)new System.Windows.Media.BrushConverter().ConvertFromString(hex)!;
+        private static SolidColorBrush Brush(string hex) => Theme.Brush(hex);   // teal chrome follows the colour theme
 
         // Loaded once per window-open (and refreshed after Scan All / Clear), then
         // reused by every tab render and every filter toggle. Each Render* method

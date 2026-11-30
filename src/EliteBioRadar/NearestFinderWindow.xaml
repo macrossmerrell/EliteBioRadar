@@ -5,7 +5,7 @@
         Width="460" Height="560"
         MinWidth="360" MinHeight="360"
         WindowStartupLocation="CenterOwner"
-        Background="#0a0f0f"
+        Background="{DynamicResource Tb_0A0F0F}"
         FontFamily="Consolas">
 
     <Window.Resources>
@@ -13,18 +13,18 @@
         <Style x:Key="ThinScrollBar" TargetType="ScrollBar">
             <Setter Property="Width" Value="5"/>
             <Setter Property="MinWidth" Value="5"/>
-            <Setter Property="Background" Value="#0d1a1a"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_0D1A1A}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
                         <Grid Width="5">
-                            <Border Background="#0d1a1a" CornerRadius="1"/>
+                            <Border Background="{DynamicResource Tb_0D1A1A}" CornerRadius="1"/>
                             <Track x:Name="PART_Track" IsDirectionReversed="True">
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#1a4444" CornerRadius="1" Margin="0"/>
+                                                <Border Background="{DynamicResource Tb_1A4444}" CornerRadius="1" Margin="0"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -66,8 +66,8 @@
              light-on-light, unreadable. Give the popup its own dark background/highlight so
              item text stays legible regardless of the Windows theme. -->
         <Style x:Key="DarkComboBoxItem" TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="#0d1a1a"/>
-            <Setter Property="Foreground" Value="#cfe8e8"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_0D1A1A}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tb_CFE8E8}"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -77,12 +77,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#1a4444"/>
-                                <Setter Property="Foreground" Value="#00e5ff"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource Tb_1A4444}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Tb_00E5FF}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#153636"/>
-                                <Setter Property="Foreground" Value="#00e5ff"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource Tb_153636}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Tb_00E5FF}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -97,9 +97,9 @@
              reliable fix: every part (toggle chrome, selection text, dropdown popup) is drawn
              with our own dark colors instead of inheriting whatever the OS theme supplies. -->
         <Style x:Key="DarkComboBox" TargetType="ComboBox">
-            <Setter Property="Background" Value="#0d1a1a"/>
-            <Setter Property="Foreground" Value="#cfe8e8"/>
-            <Setter Property="BorderBrush" Value="#1a4444"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_0D1A1A}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tb_CFE8E8}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Tb_1A4444}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,0,4,0"/>
             <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboBoxItem}"/>
@@ -120,7 +120,7 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="20"/>
                                                 </Grid.ColumnDefinitions>
-                                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0 Z" Fill="#88bbbb"
+                                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource Tb_88BBBB}"
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Grid>
                                         </Border>
@@ -136,7 +136,7 @@
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border Background="#0d1a1a" BorderBrush="#1a4444" BorderThickness="1">
+                                    <Border Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1">
                                         <ScrollViewer SnapsToDevicePixels="True">
                                             <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
                                         </ScrollViewer>
@@ -159,35 +159,35 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <Border Grid.Row="0" Background="#0d1a1a" BorderBrush="#1a4444"
+        <Border Grid.Row="0" Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,0,0,1" Padding="14,12,10,10">
             <DockPanel>
                 <Button x:Name="btnClose" DockPanel.Dock="Right" Content="✕"
                         Width="22" Height="22" Padding="0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="12"
                         Click="BtnClose_Click"/>
-                <TextBlock Text="STAR FINDER" Foreground="#00e5ff"
+                <TextBlock Text="STAR FINDER" Foreground="{DynamicResource Tb_00E5FF}"
                            FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
 
         <!-- ORIGIN -->
-        <Border Grid.Row="1" Background="#0e1c1c" BorderBrush="#1a4444"
+        <Border Grid.Row="1" Background="{DynamicResource Tb_0E1C1C}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,0,0,1" Padding="14,8">
             <DockPanel>
-                <TextBlock Text="FROM: " Foreground="#4c7373" FontSize="11" VerticalAlignment="Center"/>
-                <TextBlock x:Name="txtOrigin" Text="—" Foreground="#cfe8e8" FontSize="11.5"
+                <TextBlock Text="FROM: " Foreground="{DynamicResource Tb_4C7373}" FontSize="11" VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtOrigin" Text="—" Foreground="{DynamicResource Tb_CFE8E8}" FontSize="11.5"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
 
         <!-- QUERY CONTROLS -->
-        <Border Grid.Row="2" Background="#0a1616" BorderBrush="#1a4444"
+        <Border Grid.Row="2" Background="{DynamicResource Tb_0A1616}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,0,0,1" Padding="14,10">
             <StackPanel>
-                <TextBlock Text="Star type" Foreground="#4c7373" FontSize="10.5" Margin="0,0,0,3"/>
+                <TextBlock Text="Star type" Foreground="{DynamicResource Tb_4C7373}" FontSize="10.5" Margin="0,0,0,3"/>
                 <ComboBox x:Name="cmbStarType" Height="26" FontFamily="Consolas" FontSize="11.5"
                           Style="{StaticResource DarkComboBox}"/>
 
@@ -198,21 +198,21 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Closest" Foreground="#4c7373"
+                    <TextBlock Grid.Column="0" Text="Closest" Foreground="{DynamicResource Tb_4C7373}"
                                FontSize="10.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="txtCount" Grid.Column="1" Text="10" Height="26"
                              FontFamily="Consolas" FontSize="11.5" TextAlignment="Center"
-                             Background="#0d1a1a" Foreground="#cfe8e8" BorderBrush="#1a4444"
+                             Background="{DynamicResource Tb_0D1A1A}" Foreground="{DynamicResource Tb_CFE8E8}" BorderBrush="{DynamicResource Tb_1A4444}"
                              VerticalContentAlignment="Center"/>
                     <Button x:Name="btnFind" Grid.Column="3" Content="FIND"
                             Width="90" Height="28" FontWeight="Bold"
-                            Background="#0a2a2e" Foreground="#00e5ff"
-                            BorderBrush="#00e5ff" BorderThickness="1"
+                            Background="{DynamicResource Tb_0A2A2E}" Foreground="{DynamicResource Tb_00E5FF}"
+                            BorderBrush="{DynamicResource Tb_00E5FF}" BorderThickness="1"
                             FontFamily="Consolas" FontSize="11.5"
                             Cursor="Hand" Click="BtnFind_Click"/>
                 </Grid>
 
-                <TextBlock x:Name="txtStatus" Text="" Foreground="#4c7373" FontSize="10.5"
+                <TextBlock x:Name="txtStatus" Text="" Foreground="{DynamicResource Tb_4C7373}" FontSize="10.5"
                            Margin="0,8,0,0"/>
             </StackPanel>
         </Border>
@@ -225,11 +225,11 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" Margin="14,8,14,4" LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Text="RESULTS" Foreground="#4c7373" FontSize="10.5"
+                <TextBlock DockPanel.Dock="Left" Text="RESULTS" Foreground="{DynamicResource Tb_4C7373}" FontSize="10.5"
                            VerticalAlignment="Center"/>
                 <Button x:Name="btnCopyAll" DockPanel.Dock="Right" Content="Copy All"
-                        Padding="8,3" Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Padding="8,3" Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="10.5"
                         Cursor="Hand" Click="BtnCopyAll_Click"/>
             </DockPanel>

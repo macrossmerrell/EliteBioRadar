@@ -25,51 +25,51 @@ namespace EliteBioRadar
         private readonly EliteWatcherService _watcher;
 
         // Palette lifted straight from the design-mockup HTML so this matches it exactly.
-        private static readonly SolidColorBrush Panel2      = Brush("#0e1c1c");
-        private static readonly SolidColorBrush BorderC     = Brush("#1a4444");
-        private static readonly SolidColorBrush BorderSoft  = Brush("#153636");
-        private static readonly SolidColorBrush Accent      = Brush("#00e5ff");
-        private static readonly SolidColorBrush AccentDim   = Brush("#0a8fa3");
-        private static readonly SolidColorBrush TextBright  = Brush("#cfe8e8");
-        private static readonly SolidColorBrush TextMid     = Brush("#88bbbb");
-        private static readonly SolidColorBrush TextDim     = Brush("#4c7373");
+        private static SolidColorBrush Panel2      => Brush("#0e1c1c");
+        private static SolidColorBrush BorderC     => Brush("#1a4444");
+        private static SolidColorBrush BorderSoft  => Brush("#153636");
+        private static SolidColorBrush Accent      => Brush("#00e5ff");
+        private static SolidColorBrush AccentDim   => Brush("#0a8fa3");
+        private static SolidColorBrush TextBright  => Brush("#cfe8e8");
+        private static SolidColorBrush TextMid     => Brush("#88bbbb");
+        private static SolidColorBrush TextDim     => Brush("#4c7373");
         // Real Bio/Geo/Mining icons now come from MainWindow.MakeBioBadge/MakeGeoBadge/
         // MakeMiningBadge (own baked-in colors, matching the Planet tab) — GeoColor survives
         // only because the material-rarity pill coloring below still borrows it.
-        private static readonly SolidColorBrush GeoColor    = Brush("#ffaa00");
-        private static readonly SolidColorBrush TerraColor  = Brush("#7ee787");
-        private static readonly SolidColorBrush TerraFill   = Brush("#123018");
-        private static readonly SolidColorBrush HzColor     = Brush("#7ee787");
-        private static readonly SolidColorBrush ValueColor  = Brush("#ffd166");
+        private static SolidColorBrush GeoColor    => Brush("#ffaa00");
+        private static SolidColorBrush TerraColor  => Brush("#7ee787");
+        private static SolidColorBrush TerraFill   => Brush("#123018");
+        private static SolidColorBrush HzColor     => Brush("#7ee787");
+        private static SolidColorBrush ValueColor  => Brush("#ffd166");
         // Same vivid yellow as MainWindow's InfoGravityWarnBrush — deliberately distinct from
         // ValueColor's softer amber (already claimed by "current value"/"high value") so this
         // reads as its own caution signal, not another shade of the value chip.
-        private static readonly SolidColorBrush GravityWarnColor = Brush("#ffcc00");
-        private static readonly SolidColorBrush GravityWarnFill  = Brush("#332900");
+        private static SolidColorBrush GravityWarnColor => Brush("#ffcc00");
+        private static SolidColorBrush GravityWarnFill  => Brush("#332900");
         // Same green as the Nickel material pill (and TerraColor/HzColor, which happen to share
         // it) — reused rather than a new hex value, per direct feedback asking for "the green of
         // Ni" specifically for the high-value "$" marker.
-        private static readonly SolidColorBrush HighValueGreen = Brush("#7ee787");
+        private static SolidColorBrush HighValueGreen => Brush("#7ee787");
         // Planet-type line ("High Metal Content Body") was TextDim (#4c7373), which read as dull
         // against the card's dark/tinted background. Brighter, but still a step below TextBright
         // (the body name above it) so the name stays the primary line.
-        private static readonly SolidColorBrush ClassText = Brush("#a5d3d3");
+        private static SolidColorBrush ClassText => Brush("#a5d3d3");
         // "landable" used to share the muted TextMid grey-teal of every other chip, so a fact
         // that matters for actually going somewhere blended into "scanned"/"mapped". A warm coral
         // isn't used by any outline, signal badge or value color in this window (greens/blues/
         // teal/brown = body class + habitability, amber = credits, purple = mining), so it can't
         // be mistaken for any of them; the faint fill helps it hold up on tinted cards too.
-        private static readonly SolidColorBrush LandableColor = Brush("#ff9f6b");
-        private static readonly SolidColorBrush LandableFill  = Brush("#2a180f");
+        private static SolidColorBrush LandableColor => Brush("#ff9f6b");
+        private static SolidColorBrush LandableFill  => Brush("#2a180f");
         // Class-specific card-outline colors, per direct feedback — these three particular
         // classes are valuable enough to want their own distinct outline even when they'd
         // otherwise just read as "terraformable" (green) or plain default. Earthlike gets the
         // brightest/most noticeable treatment on purpose (explicitly asked to stand out); Water
         // world a step more muted so the two blues read as related-but-different tiers; Ammonia
         // a dark red/brown, explicitly called "for now" — open to revisiting the color later.
-        private static readonly SolidColorBrush EarthlikeColor  = Brush("#3d8bff");
-        private static readonly SolidColorBrush WaterWorldColor = Brush("#4a6ea8");
-        private static readonly SolidColorBrush AmmoniaColor    = Brush("#8a5a3c");
+        private static SolidColorBrush EarthlikeColor  => Brush("#3d8bff");
+        private static SolidColorBrush WaterWorldColor => Brush("#4a6ea8");
+        private static SolidColorBrush AmmoniaColor    => Brush("#8a5a3c");
         // "Notable payout" threshold for the "$" marker. Originally 1,000,000 — lowered per
         // direct feedback citing EDDiscovery's own rule of thumb that a High Metal Content body
         // typically scans over 50,000. Verified this app's own number isn't the problem first:
@@ -79,8 +79,7 @@ namespace EliteBioRadar
         // figure is just an average over heavier-than-this bodies.
         private const double HighValueThreshold = 50_000;
 
-        private static SolidColorBrush Brush(string hex) =>
-            (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        private static SolidColorBrush Brush(string hex) => Theme.Brush(hex);   // teal chrome follows the colour theme
 
         // Finalized design decision: these classes count as "notable" purely on being a
         // consistently valuable class, regardless of signals/terraform/HZ (real trigger: a
@@ -225,8 +224,12 @@ namespace EliteBioRadar
                 }
             }
 
+            // A theme change rebuilds the cards (their brushes are made in code).
+            Action onTheme = () => Dispatcher.InvokeAsync(() => { try { Populate(); } catch (Exception ex) { Log.Error("Theme repaint (System Scan)", ex); } });
+            Theme.Changed += onTheme;
             Closed += (_, __) =>
             {
+                Theme.Changed -= onTheme;
                 SaveWindowState();
                 _watchTimer?.Stop();
             };

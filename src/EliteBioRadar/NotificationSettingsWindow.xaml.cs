@@ -10,9 +10,9 @@ namespace EliteBioRadar
     // the file on every raised animation, so nothing needs reloading. Play runs the animation through the router with sample text.
     public partial class NotificationSettingsWindow : Window
     {
-        private static readonly Brush TextBrush  = Frozen("#cfe8e8");
-        private static readonly Brush GroupBrush = Frozen("#00e5ff");
-        private static readonly Brush DimBrush   = Frozen("#446666");
+        private static Brush TextBrush  => Frozen("#cfe8e8");
+        private static Brush GroupBrush => Frozen("#00e5ff");
+        private static Brush DimBrush   => Frozen("#446666");
 
         public NotificationSettingsWindow()
         {
@@ -62,12 +62,7 @@ namespace EliteBioRadar
             foreach (var def in defs) rows.Children.Add(BuildRow(def, AnimationCatalog.SurfacesFor(def, settings)));
         }
 
-        private static Brush Frozen(string hex)
-        {
-            var b = (Brush)new BrushConverter().ConvertFromString(hex)!;
-            b.Freeze();
-            return b;
-        }
+        private static Brush Frozen(string hex) => Theme.Brush(hex);   // frozen; teal chrome follows the colour theme
 
         private Grid BuildRow(AnimationDef def, AnimationSurfaces current)
         {

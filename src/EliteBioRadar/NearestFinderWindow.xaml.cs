@@ -16,15 +16,14 @@ namespace EliteBioRadar
     {
         private readonly EliteWatcherService _watcher;
 
-        private static SolidColorBrush Brush(string hex) =>
-            (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        private static SolidColorBrush Brush(string hex) => Theme.Brush(hex);   // teal chrome follows the colour theme
 
-        private static readonly SolidColorBrush CardBg     = Brush("#0e1c1c");
-        private static readonly SolidColorBrush CardBorder = Brush("#1a4444");
-        private static readonly SolidColorBrush TextBright = Brush("#cfe8e8");
-        private static readonly SolidColorBrush TextMid    = Brush("#88bbbb");
-        private static readonly SolidColorBrush TextDim    = Brush("#4c7373");
-        private static readonly SolidColorBrush Accent     = Brush("#00e5ff");
+        private static SolidColorBrush CardBg     => Brush("#0e1c1c");
+        private static SolidColorBrush CardBorder => Brush("#1a4444");
+        private static SolidColorBrush TextBright => Brush("#cfe8e8");
+        private static SolidColorBrush TextMid    => Brush("#88bbbb");
+        private static SolidColorBrush TextDim    => Brush("#4c7373");
+        private static SolidColorBrush Accent     => Brush("#00e5ff");
 
         public NearestFinderWindow(EliteWatcherService watcher)
         {

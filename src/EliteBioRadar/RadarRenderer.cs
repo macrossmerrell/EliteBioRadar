@@ -10,9 +10,9 @@ namespace EliteBioRadar
 {
     public class RadarRenderer
     {
-        private static readonly Color ColGridLine  = Color.FromArgb(0x28, 0x00, 0xb8, 0xb8);
-        private static readonly Color ColGridRing  = Color.FromArgb(0x55, 0x00, 0xe5, 0xff);
-        private static readonly Color ColNorthLine = Color.FromArgb(0xaa, 0x66, 0xff, 0xff);
+        private static Color ColGridLine  => Theme.Map(Color.FromArgb(0x28, 0x00, 0xb8, 0xb8));
+        private static Color ColGridRing  => Theme.Map(Color.FromArgb(0x55, 0x00, 0xe5, 0xff));
+        private static Color ColNorthLine => Theme.Map(Color.FromArgb(0xaa, 0x66, 0xff, 0xff));
         private static readonly Color ColHeading   = Color.FromRgb(0x00, 0xff, 0xcc);
         private static readonly Color ColShip      = Color.FromRgb(0x00, 0xff, 0xcc);
         private static readonly Color ColScan1     = Color.FromRgb(0x00, 0xa3, 0xff);
@@ -49,7 +49,7 @@ namespace EliteBioRadar
             double r  = Math.Min(cx, cy) - 20;
 
             // Background disc
-            DrawDisc(cx, cy, r, Color.FromRgb(0x05, 0x10, 0x10), Colors.Transparent);
+            DrawDisc(cx, cy, r, Theme.Map(Color.FromRgb(0x05, 0x10, 0x10)), Colors.Transparent);
 
             // Pulse phase — 0.0 to 1.0 sweeping inner→outer over PulseCycleSecs
             double pulsePhase = _pulse.Elapsed.TotalSeconds % PulseCycleSecs / PulseCycleSecs;
@@ -103,7 +103,7 @@ namespace EliteBioRadar
                 // On the lower-right diagonal just outside each ring (was on the horizontal axis,
                 // where the innermost label collided with the ship/heading text at the centre).
                 DrawText(cx + ringR * 0.707 + 3, cy + ringR * 0.707 - 6, labelStr, 9,
-                    Color.FromArgb(0x88, 0x00, 0xe5, 0xff));
+                    Theme.Map(Color.FromArgb(0x88, 0x00, 0xe5, 0xff)));
             }
 
                         // Crosshairs and diagonals
@@ -438,7 +438,7 @@ namespace EliteBioRadar
                 host.Children.Add(new Line
                 {
                     X1 = cx, Y1 = cy, X2 = tip.X, Y2 = tip.Y,
-                    Stroke = new SolidColorBrush(Color.FromArgb(0x40, 0x00, 0xe5, 0xff)), StrokeThickness = 1,
+                    Stroke = new SolidColorBrush(Theme.Map(Color.FromArgb(0x40, 0x00, 0xe5, 0xff))), StrokeThickness = 1,
                 });
                 _sweepHost = host;
                 _sweepKey = (cx, cy, r);
@@ -461,7 +461,7 @@ namespace EliteBioRadar
                 DrawLine(cx + (r - len) * s, cy + (r - len) * c, cx + r * s, cy + r * c,
                     major ? 1.2 : 0.8, Color.FromArgb(major ? (byte)0x88 : (byte)0x55, 0x00, 0xe5, 0xff));
             }
-            var dim = Color.FromArgb(0x99, 0x00, 0xe5, 0xff);
+            var dim = Theme.Map(Color.FromArgb(0x99, 0x00, 0xe5, 0xff));
             DrawText(cx + r + 6,  cy - 7,  "E", 10, dim);
             DrawText(cx - 4,      cy + r + 5, "S", 10, dim);
             DrawText(cx - r - 14, cy - 7,  "W", 10, dim);

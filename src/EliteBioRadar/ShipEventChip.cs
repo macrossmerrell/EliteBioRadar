@@ -29,19 +29,16 @@ namespace EliteBioRadar
             if (!_chipBusy) ShowNextShipEvent();
         }
 
-        private static SolidColorBrush Frozen(string hex)
-        {
-            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
-            b.Freeze();
-            return b;
-        }
+        private static SolidColorBrush Frozen(string hex) => Theme.Brush(hex);   // frozen; teal chrome follows the colour theme
 
         // glyph, border, text, background: brightness separates on/off, the hue is kept for things that need attention.
         // Built once per tone (the brushes are frozen): hazard text updates several times a second and must not re-parse hex strings each time.
         private static readonly Dictionary<ShipEventTone, (string glyph, SolidColorBrush border, SolidColorBrush text, SolidColorBrush bg)> _chipStyles = new();
+        private static Theme.Palette? _chipStylesTheme;
 
         private static (string glyph, SolidColorBrush border, SolidColorBrush text, SolidColorBrush bg) ChipStyle(ShipEventTone tone)
         {
+            if (_chipStylesTheme != Theme.Current) { _chipStyles.Clear(); _chipStylesTheme = Theme.Current; }   // rebuilt after a theme change
             if (!_chipStyles.TryGetValue(tone, out var style)) _chipStyles[tone] = style = BuildChipStyle(tone);
             return style;
         }

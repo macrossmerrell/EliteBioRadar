@@ -40,6 +40,7 @@ namespace EliteBioRadar
 
             Log.Write("App.OnStartup begin");
             base.OnStartup(e);
+            Theme.Apply(AppSettings.Load().Theme);   // before any window: XAML resolves its Tb_/Tc_ colours from here
             Log.Write("App.OnStartup base done");
 
             try

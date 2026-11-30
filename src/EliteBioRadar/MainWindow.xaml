@@ -5,7 +5,7 @@
         Title="Elite Bio Radar"
         Height="700" Width="750"
         MinHeight="300" MinWidth="400"
-        Background="#0a0f0f"
+        Background="{DynamicResource Tb_0A0F0F}"
         SizeChanged="Window_SizeChanged">
 
     <Window.Resources>
@@ -14,13 +14,13 @@
              as the same "<fontFileUri>#<family name>" pack-URI syntax the code-behind's
              AppFonts.Mono uses, since a Style setter needs a string, not a FontFamily object. -->
         <Style x:Key="BarLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#88bbbb"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tb_88BBBB}"/>
             <Setter Property="FontFamily" Value="pack://application:,,,/Assets/Fonts/#JetBrains Mono"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="BarValue" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#00e5ff"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tb_00E5FF}"/>
             <Setter Property="FontFamily" Value="pack://application:,,,/Assets/Fonts/#JetBrains Mono"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -29,12 +29,12 @@
              Selected/unselected colouring is set in code-behind (UpdateModeTabHighlight)
              since it tracks live app state rather than anything bindable here. -->
         <Style x:Key="ModeTabButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#080d0d"/>
-            <Setter Property="Foreground" Value="#335555"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_080D0D}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tb_335555}"/>
             <Setter Property="FontFamily" Value="pack://application:,,,/Assets/Fonts/#JetBrains Mono"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="BorderBrush" Value="#1a4444"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Tb_1A4444}"/>
             <Setter Property="BorderThickness" Value="0,0,1,1"/>
             <Setter Property="Padding" Value="4,8"/>
             <Setter Property="Template">
@@ -54,18 +54,18 @@
         <Style x:Key="ThinScrollBar" TargetType="ScrollBar">
             <Setter Property="Width" Value="4"/>
             <Setter Property="MinWidth" Value="4"/>
-            <Setter Property="Background" Value="#0d1a1a"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_0D1A1A}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
                         <Grid Width="4">
-                            <Border Background="#0d1a1a" CornerRadius="1"/>
+                            <Border Background="{DynamicResource Tb_0D1A1A}" CornerRadius="1"/>
                             <Track x:Name="PART_Track" IsDirectionReversed="True">
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#1a4444" CornerRadius="1" Margin="0"/>
+                                                <Border Background="{DynamicResource Tb_1A4444}" CornerRadius="1" Margin="0"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -111,7 +111,7 @@
         </Grid.RowDefinitions>
 
         <!-- TOP BAR -->
-        <Border Grid.Row="0" Background="#0d1a1a" BorderBrush="#1a4444"
+        <Border Grid.Row="0" Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,0,0,1" Padding="8,6">
             <DockPanel LastChildFill="False">
 
@@ -122,7 +122,7 @@
                         Click="BtnSettings_Click">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Path Fill="#00e5ff" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63Z"/>
+                            <Path Fill="{DynamicResource Tb_00E5FF}" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63Z"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -137,7 +137,7 @@
                         ToolTip="Star Finder — nearest neutron star, black hole, etc.">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Path Fill="#00e5ff" Data="M12,2L14.4,9.6L22,12L14.4,14.4L12,22L9.6,14.4L2,12L9.6,9.6L12,2Z"/>
+                            <Path Fill="{DynamicResource Tb_00E5FF}" Data="M12,2L14.4,9.6L22,12L14.4,14.4L12,22L9.6,14.4L2,12L9.6,9.6L12,2Z"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -152,13 +152,13 @@
                         ToolTip="System Scan — current system overview">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Ellipse Canvas.Left="9" Canvas.Top="9" Width="6" Height="6" Fill="#00e5ff"/>
-                            <Ellipse Canvas.Left="16" Canvas.Top="5" Width="3.4" Height="3.4" Stroke="#00e5ff" StrokeThickness="1.3"/>
-                            <Ellipse Canvas.Left="3" Canvas.Top="15" Width="3.4" Height="3.4" Stroke="#00e5ff" StrokeThickness="1.3"/>
-                            <Ellipse Canvas.Left="17" Canvas.Top="16" Width="2.6" Height="2.6" Stroke="#00e5ff" StrokeThickness="1.1"/>
-                            <Line X1="12" Y1="12" X2="17.7" Y2="6.7" Stroke="#00e5ff" StrokeThickness="1"/>
-                            <Line X1="12" Y1="12" X2="4.7" Y2="16.7" Stroke="#00e5ff" StrokeThickness="1"/>
-                            <Line X1="12" Y1="12" X2="18.3" Y2="17.3" Stroke="#00e5ff" StrokeThickness="1"/>
+                            <Ellipse Canvas.Left="9" Canvas.Top="9" Width="6" Height="6" Fill="{DynamicResource Tb_00E5FF}"/>
+                            <Ellipse Canvas.Left="16" Canvas.Top="5" Width="3.4" Height="3.4" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1.3"/>
+                            <Ellipse Canvas.Left="3" Canvas.Top="15" Width="3.4" Height="3.4" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1.3"/>
+                            <Ellipse Canvas.Left="17" Canvas.Top="16" Width="2.6" Height="2.6" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1.1"/>
+                            <Line X1="12" Y1="12" X2="17.7" Y2="6.7" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1"/>
+                            <Line X1="12" Y1="12" X2="4.7" Y2="16.7" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1"/>
+                            <Line X1="12" Y1="12" X2="18.3" Y2="17.3" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -172,13 +172,13 @@
                         ToolTip="System Map — live orrery of the current system">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Ellipse Canvas.Left="9.5" Canvas.Top="9.5" Width="5" Height="5" Fill="#00e5ff"/>
-                            <Ellipse Canvas.Left="2" Canvas.Top="7" Width="20" Height="10" Stroke="#00e5ff" StrokeThickness="1.2">
+                            <Ellipse Canvas.Left="9.5" Canvas.Top="9.5" Width="5" Height="5" Fill="{DynamicResource Tb_00E5FF}"/>
+                            <Ellipse Canvas.Left="2" Canvas.Top="7" Width="20" Height="10" Stroke="{DynamicResource Tb_00E5FF}" StrokeThickness="1.2">
                                 <Ellipse.RenderTransform>
                                     <RotateTransform Angle="-20" CenterX="10" CenterY="5"/>
                                 </Ellipse.RenderTransform>
                             </Ellipse>
-                            <Ellipse Canvas.Left="18.2" Canvas.Top="6.2" Width="3.6" Height="3.6" Fill="#00e5ff"/>
+                            <Ellipse Canvas.Left="18.2" Canvas.Top="6.2" Width="3.6" Height="3.6" Fill="{DynamicResource Tb_00E5FF}"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -193,7 +193,7 @@
                         ToolTip="Scan Log — browse everything scanned">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Path Fill="#00e5ff" Data="M4,4H14V6H4V4M4,8H14V10H4V8M4,12H11V14H4V12M16,12.5L21,17.5L19.6,18.9L16.6,15.9L16.6,15.9L14,18.5V12.5H16Z"/>
+                            <Path Fill="{DynamicResource Tb_00E5FF}" Data="M4,4H14V6H4V4M4,8H14V10H4V8M4,12H11V14H4V12M16,12.5L21,17.5L19.6,18.9L16.6,15.9L16.6,15.9L14,18.5V12.5H16Z"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -207,7 +207,7 @@
                         ToolTip="System Notifications — a window of its own for animations">
                     <Viewbox Width="20" Height="20">
                         <Canvas Width="24" Height="24">
-                            <Path Fill="#00e5ff" Data="M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/>
+                            <Path Fill="{DynamicResource Tb_00E5FF}" Data="M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/>
                         </Canvas>
                     </Viewbox>
                 </Button>
@@ -230,7 +230,7 @@
                     <StackPanel x:Name="geoCountPanel" Orientation="Horizontal" Margin="0,2,14,2" Visibility="Collapsed">
                         <TextBlock Text="GEO: " Foreground="#ffaa00" FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono" FontSize="14" VerticalAlignment="Center"/>
                         <TextBlock x:Name="txtGeoScanned" Text="0" Foreground="#ffaa00" FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="/" Foreground="#88bbbb" FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock Text="/" Foreground="{DynamicResource Tb_88BBBB}" FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono" FontSize="14" VerticalAlignment="Center"/>
                         <TextBlock x:Name="txtGeoCount" Text="0" Foreground="#ffaa00" FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono" FontSize="14" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,2,14,2">
@@ -249,7 +249,7 @@
              clickable — a click sets a manual override that sticks until either the user
              clicks another tab or a genuine new in-game event fires (new scan, new target,
              new route), at which point automatic mode-selection takes back over. -->
-        <UniformGrid x:Name="modeTabBar" Grid.Row="1" Columns="4" Background="#080d0d">
+        <UniformGrid x:Name="modeTabBar" Grid.Row="1" Columns="4" Background="{DynamicResource Tb_080D0D}">
             <Button x:Name="tabRadar" Tag="Radar" Click="ModeTab_Click"
                     Content="◎ RADAR" Style="{StaticResource ModeTabButtonStyle}"/>
             <Button x:Name="tabStar" Tag="Star" Click="ModeTab_Click"
@@ -270,7 +270,7 @@
 
             <!-- PLANET LIST PANEL (left) -->
             <Border x:Name="planetPanel" Grid.Column="0"
-                    Background="#0d1a1a" BorderBrush="#1a4444"
+                    Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                     BorderThickness="0,0,1,0" Padding="8"
                     Visibility="Collapsed">
                 <ScrollViewer Style="{StaticResource ThinScrollViewer}">
@@ -284,7 +284,7 @@
                  new in-game event fires (new scan, new target, new route), at which point
                  the override clears and automatic mode-selection takes over again. -->
             <Canvas x:Name="radarCanvas" Grid.Column="1"
-                    Background="#080d0d" ClipToBounds="True"
+                    Background="{DynamicResource Tb_080D0D}" ClipToBounds="True"
                     MouseWheel="RadarCanvas_MouseWheel"/>
 
             <!-- Ship event chip (liftoff, gear, lights, boarding ...): top centre of the radar, shown only on the RADAR tab.
@@ -292,7 +292,7 @@
             <Grid x:Name="shipEventLayer" Grid.Column="1" IsHitTestVisible="False">
                 <Border x:Name="shipEventChip" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                         Padding="12,4" CornerRadius="3" BorderThickness="1" Opacity="0"
-                        Background="#e0062a30" BorderBrush="#00e5ff">
+                        Background="{DynamicResource Tb_E0062A30}" BorderBrush="{DynamicResource Tb_00E5FF}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="shipEventChipGlyph" Margin="0,0,8,0" FontSize="12" VerticalAlignment="Center"
                                    FontFamily="pack://application:,,,/Assets/Fonts/#JetBrains Mono"/>
@@ -426,7 +426,7 @@
                  mockup's viewBox/preserveAspectRatio trick: content scales uniformly with
                  the panel, keeping the body's circle round regardless of window resize. -->
             <Viewbox x:Name="starPanelViewbox" Grid.Column="1" Stretch="Uniform" Visibility="Collapsed">
-                <Canvas x:Name="starPanelCanvas" Width="713" Height="580" Background="#080d0d"/>
+                <Canvas x:Name="starPanelCanvas" Width="713" Height="580" Background="{DynamicResource Tb_080D0D}"/>
             </Viewbox>
 
             <!-- Widened 15% (620→713) specifically to give the gas-giant HUD's text columns
@@ -436,11 +436,11 @@
                  been re-centered for this width yet — same "until its own phase lands"
                  deferral as everything else non-gas-giant. -->
             <Viewbox x:Name="planetPanelViewbox" Grid.Column="1" Stretch="Uniform" Visibility="Collapsed">
-                <Canvas x:Name="planetPanelCanvas" Width="713" Height="580" Background="#080d0d"/>
+                <Canvas x:Name="planetPanelCanvas" Width="713" Height="580" Background="{DynamicResource Tb_080D0D}"/>
             </Viewbox>
 
             <!-- DESTINATION info panel — ordinary WPF layout, no viewBox-style scaling needed -->
-            <Grid x:Name="destinationPanel" Grid.Column="1" Background="#080d0d" Visibility="Collapsed">
+            <Grid x:Name="destinationPanel" Grid.Column="1" Background="{DynamicResource Tb_080D0D}" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -455,22 +455,22 @@
                  set (see EliteStatus.IsGliding). Same fixed-canvas + Viewbox scaling as the
                  STAR/PLANET panels. -->
             <Viewbox x:Name="deorbitPanelViewbox" Grid.Column="1" Stretch="Uniform" Visibility="Collapsed">
-                <Canvas x:Name="deorbitPanelCanvas" Width="620" Height="580" Background="#080d0d"/>
+                <Canvas x:Name="deorbitPanelCanvas" Width="620" Height="580" Background="{DynamicResource Tb_080D0D}"/>
             </Viewbox>
 
             <!-- FSS SCANNER — temporarily replaces the STAR panel while the FSS has focus.
                  Orbital diagram (left, viewBox-scaled like the other info panels) plus a
                  manifest list (right, ordinary WPF layout so its row count/sizing can be
                  measured and shrunk to fit — see FitFssManifest in the code-behind). -->
-            <Grid x:Name="fssScannerPanel" Grid.Column="1" Background="#080d0d" Visibility="Collapsed">
+            <Grid x:Name="fssScannerPanel" Grid.Column="1" Background="{DynamicResource Tb_080D0D}" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="220"/>
                 </Grid.ColumnDefinitions>
                 <Viewbox Grid.Column="0" Stretch="Uniform">
-                    <Canvas x:Name="fssScannerCanvas" Width="620" Height="580" Background="#080d0d"/>
+                    <Canvas x:Name="fssScannerCanvas" Width="620" Height="580" Background="{DynamicResource Tb_080D0D}"/>
                 </Viewbox>
-                <Border Grid.Column="1" Background="#0b1616" BorderBrush="#1a4444"
+                <Border Grid.Column="1" Background="{DynamicResource Tb_0B1616}" BorderBrush="{DynamicResource Tb_1A4444}"
                         BorderThickness="1,0,0,0" Margin="0,16,16,16" Padding="10,8">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -478,9 +478,9 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                            <TextBlock Text="MANIFEST" Foreground="#00e5ff" FontFamily="Consolas" FontSize="10"/>
+                            <TextBlock Text="MANIFEST" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas" FontSize="10"/>
                             <TextBlock x:Name="fssManifestCount" DockPanel.Dock="Right" Text="0 / 0"
-                                       Foreground="#00e5ff" FontFamily="Consolas" FontSize="10" HorizontalAlignment="Right"/>
+                                       Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas" FontSize="10" HorizontalAlignment="Right"/>
                         </DockPanel>
                         <ScrollViewer Grid.Row="1" Style="{StaticResource ThinScrollViewer}">
                             <StackPanel x:Name="fssManifestStack"/>
@@ -490,7 +490,7 @@
             </Grid>
 
             <Border x:Name="sidebarPanel" Grid.Column="2"
-                    Background="#0d1a1a" BorderBrush="#1a4444"
+                    Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                     BorderThickness="1,0,0,0" Padding="8"
                     Visibility="Collapsed">
                 <ScrollViewer Style="{StaticResource ThinScrollViewer}">
@@ -500,7 +500,7 @@
         </Grid>
 
         <!-- BOTTOM BAR -->
-        <Border Grid.Row="3" Background="#0d1a1a" BorderBrush="#1a4444"
+        <Border Grid.Row="3" Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,1,0,0" Padding="8,6" ClipToBounds="True">
             <WrapPanel Orientation="Horizontal">
                 <StackPanel Orientation="Horizontal" Margin="0,2,14,2">
@@ -563,21 +563,21 @@
              indication anything's missing. Stretching to the actual available height and
              scrolling internally means every section stays reachable regardless of window size. -->
         <Border x:Name="settingsPanel" Grid.Row="0" Grid.RowSpan="4"
-                Background="#EE0d1a1a" BorderBrush="#1a4444" BorderThickness="1"
+                Background="{DynamicResource Tb_EE0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                 HorizontalAlignment="Right" VerticalAlignment="Stretch"
                 Margin="0,38,0,8" Padding="14" Width="560"
                 Visibility="Collapsed">
             <ScrollViewer Style="{StaticResource ThinScrollViewer}">
             <StackPanel>
                 <DockPanel Margin="0,0,0,10">
-                    <TextBlock Text="SETTINGS" Foreground="#00e5ff" FontFamily="Consolas"
+                    <TextBlock Text="SETTINGS" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                FontSize="14" FontWeight="Bold"
                                VerticalAlignment="Center"/>
                     <Button Content="About" DockPanel.Dock="Right"
                             HorizontalAlignment="Right"
-                            Background="#1a3333" Foreground="#44aaaa"
+                            Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_44AAAA}"
                             FontFamily="Consolas" FontSize="12"
-                            BorderBrush="#1a4444" Padding="6,2"
+                            BorderBrush="{DynamicResource Tb_1A4444}" Padding="6,2"
                             Click="BtnAbout_Click"/>
                 </DockPanel>
 
@@ -595,49 +595,49 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <CheckBox x:Name="chkSidebar" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkSidebar" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkSidebar_Changed" Unchecked="ChkSidebar_Changed">
                             Show Bio Survey Sidebar
                         </CheckBox>
 
-                        <CheckBox x:Name="chkBioSites" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkBioSites" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkBioSites_Changed" Unchecked="ChkBioSites_Changed">
                             Show Bio Sites Sidebar
                         </CheckBox>
 
-                        <CheckBox x:Name="chkRadarAnimation" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkRadarAnimation" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkRadarAnimation_Changed" Unchecked="ChkRadarAnimation_Changed">
                             Radar scan animation
                         </CheckBox>
                         <TextBlock Text="  Expanding pulse on radar background"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                        <CheckBox x:Name="chkShowGeo" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkShowGeo" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkShowGeo_Changed" Unchecked="ChkShowGeo_Changed">
                             Show Geological Sites Info
                         </CheckBox>
                         <TextBlock Text="  Shows geo planets panel and geo survey"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                        <CheckBox x:Name="chkAutoScale" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkAutoScale" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkAutoScale_Changed" Unchecked="ChkAutoScale_Changed">
                             Auto Scale
                         </CheckBox>
                         <TextBlock Text="  Expands view to keep all organisms visible"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="Default Scale:" Foreground="#88bbbb"
+                        <TextBlock Text="Default Scale:" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="13" Margin="0,6,0,4"/>
                         <ComboBox x:Name="cmbDefaultScale"
-                                  Background="#0d2020" Foreground="#000000"
+                                  Background="{DynamicResource Tb_0D2020}" Foreground="#000000"
                                   FontFamily="Consolas" FontSize="13" Width="110"
                                   HorizontalAlignment="Left"
                                   SelectionChanged="CmbDefaultScale_Changed">
@@ -649,137 +649,148 @@
                             <ComboBoxItem Tag="10000">10000m</ComboBoxItem>
                         </ComboBox>
 
-                        <TextBlock Text="─────────────────" Foreground="#1a4444"
+                        <TextBlock Text="Colour Theme:" Foreground="{DynamicResource Tb_88BBBB}"
+                                   FontFamily="Consolas" FontSize="13" Margin="0,10,0,4"/>
+                        <ComboBox x:Name="cmbTheme"
+                                  Background="{DynamicResource Tb_0D2020}" Foreground="#000000"
+                                  FontFamily="Consolas" FontSize="13" Width="150"
+                                  HorizontalAlignment="Left"
+                                  SelectionChanged="CmbTheme_Changed"/>
+                        <TextBlock Text="  Window colours; bio, geo and warning colours keep their meaning"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
+                                   Margin="0,2,0,4" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="─────────────────" Foreground="{DynamicResource Tb_1A4444}"
                                    FontFamily="Consolas" FontSize="10" Margin="0,10,0,6"/>
 
-                        <TextBlock Text="Gravity Warning" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="Gravity Warning" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
-                        <CheckBox x:Name="chkGravityWarning" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkGravityWarning" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkGravityWarning_Changed" Unchecked="ChkGravityWarning_Changed">
                             Enable Gravity Warning
                         </CheckBox>
                         <TextBlock Text="  Flags a body's gravity on the Planet tab and System Scan once it meets or exceeds the value below"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="Warn at or above: " Foreground="#88bbbb" FontFamily="Consolas"
+                            <TextBlock Text="Warn at or above: " Foreground="{DynamicResource Tb_88BBBB}" FontFamily="Consolas"
                                        FontSize="12" VerticalAlignment="Center"/>
-                            <TextBox x:Name="txtGravityThreshold" Background="#0d2020" Foreground="#cceeee"
+                            <TextBox x:Name="txtGravityThreshold" Background="{DynamicResource Tb_0D2020}" Foreground="{DynamicResource Tb_CCEEEE}"
                                      FontFamily="Consolas" FontSize="12" Padding="4,2" Width="60"
-                                     BorderBrush="#1a4444"
+                                     BorderBrush="{DynamicResource Tb_1A4444}"
                                      LostFocus="TxtGravityThreshold_LostFocus"/>
-                            <TextBlock Text=" G" Foreground="#88bbbb" FontFamily="Consolas"
+                            <TextBlock Text=" G" Foreground="{DynamicResource Tb_88BBBB}" FontFamily="Consolas"
                                        FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
                         </StackPanel>
 
-                        <TextBlock Text="─────────────────" Foreground="#1a4444"
+                        <TextBlock Text="─────────────────" Foreground="{DynamicResource Tb_1A4444}"
                                    FontFamily="Consolas" FontSize="10" Margin="0,10,0,6"/>
 
-                        <TextBlock Text="Screenshots" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="Screenshots" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
-                        <CheckBox x:Name="chkScreenshotConvert" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkScreenshotConvert" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkScreenshotConvert_Changed" Unchecked="ChkScreenshotConvert_Changed">
                             Convert Screenshots to PNG
                         </CheckBox>
                         <TextBlock Text="  Watches for new Elite Dangerous screenshots and converts them from BMP to PNG, deleting the original BMP once the PNG is confirmed saved."
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,6" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="Screenshots folder:" Foreground="#88bbbb"
+                        <TextBlock Text="Screenshots folder:" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="12" Margin="0,0,0,2"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBox x:Name="txtScreenshotSource" Background="#0d2020" Foreground="#cceeee"
+                            <TextBox x:Name="txtScreenshotSource" Background="{DynamicResource Tb_0D2020}" Foreground="{DynamicResource Tb_CCEEEE}"
                                      FontFamily="Consolas" FontSize="12" Padding="4,2" Width="150"
-                                     BorderBrush="#1a4444"
+                                     BorderBrush="{DynamicResource Tb_1A4444}"
                                      LostFocus="TxtScreenshotSource_LostFocus"/>
                             <Button x:Name="btnBrowseScreenshotSource" Content="Browse…" Margin="6,0,0,0"
-                                    Background="#1a3333" Foreground="#00e5ff"
+                                    Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                     FontFamily="Consolas" FontSize="12"
-                                    BorderBrush="#1a4444" Padding="8,4"
+                                    BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                     Click="BtnBrowseScreenshotSource_Click"/>
                         </StackPanel>
 
-                        <TextBlock Text="Save PNGs to (blank = same folder):" Foreground="#88bbbb"
+                        <TextBlock Text="Save PNGs to (blank = same folder):" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="12" Margin="0,0,0,2"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBox x:Name="txtScreenshotDest" Background="#0d2020" Foreground="#cceeee"
+                            <TextBox x:Name="txtScreenshotDest" Background="{DynamicResource Tb_0D2020}" Foreground="{DynamicResource Tb_CCEEEE}"
                                      FontFamily="Consolas" FontSize="12" Padding="4,2" Width="150"
-                                     BorderBrush="#1a4444"
+                                     BorderBrush="{DynamicResource Tb_1A4444}"
                                      LostFocus="TxtScreenshotDest_LostFocus"/>
                             <Button x:Name="btnBrowseScreenshotDest" Content="Browse…" Margin="6,0,0,0"
-                                    Background="#1a3333" Foreground="#00e5ff"
+                                    Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                     FontFamily="Consolas" FontSize="12"
-                                    BorderBrush="#1a4444" Padding="8,4"
+                                    BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                     Click="BtnBrowseScreenshotDest_Click"/>
                         </StackPanel>
 
                         <Button x:Name="btnConvertExistingScreenshots" Content="Convert Existing Screenshots"
                                 Margin="0,0,0,2"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnConvertExistingScreenshots_Click"
                                 ToolTip="Converts every .bmp already in the screenshots folder right now, not just new ones"/>
-                        <TextBlock x:Name="txtScreenshotStatus" Text="" Foreground="#446666"
+                        <TextBlock x:Name="txtScreenshotStatus" Text="" Foreground="{DynamicResource Tb_446666}"
                                    FontFamily="Consolas" FontSize="10.5" Margin="0,4,0,8" TextWrapping="Wrap"/>
 
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Notifications" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="Notifications" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBlock Text="  Choose which window shows each animation: Elite Bio Radar, System Notifications, or both"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <Button x:Name="btnNotificationSettings" Content="Notification Settings…"
                                 Margin="0,0,0,8"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnNotificationSettings_Click"/>
 
-                        <TextBlock Text="─────────────────" Foreground="#1a4444"
+                        <TextBlock Text="─────────────────" Foreground="{DynamicResource Tb_1A4444}"
                                    FontFamily="Consolas" FontSize="10" Margin="0,10,0,6"/>
 
-                        <TextBlock Text="Earnings" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="Earnings" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBlock x:Name="txtTotalEarned" Text="Total: —"
-                                   Foreground="#88bbbb" FontFamily="Consolas" FontSize="12" Margin="0,0,0,8"/>
+                                   Foreground="{DynamicResource Tb_88BBBB}" FontFamily="Consolas" FontSize="12" Margin="0,0,0,8"/>
 
                         <Button x:Name="btnScanJournals" Content="Scan All Journals"
                                 Margin="0,4,0,0"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnScanJournals_Click"/>
 
                         <TextBlock Text="  — or scan a date range —"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="10"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="10"
                                    Margin="0,6,0,2"/>
 
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
-                            <TextBlock Text="From: " Foreground="#88bbbb" FontFamily="Consolas"
+                            <TextBlock Text="From: " Foreground="{DynamicResource Tb_88BBBB}" FontFamily="Consolas"
                                        FontSize="12" VerticalAlignment="Center"/>
                             <DatePicker x:Name="dateFrom" FontSize="11" Width="130"
-                                        Background="#0d2020" Foreground="#000000"/>
+                                        Background="{DynamicResource Tb_0D2020}" Foreground="#000000"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
-                            <TextBlock Text="To:   " Foreground="#88bbbb" FontFamily="Consolas"
+                            <TextBlock Text="To:   " Foreground="{DynamicResource Tb_88BBBB}" FontFamily="Consolas"
                                        FontSize="12" VerticalAlignment="Center"/>
                             <DatePicker x:Name="dateTo" FontSize="11" Width="130"
-                                        Background="#0d2020" Foreground="#000000"/>
+                                        Background="{DynamicResource Tb_0D2020}" Foreground="#000000"/>
                         </StackPanel>
 
                         <Button x:Name="btnScanJournalsRange" Content="Scan Date Range"
                                 Margin="0,0,0,8"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnScanJournalsRange_Click"/>
 
@@ -790,59 +801,59 @@
                                 HorizontalAlignment="Left"
                                 Click="BtnClearEarnings_Click"/>
 
-                        <TextBlock Text="─────────────────" Foreground="#1a4444"
+                        <TextBlock Text="─────────────────" Foreground="{DynamicResource Tb_1A4444}"
                                    FontFamily="Consolas" FontSize="10" Margin="0,10,0,6"/>
 
-                        <TextBlock Text="EDSM Integration" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="EDSM Integration" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
-                        <CheckBox x:Name="chkEdsm" Foreground="#00e5ff" FontFamily="Consolas"
+                        <CheckBox x:Name="chkEdsm" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                   FontSize="13" Margin="0,5"
                                   Checked="ChkEdsm_Changed" Unchecked="ChkEdsm_Changed">
                             Enable EDSM Integration
                         </CheckBox>
                         <TextBlock Text="  Uploads your scans to EDSM as you play and looks up known system/body data for the Destination route. Off by default — no data leaves this PC until enabled."
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="11"
                                    Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="Commander Name:" Foreground="#88bbbb"
+                        <TextBlock Text="Commander Name:" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="12" Margin="0,0,0,2"/>
-                        <TextBox x:Name="txtEdsmCommander" Background="#0d2020" Foreground="#cceeee"
+                        <TextBox x:Name="txtEdsmCommander" Background="{DynamicResource Tb_0D2020}" Foreground="{DynamicResource Tb_CCEEEE}"
                                  FontFamily="Consolas" FontSize="12" Padding="4,2" Margin="0,0,0,6"
-                                 BorderBrush="#1a4444"
+                                 BorderBrush="{DynamicResource Tb_1A4444}"
                                  LostFocus="TxtEdsmCommander_LostFocus"/>
 
-                        <TextBlock Text="EDSM API Key:" Foreground="#88bbbb"
+                        <TextBlock Text="EDSM API Key:" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="12" Margin="0,0,0,2"/>
-                        <PasswordBox x:Name="txtEdsmApiKey" Background="#0d2020" Foreground="#cceeee"
+                        <PasswordBox x:Name="txtEdsmApiKey" Background="{DynamicResource Tb_0D2020}" Foreground="{DynamicResource Tb_CCEEEE}"
                                       FontFamily="Consolas" FontSize="12" Padding="4,2" Margin="0,0,0,2"
-                                      BorderBrush="#1a4444"
+                                      BorderBrush="{DynamicResource Tb_1A4444}"
                                       PasswordChanged="TxtEdsmApiKey_PasswordChanged"/>
                         <TextBlock Text="  Find yours at edsm.net → Commander Settings → API"
-                                   Foreground="#446666" FontFamily="Consolas" FontSize="10"
+                                   Foreground="{DynamicResource Tb_446666}" FontFamily="Consolas" FontSize="10"
                                    Margin="0,0,0,4"/>
-                        <TextBlock x:Name="txtEdsmStatus" Text="" Foreground="#88bbbb"
+                        <TextBlock x:Name="txtEdsmStatus" Text="" Foreground="{DynamicResource Tb_88BBBB}"
                                    FontFamily="Consolas" FontSize="11" Margin="0,0,0,8" TextWrapping="Wrap"/>
 
                         <Button x:Name="btnEdsmSync" Content="Sync Journals to EDSM"
                                 Margin="0,0,0,2"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnEdsmSync_Click"
                                 ToolTip="Also runs quietly on every app start — use this to catch up right now instead of waiting, or after fixing a sync problem"/>
-                        <TextBlock x:Name="txtEdsmSyncStatus" Text="" Foreground="#446666"
+                        <TextBlock x:Name="txtEdsmSyncStatus" Text="" Foreground="{DynamicResource Tb_446666}"
                                    FontFamily="Consolas" FontSize="10.5" Margin="0,4,0,8" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="─────────────────" Foreground="#1a4444"
+                        <TextBlock Text="─────────────────" Foreground="{DynamicResource Tb_1A4444}"
                                    FontFamily="Consolas" FontSize="10" Margin="0,10,0,6"/>
 
-                        <TextBlock Text="Diagnostics" Foreground="#00e5ff" FontFamily="Consolas"
+                        <TextBlock Text="Diagnostics" Foreground="{DynamicResource Tb_00E5FF}" FontFamily="Consolas"
                                    FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
                         <Button x:Name="btnRefresh" Content="Refresh App State"
-                                Background="#1a3333" Foreground="#00e5ff"
+                                Background="{DynamicResource Tb_1A3333}" Foreground="{DynamicResource Tb_00E5FF}"
                                 FontFamily="Consolas" FontSize="12"
-                                BorderBrush="#1a4444" Padding="8,4"
+                                BorderBrush="{DynamicResource Tb_1A4444}" Padding="8,4"
                                 HorizontalAlignment="Left"
                                 Click="BtnRefresh_Click"
                                 ToolTip="Re-reads journals and rebuilds all state, if data ever stops updating"/>
@@ -860,9 +871,9 @@
         <Border x:Name="toastPanel" Grid.Row="0" Grid.RowSpan="4"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Margin="0,0,20,20" Padding="14,10"
-                Background="#EE0d1a1a" BorderBrush="#00e5ff" BorderThickness="1" CornerRadius="4"
+                Background="{DynamicResource Tb_EE0D1A1A}" BorderBrush="{DynamicResource Tb_00E5FF}" BorderThickness="1" CornerRadius="4"
                 Opacity="0" IsHitTestVisible="False">
-            <TextBlock x:Name="txtToast" Text="" Foreground="#cceeee"
+            <TextBlock x:Name="txtToast" Text="" Foreground="{DynamicResource Tb_CCEEEE}"
                        FontFamily="Consolas" FontSize="12.5"/>
         </Border>
     </Grid>

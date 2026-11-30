@@ -6,16 +6,16 @@
         Width="720" Height="480"
         MinWidth="320" MinHeight="220"
         WindowStartupLocation="CenterOwner"
-        Background="#080d0d"
+        Background="{DynamicResource Tb_080D0D}"
         FontFamily="Consolas">
 
     <!-- A dark canvas the animations play on (see SystemNotificationsWindow.cs). Empty between animations. -->
     <Grid>
-        <TextBlock Text="SYSTEM NOTIFICATIONS" Foreground="#1a4444" FontSize="16"
+        <TextBlock Text="SYSTEM NOTIFICATIONS" Foreground="{DynamicResource Tb_1A4444}" FontSize="16"
                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
         <!-- The atmosphere scene (descent / climb / jump) while one is under way, drawn by MainWindow at a wide size and scaled to the window; see ShowLiveScene. -->
         <Viewbox x:Name="liveSceneBox" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False">
-            <Canvas x:Name="liveSceneCanvas" Background="#080d0d" ClipToBounds="True"/>
+            <Canvas x:Name="liveSceneCanvas" Background="{DynamicResource Tb_080D0D}" ClipToBounds="True"/>
         </Viewbox>
         <local:FuelScoopVisual x:Name="fuelScoopVisual"/>
         <local:FirstDiscoveryVisual x:Name="firstDiscoveryVisual"/>

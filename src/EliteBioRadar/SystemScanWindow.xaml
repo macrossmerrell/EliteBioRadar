@@ -5,7 +5,7 @@
         Width="860" Height="680"
         MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner"
-        Background="#0a0f0f"
+        Background="{DynamicResource Tb_0A0F0F}"
         FontFamily="Consolas">
 
     <Window.Resources>
@@ -13,18 +13,18 @@
         <Style x:Key="ThinScrollBar" TargetType="ScrollBar">
             <Setter Property="Width" Value="5"/>
             <Setter Property="MinWidth" Value="5"/>
-            <Setter Property="Background" Value="#0d1a1a"/>
+            <Setter Property="Background" Value="{DynamicResource Tb_0D1A1A}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
                         <Grid Width="5">
-                            <Border Background="#0d1a1a" CornerRadius="1"/>
+                            <Border Background="{DynamicResource Tb_0D1A1A}" CornerRadius="1"/>
                             <Track x:Name="PART_Track" IsDirectionReversed="True">
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#1a4444" CornerRadius="1" Margin="0"/>
+                                                <Border Background="{DynamicResource Tb_1A4444}" CornerRadius="1" Margin="0"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -68,52 +68,52 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <Border Grid.Row="0" Background="#0d1a1a" BorderBrush="#1a4444"
+        <Border Grid.Row="0" Background="{DynamicResource Tb_0D1A1A}" BorderBrush="{DynamicResource Tb_1A4444}"
                 BorderThickness="0,0,0,1" Padding="14,12,10,10">
             <DockPanel>
                 <Button x:Name="btnClose" DockPanel.Dock="Right" Content="✕"
                         Width="22" Height="22" Padding="0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="12"
                         Click="BtnClose_Click"/>
                 <Button x:Name="btnRefresh" DockPanel.Dock="Right" Content="⟳"
                         Width="22" Height="22" Padding="0" Margin="0,0,6,0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="12"
                         ToolTip="Refresh from current scan data"
                         Click="BtnRefresh_Click"/>
                 <Button x:Name="btnToggleAll" DockPanel.Dock="Right" Content="Notable Only"
                         Padding="8,3" Margin="0,0,6,0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="11"
                         ToolTip="Toggle between notable-only and every scanned body"
                         Click="BtnToggleAll_Click"/>
                 <Button x:Name="btnToggleBelts" DockPanel.Dock="Right" Content="Hide Belts"
                         Padding="8,3" Margin="0,0,6,0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="11"
                         ToolTip="Show or hide asteroid belt clusters"
                         Click="BtnToggleBelts_Click"/>
                 <Button x:Name="btnToggleFullMats" DockPanel.Dock="Right" Content="Hide Full Mats"
                         Padding="8,3" Margin="0,0,6,0"
-                        Background="#0a1616" Foreground="#88bbbb"
-                        BorderBrush="#1a4444" BorderThickness="1"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
                         FontFamily="Consolas" FontSize="11"
                         ToolTip="Hide material chips for raw materials you already have a full stock of"
                         Click="BtnToggleFullMats_Click"/>
-                <TextBlock x:Name="txtEdsmChip" Text="" Foreground="#4c7373"
+                <TextBlock x:Name="txtEdsmChip" Text="" Foreground="{DynamicResource Tb_4C7373}"
                            FontSize="10.5" VerticalAlignment="Center" Cursor="Hand"
                            ToolTip="Click to open EDSM settings"
                            DockPanel.Dock="Right" Margin="0,0,10,0"
                            MouseLeftButtonUp="TxtEdsmChip_Click"/>
-                <TextBlock Text="SYSTEM SCAN" Foreground="#00e5ff"
+                <TextBlock Text="SYSTEM SCAN" Foreground="{DynamicResource Tb_00E5FF}"
                            FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
                            Margin="0,0,10,0"/>
-                <TextBlock x:Name="txtSysName" Text="—" Foreground="#cfe8e8"
+                <TextBlock x:Name="txtSysName" Text="—" Foreground="{DynamicResource Tb_CFE8E8}"
                            FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
             </DockPanel>
@@ -132,7 +132,7 @@
             </ScrollViewer>
             <!-- Body detail panel: slides in from the right edge when a card is clicked (built in SystemScanBodyPanel.cs). -->
             <Border x:Name="detailSide" Grid.Column="1" Width="0" ClipToBounds="True"
-                    Background="#0b1414" BorderBrush="#1a4444" BorderThickness="1,0,0,0">
+                    Background="{DynamicResource Tb_0B1414}" BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1,0,0,0">
                 <ScrollViewer Style="{StaticResource ThinScrollViewer}" Width="450">
                     <StackPanel x:Name="detailStack" Margin="16,12,14,14"/>
                 </ScrollViewer>
