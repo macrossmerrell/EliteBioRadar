@@ -20,20 +20,24 @@ namespace EliteBioRadar
         private readonly DispatcherTimer _watchTimer;
         private string _lastSignature = "";
 
-        private static readonly SolidColorBrush CardBright = Frozen("#E6F1FB");
-        private static readonly SolidColorBrush CardMid    = Frozen("#B5D4F4");
-        private static readonly SolidColorBrush CardDim    = Frozen("#85B7EB");
-        private static readonly SolidColorBrush BioGreen   = Frozen("#97C459");
-        private static readonly SolidColorBrush GeoAmber   = Frozen("#FAC775");
-        private static readonly SolidColorBrush FfViolet   = Frozen("#AFA9EC");
-        private static readonly SolidColorBrush ButtonOn   = Frozen("#185FA5");
-        private static readonly SolidColorBrush ButtonOff  = Frozen("#08101c");
+        // Chrome blues follow the colour theme (Theme.MapChart); the meaning colours (bio, geo, footfall) pass through unchanged.
+        private static SolidColorBrush CardBright => Frozen("#E6F1FB");
+        private static SolidColorBrush CardMid    => Frozen("#B5D4F4");
+        private static SolidColorBrush CardDim    => Frozen("#85B7EB");
+        private static SolidColorBrush BioGreen   => Frozen("#97C459");
+        private static SolidColorBrush GeoAmber   => Frozen("#FAC775");
+        private static SolidColorBrush FfViolet   => Frozen("#AFA9EC");
+        private static SolidColorBrush ButtonOn   => Frozen("#185FA5");
+        private static SolidColorBrush ButtonOff  => Frozen("#08101c");
 
+        private static readonly Dictionary<string, SolidColorBrush> _brushes = new(StringComparer.OrdinalIgnoreCase);
+        private static Theme.Palette? _brushTheme;
         private static SolidColorBrush Frozen(string hex)
         {
-            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
-            b.Freeze();
-            return b;
+            if (_brushTheme != Theme.Current) { _brushes.Clear(); _brushTheme = Theme.Current; }
+            if (_brushes.TryGetValue(hex, out var b)) return b;
+            b = new SolidColorBrush(Theme.MapChart(hex)); b.Freeze();
+            return _brushes[hex] = b;
         }
 
         public SystemMapWindow(EliteWatcherService watcher)
@@ -79,8 +83,18 @@ namespace EliteBioRadar
             };
             _watchTimer.Start();
 
+            Action onTheme = () =>
+            {
+                UpdateSpeedButtons();
+                UpdateSpreadButton();
+                if (orrery.Selected != null) ShowCard();
+                orrery.InvalidateVisual();
+            };
+            Theme.Changed += onTheme;
+
             Closed += (_, __) =>
             {
+                Theme.Changed -= onTheme;
                 _watchTimer.Stop();
                 orrery.Stop();
                 var s = AppSettings.Load();
@@ -294,14 +308,16 @@ namespace EliteBioRadar
         private double _dragYaw, _dragPitch, _dragPanX, _dragPanY;
 
         // palette
-        private static readonly Color OrbitCol   = C("#378ADD");
-        private static readonly Color OrbitSel   = C("#B5D4F4");
-        private static readonly Color RingCol    = C("#185FA5");
-        private static readonly Color LabelCol   = C("#E6F1FB");
-        private static readonly Color LeadCol    = C("#378ADD");
+        // chrome (follows the colour theme)
+        private static Color OrbitCol => Theme.MapChart("#378ADD");
+        private static Color OrbitSel => Theme.MapChart("#B5D4F4");
+        private static Color RingCol  => Theme.MapChart("#185FA5");
+        private static Color LabelCol => Theme.MapChart("#E6F1FB");
+        private static Color LeadCol  => Theme.MapChart("#378ADD");
+        private static Color YouCol   => Theme.MapChart("#85B7EB");
+        // meaning colours (never themed)
         private static readonly Color BioCol     = C("#97C459");
         private static readonly Color FfCol      = C("#AFA9EC");
-        private static readonly Color YouCol     = C("#85B7EB");
         private static readonly Color GeoCol     = C("#FAC775");
         private static readonly Color MapCol     = C("#5DCAA5");
         private static readonly Typeface Face = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
@@ -474,7 +490,7 @@ namespace EliteBioRadar
         private static Color ColourFor(Node n)
         {
             var d = n.Detail;
-            if (n.IsBary) return C("#378ADD");
+            if (n.IsBary) return OrbitCol;
             if (d == null) return C("#4c6a8a");
             if (d.IsStar)
             {

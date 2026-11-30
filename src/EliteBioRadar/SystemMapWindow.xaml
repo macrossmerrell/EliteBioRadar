@@ -6,16 +6,16 @@
         Width="1000" Height="720"
         MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner"
-        Background="#05080f"
+        Background="{DynamicResource Tm_05080F}"
         FontFamily="Consolas">
 
     <Window.Resources>
         <Style x:Key="MapButton" TargetType="Button">
             <Setter Property="Padding" Value="8,3"/>
             <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="Background" Value="#08101c"/>
-            <Setter Property="Foreground" Value="#85B7EB"/>
-            <Setter Property="BorderBrush" Value="#185FA5"/>
+            <Setter Property="Background" Value="{DynamicResource Tm_08101C}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tm_85B7EB}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Tm_185FA5}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="11"/>
@@ -29,7 +29,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#0a1220" BorderBrush="#185FA5"
+        <Border Grid.Row="0" Background="{DynamicResource Tm_0A1220}" BorderBrush="{DynamicResource Tm_185FA5}"
                 BorderThickness="0,0,0,1" Padding="14,10,10,10">
             <DockPanel>
                 <Button x:Name="btnFit" DockPanel.Dock="Right" Content="Fit" Style="{StaticResource MapButton}" Margin="0"
@@ -46,11 +46,11 @@
                 <Button x:Name="btnSpeed30m" DockPanel.Dock="Right" Content="30 m/s" Style="{StaticResource MapButton}" Tag="1800" Click="BtnSpeed_Click"/>
                 <Button x:Name="btnSpeed10m" DockPanel.Dock="Right" Content="10 m/s" Style="{StaticResource MapButton}" Tag="600" Click="BtnSpeed_Click"/>
                 <Button x:Name="btnSpeedLive" DockPanel.Dock="Right" Content="Live" Style="{StaticResource MapButton}" Tag="1" Click="BtnSpeed_Click"/>
-                <TextBlock x:Name="txtClock" DockPanel.Dock="Right" Text="" Foreground="#85B7EB" FontSize="11"
+                <TextBlock x:Name="txtClock" DockPanel.Dock="Right" Text="" Foreground="{DynamicResource Tm_85B7EB}" FontSize="11"
                            VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <TextBlock Text="SYSTEM MAP" Foreground="#B5D4F4" FontSize="14" FontWeight="Bold"
+                <TextBlock Text="SYSTEM MAP" Foreground="{DynamicResource Tm_B5D4F4}" FontSize="14" FontWeight="Bold"
                            VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock x:Name="txtSysName" Text="—" Foreground="#E6F1FB" FontSize="14" FontWeight="Bold"
+                <TextBlock x:Name="txtSysName" Text="—" Foreground="{DynamicResource Tm_E6F1FB}" FontSize="14" FontWeight="Bold"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
@@ -58,17 +58,17 @@
         <Grid Grid.Row="1" ClipToBounds="True">
             <local:OrreryView x:Name="orrery"/>
             <Border x:Name="infoCard" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
-                    Width="230" Background="#E605080f" BorderBrush="#378ADD" BorderThickness="1" Padding="10,8"
+                    Width="230" Background="{DynamicResource Tm_E605080F}" BorderBrush="{DynamicResource Tm_378ADD}" BorderThickness="1" Padding="10,8"
                     Visibility="Collapsed" IsHitTestVisible="False">
                 <StackPanel x:Name="infoStack"/>
             </Border>
             <TextBlock x:Name="txtEmpty" Text="No scanned bodies in this system yet — honk and FSS-scan to fill the map."
-                       Foreground="#85B7EB" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Tm_85B7EB}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="Collapsed" IsHitTestVisible="False"/>
             <TextBlock Text="drag rotate · wheel zoom · right-drag pan · click select · double-click fly to / reset"
-                       Foreground="#378ADD" FontSize="11" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                       Foreground="{DynamicResource Tm_378ADD}" FontSize="11" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                        Margin="12,0,0,8" IsHitTestVisible="False"/>
-            <TextBlock x:Name="txtZoom" Text="" Foreground="#378ADD" FontSize="11" HorizontalAlignment="Right"
+            <TextBlock x:Name="txtZoom" Text="" Foreground="{DynamicResource Tm_378ADD}" FontSize="11" HorizontalAlignment="Right"
                        VerticalAlignment="Bottom" Margin="0,0,12,8" IsHitTestVisible="False"/>
         </Grid>
     </Grid>

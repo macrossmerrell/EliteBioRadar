@@ -50,12 +50,54 @@ namespace EliteBioRadar
         public static void Apply(string? name)
         {
             Current = All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) ?? All[0];
-            var res = Application.Current?.Resources;
-            if (res != null)
-                foreach (var hex in XamlHex.Distinct()) Put(res, hex);
             _brushCache.Clear();
             _valueCache.Clear();
+            _chartCache.Clear();
+            var res = Application.Current?.Resources;
+            if (res != null)
+            {
+                foreach (var hex in XamlHex.Distinct()) Put(res, hex);
+                foreach (var hex in ChartHex)
+                {
+                    var c = MapChart(H("#" + hex));
+                    var b = new SolidColorBrush(c); b.Freeze();
+                    res["Tm_" + hex] = b;
+                }
+            }
             Changed?.Invoke();
+        }
+
+        // ------------------------------------------------------------------ System Map (its own blue chrome)
+
+        // The System Map was drawn in a blue palette of its own. Its chrome blues map to theme roles by name (not by the teal rule):
+        // background, panel, border/rings/selected button, orbit lines, dim text, mid text, bright text. Body and star colours, the star-orbit
+        // pink and the bio / geo / footfall / first-map marks are not in the table and stay as they are.
+        private static readonly string[] ChartHex = { "05080F", "0A1220", "08101C", "185FA5", "378ADD", "85B7EB", "B5D4F4", "E6F1FB", "E605080F" };
+        private static readonly Dictionary<string, Color> _chartCache = new(StringComparer.OrdinalIgnoreCase);
+
+        public static Color MapChart(string hex)
+        {
+            if (_chartCache.TryGetValue(hex, out var c)) return c;
+            return _chartCache[hex] = MapChart(H(hex));
+        }
+
+        public static Color MapChart(Color c)
+        {
+            var p = Current;
+            Color Mix(Color a, Color b, double f) => Color.FromRgb((byte)(a.R + (b.R - a.R) * f), (byte)(a.G + (b.G - a.G) * f), (byte)(a.B + (b.B - a.B) * f));
+            Color? o = $"{c.R:X2}{c.G:X2}{c.B:X2}" switch
+            {
+                "05080F" => p.Bg,
+                "0A1220" => p.Panel,
+                "08101C" => Mix(p.Bg, p.Panel, 0.6),
+                "185FA5" => Mix(p.Border, p.Accent, 0.35),
+                "378ADD" => Mix(p.Mid, p.Accent, 0.6),
+                "85B7EB" => p.Dim,
+                "B5D4F4" => Mix(p.Dim, p.Text, 0.5),
+                "E6F1FB" => p.Text,
+                _ => null,
+            };
+            return o is Color m ? Color.FromArgb(c.A, m.R, m.G, m.B) : c;
         }
 
         private static void Put(ResourceDictionary res, string hex)
