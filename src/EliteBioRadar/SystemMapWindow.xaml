@@ -34,6 +34,8 @@
             <DockPanel>
                 <Button x:Name="btnFit" DockPanel.Dock="Right" Content="Fit" Style="{StaticResource MapButton}" Margin="0"
                         ToolTip="Show the whole system again" Click="BtnFit_Click"/>
+                <Button x:Name="btnSpread" DockPanel.Dock="Right" Content="Spread: log" Style="{StaticResource MapButton}" Margin="0,0,10,0"
+                        ToolTip="How much distances are squeezed: log (most) to 3 (closest to real spacing). Click to cycle." Click="BtnSpread_Click"/>
                 <Button x:Name="btnNow" DockPanel.Dock="Right" Content="Now" Style="{StaticResource MapButton}" Margin="0,0,10,0"
                         ToolTip="Back to live positions" Click="BtnNow_Click"/>
                 <Button x:Name="btnSpeed10d" DockPanel.Dock="Right" Content="10 d/s" Style="{StaticResource MapButton}" Tag="864000" Click="BtnSpeed_Click"/>

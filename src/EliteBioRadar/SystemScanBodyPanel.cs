@@ -361,6 +361,7 @@ namespace EliteBioRadar
                     File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LookVerdicts.log"),
                         $"{DateTime.UtcNow:O}\t{b.BodyName}\t{b.PlanetClass}\t{v}\t{b.SurfaceTemperature:F0}K\t{b.SurfacePressure:F0}Pa\t{extra}\r\n");
                     Verdicts()[b.BodyName] = v;
+                    WriteVerdictSummary();
                     good.IsEnabled = bad.IsEnabled = false; self.Content = "noted ✓";
                 }
                 catch { }
@@ -428,7 +429,59 @@ namespace EliteBioRadar
                     }
             }
             catch { }
-            return _verdictMemory = d;
+            _verdictMemory = d;
+            WriteVerdictSummary();
+            return d;
+        }
+
+        // LookVerdicts-summary.txt beside the log: first-sighting hit rate per body type (each body gets one verdict, given the first time it is
+        // judged, so every line is a first sighting). Rewritten at startup and after every verdict. Type = planet class, split airless / atmosphere
+        // for solid bodies. Columns: all time, the last 14 days, and the 14 days before that, so a type's trend shows at a glance.
+        private static void WriteVerdictSummary()
+        {
+            try
+            {
+                string dir = AppContext.BaseDirectory;
+                string path = System.IO.Path.Combine(dir, "LookVerdicts.log");
+                if (!File.Exists(path)) return;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var rows = new List<(string Type, DateTime When, bool Right)>();
+                foreach (var line in File.ReadAllLines(path))
+                {
+                    var p = line.Split('\t');
+                    if (p.Length < 6 || !seen.Add(p[1])) continue;
+                    if (!DateTime.TryParse(p[0], null, System.Globalization.DateTimeStyles.RoundtripKind, out var when)) continue;
+                    bool right = p[3].Trim() == "RIGHT";
+                    if (!right && p[3].Trim() != "WRONG") continue;
+                    string cls = string.IsNullOrWhiteSpace(p[2]) ? "Unknown" : p[2].Trim();
+                    bool giant = cls.Contains("giant", StringComparison.OrdinalIgnoreCase);
+                    double.TryParse(p[5].Replace("Pa", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pa);
+                    string type = giant ? cls : $"{cls} ({(pa > 0 ? "atmosphere" : "airless")})";
+                    rows.Add((type, when.ToUniversalTime(), right));
+                }
+                DateTime now = DateTime.UtcNow, recent = now.AddDays(-14), prior = now.AddDays(-28);
+                static string Rate(IEnumerable<(string, DateTime, bool Right)> g)
+                {
+                    int n = g.Count(); if (n == 0) return "      —     ";
+                    int r = g.Count(x => x.Right);
+                    return $"{100 * r / n,3}% {r,3}/{n,-3}";
+                }
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine($"First-sighting look hit rate by body type   (written {DateTime.Now:yyyy-MM-dd HH:mm}, {rows.Count} bodies)");
+                sb.AppendLine("Each body counts once, at its first verdict. 'Last 14 d' against 'prior 14 d' shows whether a type is improving.");
+                sb.AppendLine();
+                string Head(string t) => t.Length > 44 ? t[..44] : t;
+                sb.AppendLine($"{"Type",-44}  {"All time",-12}  {"Last 14 d",-12}  {"Prior 14 d",-12}");
+                sb.AppendLine(new string('-', 86));
+                void Line(string name, List<(string, DateTime When, bool Right)> g) =>
+                    sb.AppendLine($"{Head(name),-44}  {Rate(g),-12}  {Rate(g.Where(x => x.When >= recent)),-12}  {Rate(g.Where(x => x.When >= prior && x.When < recent)),-12}");
+                foreach (var grp in rows.GroupBy(r => r.Type).OrderByDescending(g => g.Count()).ThenBy(g => g.Key))
+                    Line(grp.Key, grp.Select(x => ((string)x.Type, x.When, x.Right)).ToList());
+                sb.AppendLine(new string('-', 86));
+                Line("All types", rows.Select(x => (x.Type, x.When, x.Right)).ToList());
+                File.WriteAllText(System.IO.Path.Combine(dir, "LookVerdicts-summary.txt"), sb.ToString());
+            }
+            catch { }
         }
 
         private static string FormatPressure(double pascals)

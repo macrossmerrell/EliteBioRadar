@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -60,11 +60,13 @@ namespace EliteBioRadar
             orrery.FrameDrawn += () =>
             {
                 txtClock.Text = orrery.SimTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + (orrery.Speed == 1 ? "  LIVE" : "");
-                txtZoom.Text = $"zoom {orrery.Zoom:0.0}×";
+                txtZoom.Text = $"zoom {orrery.Zoom:0.0}Ã—";
             };
             UpdateSpeedButtons();
 
             Rebuild();
+            orrery.SpreadLevel = saved.SystemMapSpreadLevel;
+            UpdateSpreadButton();
             _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _watchTimer.Tick += (_, __) =>
             {
@@ -107,7 +109,7 @@ namespace EliteBioRadar
         {
             _lastSignature = Signature();
             string sys = _watcher.StarSystem ?? "";
-            txtSysName.Text = string.IsNullOrEmpty(sys) ? "—" : sys.ToUpperInvariant();
+            txtSysName.Text = string.IsNullOrEmpty(sys) ? "â€”" : sys.ToUpperInvariant();
             var bodies = SystemBodies();
             orrery.SetSystem(sys, bodies, _watcher.GetBaryCentreOrbits(sys));
             orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
@@ -129,6 +131,16 @@ namespace EliteBioRadar
         }
 
         private void BtnFit_Click(object sender, RoutedEventArgs e) => orrery.ResetView();
+
+        // Spread: cycles the distance curve from full log compression towards true spacing; remembered between sessions.
+        private void BtnSpread_Click(object sender, RoutedEventArgs e)
+        {
+            orrery.SpreadLevel = (orrery.SpreadLevel + 1) % OrreryView.SpreadLevels.Length;
+            UpdateSpreadButton();
+            var s = AppSettings.Load(); s.SystemMapSpreadLevel = orrery.SpreadLevel; AppSettings.Save(s);
+        }
+
+        private void UpdateSpreadButton() => btnSpread.Content = orrery.SpreadLevel == 0 ? "Spread: log" : $"Spread: {orrery.SpreadLevel}";
 
         private void UpdateSpeedButtons()
         {
@@ -164,14 +176,14 @@ namespace EliteBioRadar
             }
             else if (d.IsStar)
             {
-                Line(StarClassNames.GetDisplayName(d.StarType) + $" · {d.StarType}{d.Subclass} {d.Luminosity}".TrimEnd(), CardMid);
-                if (d.StellarMass > 0) Line($"mass {d.StellarMass:0.###} sol · {d.SurfaceTemperature:N0} K", CardDim);
+                Line(StarClassNames.GetDisplayName(d.StarType) + $" Â· {d.StarType}{d.Subclass} {d.Luminosity}".TrimEnd(), CardMid);
+                if (d.StellarMass > 0) Line($"mass {d.StellarMass:0.###} sol Â· {d.SurfaceTemperature:N0} K", CardDim);
             }
             else
             {
-                Line(d.PlanetClass + (string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ? " · terraformable" : ""), CardMid);
+                Line(d.PlanetClass + (string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ? " Â· terraformable" : ""), CardMid);
                 string atmo = d.AtmosphereType is "" or "None" ? "no atmosphere" : d.AtmosphereType;
-                Line($"{d.SurfaceGravity / 9.80665:0.00} g · {d.SurfaceTemperature:N0} K · {atmo}", CardDim);
+                Line($"{d.SurfaceGravity / 9.80665:0.00} g Â· {d.SurfaceTemperature:N0} K Â· {atmo}", CardDim);
                 if (d.Landable) Line("landable", CardDim);
             }
 
@@ -181,16 +193,16 @@ namespace EliteBioRadar
             {
                 double ls = o.SemiMajorAxis / 299792458.0;
                 string a = ls >= 1 ? $"{ls:N0} Ls" : $"{o.SemiMajorAxis / 1000:N0} km";
-                Line($"orbit {a} · ecc {o.Eccentricity:0.00} · inc {o.OrbitalInclination:0}°", CardDim);
+                Line($"orbit {a} Â· ecc {o.Eccentricity:0.00} Â· inc {o.OrbitalInclination:0}Â°", CardDim);
                 double days = Math.Abs(o.OrbitalPeriod) / 86400.0;
                 if (days > 0) Line("period " + (days >= 730 ? $"{days / 365.25:0.0} yr" : days >= 2 ? $"{days:0.0} d" : $"{days * 24:0.0} h"), CardDim);
             }
-            else if (n.Approximate && !n.IsRoot) Line("orbit not scanned · position estimated", CardDim);
+            else if (n.Approximate && !n.IsRoot) Line("orbit not scanned Â· position estimated", CardDim);
 
             if (d != null && !d.IsStar)
             {
-                if (d.BioSignalCount > 0) Line($"◆ {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
-                if (d.GeoSignalCount > 0) Line($"▲ {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
+                if (d.BioSignalCount > 0) Line($"â—† {d.BioSignalCount} biological signal{(d.BioSignalCount == 1 ? "" : "s")}", BioGreen);
+                if (d.GeoSignalCount > 0) Line($"â–² {d.GeoSignalCount} geological signal{(d.GeoSignalCount == 1 ? "" : "s")}", GeoAmber);
                 if (d.Landable && d.WasFootfalled == false) Line("FF  first footfall open", FfViolet);
             }
             var moons = n.Kids.Where(k => !k.IsBary && !k.IsStar).Select(k => k.Label).ToList();
@@ -207,6 +219,8 @@ namespace EliteBioRadar
             public int Id;
             public bool IsBary, IsStar, IsRoot, MoonLevel, Approximate;
             public double SubScale = 1;
+            public bool StarLevel;                 // a star, or a barycentre holding stars, orbiting another star or barycentre
+            public double Boost = 1;               // star-level only: how far its orbit is pushed out so its planet family clears its partners
             public BodyScanDetail? Detail;
             public BodyScanDetail? Orbit;          // the orbital elements in use (the body's own, the ScanBaryCentre's, or an estimate)
             public Node? Parent;
@@ -296,12 +310,38 @@ namespace EliteBioRadar
 
         public void ResetTime() => _simOffsetSec = 0;
 
+        // Fit: frames what is actually drawn. Every orbit path (round its parent's current place) and body is projected with the camera's
+        // angle, and the zoom and centre are set so that box fills the window (a margin left for labels). The old fit used a worst-case
+        // sum of orbit sizes, which in nested multi-star systems left the map in the middle third of the window.
+        private bool _fitPending;
         public void ResetView()
         {
             _follow = null;
-            _tCentre = new Vec(0, 0, 0);
-            _tZoom = 1; _panX = _panY = 0;
+            _panX = _panY = 0;
             _tPitch = 55 * Math.PI / 180;
+            if (ActualWidth < 10 || ActualHeight < 10 || _nodes.Count == 0) { _tCentre = new Vec(0, 0, 0); _tZoom = 1; _fitPending = true; return; }
+            _fitPending = false;
+            UpdatePositions(SimTimeUtc);
+            double cy = Math.Cos(_tYaw), sy = Math.Sin(_tYaw), cp = Math.Cos(_tPitch), sp = Math.Sin(_tPitch);
+            double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
+            void Add(Vec p)
+            {
+                double x = p.X * cy - p.Y * sy, y = p.X * sy + p.Y * cy, y2 = y * cp - p.Z * sp;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minY = Math.Min(minY, y2); maxY = Math.Max(maxY, y2);
+            }
+            foreach (var n in _nodes)
+            {
+                Add(n.Pos);
+                if (n.IsRoot || n.Parent == null || n.Orbit == null || n.Orbit.SemiMajorAxis <= 0) continue;
+                for (int k = 0; k < 48; k++) Add(n.Parent.Pos + Ref(OrbitPoint(n.Orbit, n, k / 48.0 * 2 * Math.PI)));
+            }
+            double w = Math.Max(maxX - minX, 1e-6), h = Math.Max(maxY - minY, 1e-6);
+            double fit = Math.Min((ActualWidth - 90) / w, (ActualHeight - 70) / h);
+            _tZoom = Math.Clamp(fit / BaseScale, 0.05, 400);
+            // the box's middle, turned back from screen axes into a point on the depth-0 plane, becomes the centre
+            double mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+            double yy = my * cp, zz = -my * sp;
+            _tCentre = new Vec(mx * cy + yy * sy, -mx * sy + yy * cy, zz);
         }
 
         // ---------------------------------------------------------------- model
@@ -362,7 +402,10 @@ namespace EliteBioRadar
                 n.Colour = ColourFor(n);
                 n.BaseRadius = RadiusFor(n);
             }
+            static bool HasStar(Node x) => x.IsStar || x.Kids.Any(HasStar);
+            foreach (var n in _nodes) n.StarLevel = !n.IsRoot && !n.MoonLevel && n.Parent != null && HasStar(n);
             ComputeReferencePlane();
+            ComputeBoosts();
             _extent = ComputeExtent();
 
             Selected = byId.TryGetValue(selectedId, out var sel) && !newSystem ? sel : null;
@@ -463,16 +506,61 @@ namespace EliteBioRadar
 
         private static double Rad(double deg) => deg * Math.PI / 180;
 
-        // Shown distance for a true distance r (metres). Planets and stars: log of light-seconds. Moons: their own, much smaller, log scale.
-        private static double Shown(double r, Node n)
+        // Distance spread. The curve is log10(1 + x / knee), x in light-seconds: linear inside the knee, log beyond it. With a 1 Ls knee
+        // (level 0) every planet from ~100 to ~3000 Ls lands in a narrow band of rings near the edge; a wider knee spreads those rings across
+        // the disc, and also keeps each star's planet family small next to the (still log) gaps between far stars.
+        public static readonly double[] SpreadLevels = { 1, 10, 40, 150 };
+        private double _knee = 1;
+        public int SpreadLevel
+        {
+            get => Math.Max(0, Array.IndexOf(SpreadLevels, _knee));
+            set { _knee = SpreadLevels[Math.Clamp(value, 0, SpreadLevels.Length - 1)]; ComputeBoosts(); _extent = ComputeExtent(); ResetView(); }
+        }
+
+        // Star families: on the log curve a far companion star sits barely outside its own planets, so families overlap (Scheau Phoe: D's
+        // planets over the BC barycentre). Each star-level orbit is pushed out until, even at its periapsis, its whole family (planets,
+        // moons, inner stars, all as drawn) clears the barycentre with a margin; its partner on the far side gets the same, so the two
+        // families sit apart. Worked bottom-up, so inner pairs are settled before the pairs that hold them. Planet spacing is untouched.
+        private void ComputeBoosts()
+        {
+            foreach (var n in _nodes) n.Boost = 1;
+            foreach (var r in _roots) FamilyRadius(r);
+        }
+
+        private double FamilyRadius(Node n)
+        {
+            double R = 0;
+            foreach (var k in n.Kids)
+            {
+                double rk = FamilyRadius(k);
+                if (k.Orbit == null || k.Orbit.SemiMajorAxis <= 0) { R = Math.Max(R, rk); continue; }
+                double a = k.Orbit.SemiMajorAxis, e = Math.Clamp(k.Orbit.Eccentricity, 0, 0.99);
+                if (k.StarLevel && rk > 0)
+                {
+                    double peri = Shown(a * (1 - e), k);
+                    double need = rk * 1.12 + 0.35 * Unit;
+                    if (peri > 0 && peri < need) k.Boost = need / peri;
+                }
+                R = Math.Max(R, Shown(a * (1 + e), k) + rk);
+            }
+            return R;
+        }
+
+        // Shown size for x light-seconds out from the parent, and how that compares with level 0 at a typical planet distance (for moons).
+        private double Curve(double x) => Math.Log10(1 + x / _knee);
+        private double Unit => Curve(1000) / Math.Log10(1001);
+
+        // Shown distance for a true distance r (metres). Planets and stars: the spread curve. Moons: their own, much smaller, log scale,
+        // scaled with the planet unit so moon systems keep their size against the planet orbits.
+        private double Shown(double r, Node n)
         {
             if (r <= 0) return 0;
-            if (n.MoonLevel) return n.SubScale * (0.012 + 0.022 * Math.Max(0, Math.Log10(r) - 6.3));
-            return 0.2 + Math.Log10(1 + r / LightSecond);
+            if (n.MoonLevel) return n.SubScale * (0.012 + 0.022 * Math.Max(0, Math.Log10(r) - 6.3)) * Unit;
+            return (0.2 * Unit + Curve(r / LightSecond)) * n.Boost;
         }
 
         // Position on the orbit at eccentric anomaly E, relative to the parent, already compressed.
-        private static Vec OrbitPoint(BodyScanDetail o, Node n, double E)
+        private Vec OrbitPoint(BodyScanDetail o, Node n, double E)
         {
             double a = o.SemiMajorAxis, e = Math.Clamp(o.Eccentricity, 0, 0.99);
             if (a <= 0) return new Vec(0, 0, 0);
@@ -501,7 +589,7 @@ namespace EliteBioRadar
         }
 
         // Rotation that lays the system's average orbital plane flat (the game measures inclination against its own frame, so whole systems
-        // often come out near 90° and would open edge-on).
+        // often come out near 90Â° and would open edge-on).
         private void ComputeReferencePlane()
         {
             double nx = 0, ny = 0, nz = 0;
@@ -585,6 +673,7 @@ namespace EliteBioRadar
             double W = ActualWidth, H = ActualHeight;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
             if (_nodes.Count == 0) { FrameDrawn?.Invoke(); return; }
+            if (_fitPending && W >= 10 && H >= 10) ResetView();
 
             // ease the camera
             const double ease = 0.15;
@@ -599,9 +688,11 @@ namespace EliteBioRadar
 
             // distance rings on the reference plane, around the root
             var ringPen = MakePen(RingCol, 1, 0.45);
-            foreach (double ls in new[] { 10.0, 100.0, 1000.0, 10000.0, 100000.0 })
+            // (left out once star families are pushed apart: the rings would no longer match where those stars are drawn)
+            bool pushed = _nodes.Any(n => n.Boost > 1.05);
+            foreach (double ls in pushed ? Array.Empty<double>() : new[] { 10.0, 100.0, 1000.0, 10000.0, 100000.0 })
             {
-                double r = 0.2 + Math.Log10(1 + ls);
+                double r = 0.2 * Unit + Curve(ls);
                 if (r > _extent * 1.6) break;
                 var g = new StreamGeometry();
                 using (var ctx = g.Open())
@@ -700,7 +791,7 @@ namespace EliteBioRadar
             var nameText = Text(name, LabelCol, 11, dpi);
             double x = lx + 2, w = nameText.WidthIncludingTrailingWhitespace + 4;
             var parts = new List<FormattedText> { nameText };
-            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("◆" + d.BioSignalCount, BioCol, 11, dpi));
+            if (d != null && !d.IsStar && d.BioSignalCount > 0) parts.Add(Text("â—†" + d.BioSignalCount, BioCol, 11, dpi));
             if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false) parts.Add(Text("FF", FfCol, 11, dpi));
             double total = parts.Sum(t => t.WidthIncludingTrailingWhitespace) + 6 * (parts.Count - 1) + 4;
             var lead = MakePen(LeadCol, 1, 0.6);
@@ -813,7 +904,7 @@ namespace EliteBioRadar
         {
             base.OnMouseWheel(e);
             double f = e.Delta > 0 ? 1.2 : 1 / 1.2;
-            double nz = Math.Clamp(_tZoom * f, 0.5, 400);
+            double nz = Math.Clamp(_tZoom * f, 0.1, 400);
             if (_follow == null)
             {
                 var pt = e.GetPosition(this);

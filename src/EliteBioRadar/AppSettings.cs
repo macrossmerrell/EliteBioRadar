@@ -64,6 +64,7 @@ namespace EliteBioRadar
         public double? SystemMapTop    { get; set; } = null;
         public double? SystemMapWidth  { get; set; } = null;
         public double? SystemMapHeight { get; set; } = null;
+        public int SystemMapSpreadLevel { get; set; } = 2;   // System Map distance spread level (0 = full log compression); 2 = default
 
         // Star Finder window — same "remember placement" convention, but no "was open" flag:
         // unlike Scan Log/System Scan this isn't a live monitor of the current system, just a
