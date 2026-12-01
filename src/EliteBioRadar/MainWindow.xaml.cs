@@ -255,7 +255,7 @@ namespace EliteBioRadar
                     { cmbDefaultScale.SelectedItem = item; break; }
 
             // Colour theme list (applied at startup in App.OnStartup)
-            foreach (var p in Theme.All) cmbTheme.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Name });
+            foreach (var p in Theme.All.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)) cmbTheme.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Name });
             foreach (ComboBoxItem item in cmbTheme.Items)
                 if ((string)item.Tag == Theme.Current.Name) { cmbTheme.SelectedItem = item; break; }
 

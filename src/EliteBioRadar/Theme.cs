@@ -32,6 +32,16 @@ namespace EliteBioRadar
             new("Deep ocean",  H("#04090E"), H("#08141D"), H("#163A4F"), H("#3E6A80"), H("#7FAFC4"), H("#D2ECF7"), H("#38B6E8")),
             new("Arctic",      H("#081018"), H("#0F1E2C"), H("#2C4E6E"), H("#5F819E"), H("#A3C2DA"), H("#F0F8FF"), H("#A8DCFF")),
             new("Red night",   H("#0A0505"), H("#160A0A"), H("#3F1616"), H("#6A3A36"), H("#A86A64"), H("#E9B8B3"), H("#FF4A3D")),
+            new("Emerald",     H("#050B08"), H("#0A1912"), H("#1B4A33"), H("#4B7A63"), H("#8ABFA3"), H("#D3F0E0"), H("#2EE88A")),
+            new("Night vision",H("#050904"), H("#0B1609"), H("#23401A"), H("#4E7040"), H("#8DBB78"), H("#D6F2C8"), H("#8CFF3F")),
+            new("Gold",        H("#0C0A04"), H("#1A1608"), H("#4A3D12"), H("#7A6B3D"), H("#C4AE72"), H("#FFF0C6"), H("#FFC930")),
+            new("Copper",      H("#0C0806"), H("#1A120D"), H("#4A2F21"), H("#7A5844"), H("#C29478"), H("#F6DDCB"), H("#E87F45")),
+            new("Purple",      H("#0A0710"), H("#150E22"), H("#3B2766"), H("#66568E"), H("#A896CF"), H("#E9E0FF"), H("#A06BFF")),
+            new("Indigo",      H("#080816"), H("#10102A"), H("#2A2A66"), H("#555590"), H("#9A9AD4"), H("#E2E2FF"), H("#7C7CFF")),
+            new("Magenta",     H("#0E0610"), H("#1C0C1C"), H("#4A1E44"), H("#7A4E72"), H("#C894BA"), H("#FBDDF0"), H("#FF52B8")),
+            new("Graphite",    H("#0B0B0C"), H("#161719"), H("#36393E"), H("#61656C"), H("#A3A8AF"), H("#E8EAED"), H("#D9DDE3")),
+            new("Black (OLED)",H("#000000"), H("#070808"), H("#202A2A"), H("#4C6464"), H("#8FB8B8"), H("#E2F0F0"), H("#00E5FF")),
+            new("High contrast",H("#000000"), H("#0A0A0A"), H("#5A5A5A"), H("#8A8A8A"), H("#D0D0D0"), H("#FFFFFF"), H("#FFE600")),
         };
 
         public static Palette Current { get; private set; } = All[0];
