@@ -235,15 +235,19 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     col += ColHot.rgb * hotMask * (0.55 + 0.45 * sin(Time * 1.3 + fine * 20.0)) * (0.45 + 0.55 * saturate(1.0 - lit + 0.3));
 
     // Faint haze rim for bodies with a trace atmosphere.
-    float rimGlow = pow(1.0 - z, 3.0) * AtmGlow * saturate(ndl * 0.8 + 0.4);
-    col += float3(0.26, 0.52, 0.68) * rimGlow * 1.25;   // blue-teal, as the thin-atmosphere limb looks in game
+    // (12-02: the game shows the air from space as a clear pale-blue band round the limb; the old rim was gain 1.25 on pow 3 and the halo 0.95 falling off at 24, so it all but vanished. Now a wider, stronger rim and halo; AtmGlow still sets the amount per body.)
+    static const float3 AtmCol = float3(0.30, 0.58, 0.76);
+    float rimGlow = pow(1.0 - z, 2.2) * AtmGlow * saturate(ndl * 0.8 + 0.4);
+    col += AtmCol * rimGlow * 2.4;
 
     float2 dirOut = q / max(r, 1e-3);
     float side = saturate(dot(float2(dirOut.x, -dirOut.y), normalize(LightDir.xy + 1e-4)) * 0.5 + 0.6);
-    float halo = exp(-max(r - 1.0, 0.0) * 24.0) * 0.95 * (0.45 + 0.55 * side) * AtmGlow;
+    // A crisp ring hugging the limb (about 3 to 4 per cent of the radius, as in game) over a faint wider haze; nearly even all round, a little brighter on the lit side.
+    float dr = max(r - 1.0, 0.0);
+    float halo = min(0.85, AtmGlow * (2.6 * exp(-dr * 30.0) + 0.5 * exp(-dr * 8.0)) * (0.60 + 0.40 * side));
 
     float edge = 1.0 - smoothstep(0.985, 1.0, r);
-    float3 rgb = saturate(col) * edge + float3(0.26, 0.52, 0.68) * halo * (1.0 - edge);
+    float3 rgb = saturate(col) * edge + AtmCol * halo * (1.0 - edge);
     float alpha = saturate(edge + halo * (1.0 - edge));
     return float4(min(rgb, alpha + 0.0001), alpha);          // premultiplied alpha
 }
