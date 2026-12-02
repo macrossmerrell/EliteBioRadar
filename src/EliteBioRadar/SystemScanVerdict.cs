@@ -79,7 +79,7 @@ namespace EliteBioRadar
 
         // A small always-on-top window next to the panel: shows the app's render (saved from the screen once it has drawn) beside a paste area, and saves a
         // clipboard image or a copied image file as "<body> - game.png".
-        private void ShowPasteWindow(BodyScanDetail b, string appPath)
+        private void ShowPasteWindow(BodyScanDetail b, string appPath, bool needsWork = false)
         {
             _pasteWindow?.Close();
             string gamePath = System.IO.Path.Combine(VerdictFolder(), VerdictFileStem(b) + " - game.png");
@@ -87,7 +87,7 @@ namespace EliteBioRadar
 
             var win = new Window
             {
-                Title = "Looks wrong - add the game snip", Width = 1000, Height = 740, Owner = this, Topmost = true,
+                Title = (needsWork ? "Needs work - add the game snip" : "Looks wrong - add the game snip"), Width = 1000, Height = 740, Owner = this, Topmost = true,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Brush("#0a0f0f"), FontFamily = new FontFamily("Consolas"),
                 ResizeMode = ResizeMode.CanResize, MinWidth = 960, MinHeight = 700,
             };
@@ -124,6 +124,25 @@ namespace EliteBioRadar
             var paste = B("Paste from clipboard"); var done = B("Done");
             buttons.Children.Add(paste); buttons.Children.Add(done);
             root.Children.Add(buttons);
+
+            // What is off (optional): toggles saved to LookNotes.log beside the verdict log, newest line per body wins, so a pattern across bodies (say, patches on icy
+            // looks) can be read off without opening every pair.
+            var tags = new System.Collections.Generic.List<string>();
+            var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            tagRow.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 4, 10, 0)));
+            foreach (var tag in new[] { "colour", "patches", "surface detail", "brightness", "atmosphere", "craters", "cracks" })
+            {
+                var tb = B(tag); tb.Padding = new Thickness(9, 3, 9, 3); tb.FontSize = 11;
+                tb.Click += (_, __) =>
+                {
+                    if (!tags.Remove(tag)) tags.Add(tag);
+                    tb.BorderBrush = tags.Contains(tag) ? Brush("#00e5ff") : BorderC; tb.Foreground = tags.Contains(tag) ? Brush("#00e5ff") : Brush("#cfe8e8");
+                    try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LookNotes.log"), $"{DateTime.UtcNow:O}\t{b.BodyName}\tTAGS\t{string.Join(", ", tags)}\r\n"); }
+                    catch (Exception ex) { Log.Error("Look note write", ex); }
+                };
+                tagRow.Children.Add(tb);
+            }
+            root.Children.Add(tagRow);
             win.Content = root;
 
             // Once the window has painted (the shader needs a moment), take the app render from the screen; retry a few times if it was not ready.

@@ -353,7 +353,8 @@ namespace EliteBioRadar
             var copy = FootBtn("copy name"); copy.Margin = new Thickness(0);
             copy.Click += (_, __) => { try { Clipboard.SetText(b.BodyName); copy.Content = "copied ✓"; } catch { } };
             DockPanel.SetDock(copy, Dock.Left); foot.Children.Add(copy);
-            var bad = FootBtn("looks wrong ✗"); var good = FootBtn("render looks right ✓");
+            var bad = FootBtn("looks wrong ✗"); var good = FootBtn("render looks right ✓"); var needs = FootBtn("needs work ~");
+            needs.ToolTip = "On the right track (colour or style is right) but something needs retuning: saves the pair like 'looks wrong', logged as CLOSE so near misses show separately";
             void Verdict(string v, Button self, string extra = "")
             {
                 try
@@ -362,18 +363,20 @@ namespace EliteBioRadar
                         $"{DateTime.UtcNow:O}\t{b.BodyName}\t{b.PlanetClass}\t{v}\t{b.SurfaceTemperature:F0}K\t{b.SurfacePressure:F0}Pa\t{extra}\r\n");
                     Verdicts()[b.BodyName] = v;
                     WriteVerdictSummary();
-                    good.IsEnabled = bad.IsEnabled = false; self.Content = "noted ✓";
+                    good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false; self.Content = "noted ✓";
                 }
                 catch (Exception ex) { Log.Error("Look verdict write", ex); self.Content = "could not save ✗"; }
             }
             if (Verdicts().TryGetValue(b.BodyName, out var given))
             {
-                good.IsEnabled = bad.IsEnabled = false;
-                (given == "RIGHT" ? good : bad).Content = "noted ✓";
+                good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false;
+                (given == "RIGHT" ? good : given == "CLOSE" ? needs : bad).Content = "noted ✓";
             }
             good.Click += (_, __) => Verdict("RIGHT", good);
-            bad.Click += (_, __) => { string appPath = AppRenderPath(b); Verdict("WRONG", bad, appPath); ShowPasteWindow(b, appPath); };
+            bad.Click += (_, __) => { string appPath = AppRenderPath(b); Verdict("WRONG", bad, appPath); ShowPasteWindow(b, appPath, false); };
+            needs.Click += (_, __) => { string appPath = AppRenderPath(b); Verdict("CLOSE", needs, appPath); ShowPasteWindow(b, appPath, true); };
             DockPanel.SetDock(bad, Dock.Right); foot.Children.Add(bad);
+            DockPanel.SetDock(needs, Dock.Right); foot.Children.Add(needs);
             DockPanel.SetDock(good, Dock.Right); foot.Children.Add(good);
             foot.Children.Add(new Border());
             s.Children.Add(foot);
@@ -445,40 +448,42 @@ namespace EliteBioRadar
                 string path = System.IO.Path.Combine(dir, "LookVerdicts.log");
                 if (!File.Exists(path)) return;
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var rows = new List<(string Type, DateTime When, bool Right)>();
+                var rows = new List<(string Type, DateTime When, string V)>();
                 foreach (var line in File.ReadAllLines(path))
                 {
                     var p = line.Split('\t');
                     if (p.Length < 6 || !seen.Add(p[1])) continue;
                     if (!DateTime.TryParse(p[0], null, System.Globalization.DateTimeStyles.RoundtripKind, out var when)) continue;
-                    bool right = p[3].Trim() == "RIGHT";
-                    if (!right && p[3].Trim() != "WRONG") continue;
+                    string verdict = p[3].Trim();
+                    if (verdict != "RIGHT" && verdict != "WRONG" && verdict != "CLOSE") continue;
                     string cls = string.IsNullOrWhiteSpace(p[2]) ? "Unknown" : p[2].Trim();
                     bool giant = cls.Contains("giant", StringComparison.OrdinalIgnoreCase);
                     double.TryParse(p[5].Replace("Pa", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pa);
                     string type = giant ? cls : $"{cls} ({(pa > 0 ? "atmosphere" : "airless")})";
-                    rows.Add((type, when.ToUniversalTime(), right));
+                    rows.Add((type, when.ToUniversalTime(), verdict));
                 }
                 DateTime now = DateTime.UtcNow, recent = now.AddDays(-14), prior = now.AddDays(-28);
-                static string Rate(IEnumerable<(string, DateTime, bool Right)> g)
+                // "62% 18/29 +4~": exactly right, out of all judged, plus how many of the rest were 'needs work' (CLOSE).
+                static string Rate(IEnumerable<(string, DateTime, string V)> g)
                 {
-                    int n = g.Count(); if (n == 0) return "      —     ";
-                    int r = g.Count(x => x.Right);
-                    return $"{100 * r / n,3}% {r,3}/{n,-3}";
+                    int n = g.Count(); if (n == 0) return "         —        ";
+                    int r = g.Count(x => x.V == "RIGHT"), c = g.Count(x => x.V == "CLOSE");
+                    return $"{100 * r / n,3}% {r,3}/{n,-3}{(c > 0 ? $" +{c}~" : "")}";
                 }
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine($"First-sighting look hit rate by body type   (written {DateTime.Now:yyyy-MM-dd HH:mm}, {rows.Count} bodies)");
                 sb.AppendLine("Each body counts once, at its first verdict. 'Last 14 d' against 'prior 14 d' shows whether a type is improving.");
+                sb.AppendLine("Percent and r/n are exactly RIGHT out of all judged; '+c~' is how many of the rest were marked 'needs work' (on the right track).");
                 sb.AppendLine();
                 string Head(string t) => t.Length > 44 ? t[..44] : t;
-                sb.AppendLine($"{"Type",-44}  {"All time",-12}  {"Last 14 d",-12}  {"Prior 14 d",-12}");
-                sb.AppendLine(new string('-', 86));
-                void Line(string name, List<(string, DateTime When, bool Right)> g) =>
-                    sb.AppendLine($"{Head(name),-44}  {Rate(g),-12}  {Rate(g.Where(x => x.When >= recent)),-12}  {Rate(g.Where(x => x.When >= prior && x.When < recent)),-12}");
+                sb.AppendLine($"{"Type",-44}  {"All time",-18}  {"Last 14 d",-18}  {"Prior 14 d",-18}");
+                sb.AppendLine(new string('-', 106));
+                void Line(string name, List<(string, DateTime When, string V)> g) =>
+                    sb.AppendLine($"{Head(name),-44}  {Rate(g),-18}  {Rate(g.Where(x => x.When >= recent)),-18}  {Rate(g.Where(x => x.When >= prior && x.When < recent)),-18}");
                 foreach (var grp in rows.GroupBy(r => r.Type).OrderByDescending(g => g.Count()).ThenBy(g => g.Key))
-                    Line(grp.Key, grp.Select(x => ((string)x.Type, x.When, x.Right)).ToList());
-                sb.AppendLine(new string('-', 86));
-                Line("All types", rows.Select(x => (x.Type, x.When, x.Right)).ToList());
+                    Line(grp.Key, grp.Select(x => ((string)x.Type, x.When, x.V)).ToList());
+                sb.AppendLine(new string('-', 106));
+                Line("All types", rows.Select(x => (x.Type, x.When, x.V)).ToList());
                 File.WriteAllText(System.IO.Path.Combine(dir, "LookVerdicts-summary.txt"), sb.ToString());
             }
             catch (Exception ex) { Log.Error("LookVerdicts summary", ex); }
