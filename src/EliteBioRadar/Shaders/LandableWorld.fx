@@ -86,6 +86,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float ridge = 1.0 - abs(rz * 2.0 - 1.0);
     // (was smoothstep(0.86, 0.96) at 0.85 strength: on pale and white looks the contour lines read as a layer of black pepper over the whole disc; now thinner, fewer and softer)
     float rust = smoothstep(0.915, 0.975, ridge) * RustAmt * (1.0 - hl * 0.4) * (1.0 - polar2);
+    // 2026-12-03: the game's accent marks are clusters of fine sharp grains, not smooth strokes: the streaks break up into grains, and a ragged cluster of
+    // grains surrounds them (real: Eafots QD-S b31-1 1 a and 1 d, b31-3 C 1). Tagged "patches" on nearly every verdict pair.
+    float grain = Tex(ps * 41.0 + 0.27).x;
+    float rhalo = smoothstep(0.80, 0.93, ridge) * RustAmt * (1.0 - hl * 0.4) * (1.0 - polar2);
+    rust = max(rust * lerp(0.55, 1.0, step(0.40, grain)), rhalo * step(0.66, grain) * 0.9);
     base = lerp(base, ColAccent.rgb, rust * 0.60);
 
     // Long fracture lines (icy crevasses): arcs of random great circles, wobbled by noise, broken into
@@ -124,7 +129,12 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // Pale regolith patches, concentrated in the lighter ground.
     float bp = Tex(ps * 1.6 * Mottle + 0.9).x * 0.6 + Tex(ps * 5.5 + 0.4).y * 0.4;
     float bthr = 0.78 - 0.20 * BrightAmt;
-    float bmask = smoothstep(bthr, bthr + 0.07, bp) * step(0.001, BrightAmt) * (0.55 + 0.45 * hl) * (1.0 - polar2);
+    // Sharp, ragged edges (was a soft 0.07 ramp on two smooth fields: round blobs): fine noise roughens the outline, and just outside it the patch breaks into
+    // a speckled fringe of grains, as the game's patches do.
+    float bpE = bp + (fine - 0.5) * 0.10 + (fine2 - 0.5) * 0.08 + (grain - 0.5) * 0.06;
+    float bcore = smoothstep(bthr, bthr + 0.02, bpE);
+    float bfringe = smoothstep(bthr - 0.07, bthr, bpE) * step(0.60, Tex(ps * 29.0 + 0.53).y);
+    float bmask = max(bcore, bfringe * 0.85) * step(0.001, BrightAmt) * (0.55 + 0.45 * hl) * (1.0 - polar2);
     base = lerp(base, ColBright.rgb * (0.90 + 0.10 * fine2), bmask * 0.90);
 
     // Frost: favours the poles and low ground, ragged edges.
