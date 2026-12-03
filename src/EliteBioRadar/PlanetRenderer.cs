@@ -293,6 +293,14 @@ namespace EliteBioRadar
             ["Eafots QD-S b31-1 1 e"]          = new((130, 90, 86), (84, 58, 56), (60, 44, 42), (222, 170, 140), 0.6, 0.4, 0.75, 0.3, -1.0, Spec: 0.3),                            // dark maroon-brown, peach-tan patches, dark-rayed craters
             ["Eafots QD-S b31-1 1 f"]          = new((240, 242, 242), (208, 212, 214), (70, 70, 74), (222, 228, 232), 0.3, 0.55, 0.3, 0.5, 0.0, 0, (80, 80, 84), 0.6, 0.4),       // white-grey, charcoal crack clusters
             ["Eafots QD-S b31-1 1 f a"]        = new((232, 232, 230), (196, 198, 198), (110, 112, 112), (184, 190, 194), 0.3, 0.1, 0.6, 0.4, 0.0, 0, (120, 124, 128), 0.5, 0.3),  // pale grey-white, soft grey basins, faint cracks
+            // 2026-12-03 batch (Eafots QD-S b31-3: hot HMCs round star C; icy moons of the gas giant ABCD 1, 38-43 K, medium grey this far out rather than white)
+            ["Eafots QD-S b31-3 C 1"]          = new((236, 128, 78), (196, 104, 64), (120, 40, 30), (240, 150, 96), 0.5, 0.85, 0.5, 0.15, 0.0),                                   // saturated rust-orange, sharp dark maroon fleck clusters, lighter tan patches (684 K)
+            ["Eafots QD-S b31-3 C 2"]          = new((150, 66, 60), (112, 46, 44), (96, 40, 38), (180, 96, 86), 0.45, 0.3, 0.6, 0.15, 0.0),                                       // dim brick red, soft lighter salmon patches, smooth (639 K)
+            ["Eafots QD-S b31-3 ABCD 1 a"]     = new((164, 164, 166), (130, 130, 132), (100, 100, 102), (186, 186, 188), 0.4, 0.2, 0.4, 0.7, 0.9),                               // medium grey lunar, soft patches, thin pale-rayed craters
+            ["Eafots QD-S b31-3 ABCD 1 b"]     = new((194, 192, 196), (170, 168, 172), (60, 90, 140), (70, 110, 96), 0.3, 0.25, 0.75, 0.4, 0.0),                                 // light grey, large dark teal-green blotches, small blue flecks
+            ["Eafots QD-S b31-3 ABCD 1 c"]     = new((224, 224, 228), (190, 190, 196), (40, 52, 40), (110, 160, 200), 0.3, 0.5, 0.35, 0.2, 0.0, 0, (36, 48, 36), 1.0, 0.3),      // white-grey, dark green cracks and patches, a blue patch
+            ["Eafots QD-S b31-3 ABCD 1 d"]     = new((70, 70, 72), (46, 46, 48), (30, 28, 28), (110, 110, 112), 0.6, 0.3, 0.6, 0.6, 0.0, Spec: 0.8),                              // near-black charcoal, grey patches, glossy
+            ["Eafots QD-S b31-3 ABCD 1 e"]     = new((158, 158, 160), (132, 132, 134), (40, 40, 42), (176, 176, 178), 0.35, 0.85, 0.3, 0.2, 0.0, 0, (44, 44, 46), 0.5, 0.3),     // mid grey, black ragged vein clusters
             ["Eafots QD-S b31-1 2 b"]          = new((246, 248, 246), (212, 216, 214), (70, 104, 76), (236, 238, 236), 0.3, 0.75, 0.0, 0.6, 0.0, 0, (120, 132, 128), 0.8, 0.4),   // white, dark green clusters, long grey cracks, thin methane
         };
 
@@ -1704,6 +1712,9 @@ namespace EliteBioRadar
             int hash = StableHash(detail.BodyName);
             double seed = (hash % 5000) / 100.0 + 1.0;
             bool variantB = ((hash >> 8) & 1) == 1 || detail.BodyName == "Qiedea YM-Q d6-27 ABC 1";   // 2026-11-29: ABC 1 (Class IV, 842 K) was the maroon-brown banded look in game
+            // 2026-12-03: Eafots QD-S b31-3 ABCD 1 (Class I, 82 K) was the dark olive-khaki banded look with white storm swirls in game, not the pale grey-beige.
+            bool darkOliveSeen = detail.BodyName == "Eafots QD-S b31-3 ABCD 1";
+            if (darkOliveSeen) variantB = false;
             double tiltJitter = (((hash >> 4) % 100) / 100.0 - 0.5) * 0.30;
             Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
 
@@ -1717,7 +1728,7 @@ namespace EliteBioRadar
                         look.C3 = rgb(0xd0, 0xbe, 0xd8); look.Band4 = rgb(0x4c, 0x3e, 0x6c); look.Glow = rgb(0xa8, 0x98, 0xc0);
                         look.BandCount = 16; look.Turb = 0.5; look.StormAmt = 0.1; look.Contrast = 0.55;
                     }
-                    else                     if (((hash >> 12) % 3) == 0)
+                    else                     if (((hash >> 12) % 3) == 0 && !darkOliveSeen)
                     {   // dark red-brown belts between cream zones, many tiny oval storms (real: RR-N d6-47 B 5)
                         look.C0 = rgb(0x2a, 0x0f, 0x08); look.C1 = rgb(0x5a, 0x24, 0x12); look.C2 = rgb(0xb8, 0xb0, 0xa2);
                         look.C3 = rgb(0xdc, 0xd6, 0xc8); look.Band4 = rgb(0x18, 0x08, 0x04); look.Glow = rgb(0xc4, 0xb8, 0xa4);
@@ -1727,7 +1738,7 @@ namespace EliteBioRadar
                     {   // dark olive / taupe
                         look.C0 = rgb(0x3b, 0x2e, 0x24); look.C1 = rgb(0x7a, 0x6c, 0x58); look.C2 = rgb(0xb5, 0xa8, 0x8e);
                         look.C3 = rgb(0xd8, 0xcf, 0xb8); look.Band4 = rgb(0x1e, 0x16, 0x10); look.Glow = rgb(0xc8, 0xb8, 0x98);
-                        if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && detail.BodyName != "Qiedea ER-U d3-7 6")
+                        if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && detail.BodyName != "Qiedea ER-U d3-7 6" && !darkOliveSeen)
                         {   // the cold ones were a dark grey-tan with little colour (real: Qiedea UP-V d3-5 BC 1, 103 K)
                             look.C0 = rgb(0x3c, 0x38, 0x32); look.C1 = rgb(0x6e, 0x68, 0x5e); look.C2 = rgb(0xa0, 0x98, 0x8a); look.C3 = rgb(0xbe, 0xb8, 0xaa); look.Band4 = rgb(0x26, 0x22, 0x1e); look.Glow = rgb(0xb0, 0xa8, 0x98);
                         }
