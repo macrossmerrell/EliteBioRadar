@@ -26,6 +26,11 @@ namespace EliteBioRadar
         private bool _end;
         private string _name = "", _sub = "", _title = "", _stamp = "";
         private readonly int[] _ranks = { -1, -1, -1, -1 };
+        // The END card is a flight log: what the session did (only the lines that are not zero), then what it paid.
+        private readonly System.Collections.Generic.List<(string Label, double Value)> _stats = new(), _pays = new();
+        private double _logH = SceneH, _cardH;
+        private static readonly string[] StatLabels = { "JUMPS", "LIGHT YEARS", "SCANNED", "DISCOVERED", "MAPPED", "SPECIES", "GEO SITES", "FOOTFALLS" };
+        private static readonly string[] PayLabels = { "EXPLORATION", "BIOLOGY", "BOUNTIES", "TRADE PROFIT", "MISSIONS" };
 
         // Everything is drawn on a stretched clock so the whole card plays at half speed (twice as long to read).
         private const double Slow = 2.0;
@@ -39,7 +44,20 @@ namespace EliteBioRadar
             _name = P(1).ToUpperInvariant(); _sub = P(2).ToUpperInvariant();
             string mode = P(3).ToUpperInvariant();
             for (int i = 0; i < 4; i++) if (!int.TryParse(P(5 + i), out _ranks[i])) _ranks[i] = -1;
-            if (_end) { _pal = VioletPal; _title = "FLY SAFE, COMMANDER"; _stamp = "SESSION CLOSED"; }
+            if (_end)
+            {
+                _pal = VioletPal; _title = "FLY SAFE, COMMANDER"; _stamp = "SESSION CLOSED";
+                _stats.Clear(); _pays.Clear();
+                for (int i = 0; i < StatLabels.Length; i++)
+                    if (double.TryParse(P(10 + i), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sv) && sv >= 0.5) _stats.Add((StatLabels[i], sv));
+                double total = 0;
+                for (int i = 0; i < PayLabels.Length; i++)
+                    if (double.TryParse(P(18 + i), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pv) && pv > 0) { _pays.Add((PayLabels[i], pv)); total += pv; }
+                if (total > 0) _pays.Add(("TOTAL", total));
+                int sr = (_stats.Count + 1) / 2, pr = (_pays.Count + 1) / 2;
+                _cardH = 26 + Math.Max(1, sr) * 11 + (pr > 0 ? 12 + pr * 11 : 0) + 6;
+                _logH = 4 + _cardH + 6 + 24 + 4;
+            }
             else
             {
                 _title = "WELCOME BACK";
@@ -53,18 +71,91 @@ namespace EliteBioRadar
         }
 
 
+        private static string Grouped(double v) => Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        // The flight log: a paper card with the commander and session time, the session's counts in two columns (ticking up), the credits it paid, a stamp, and the sign-off plate.
+        private void DrawLog(DrawingContext dc, double t)
+        {
+            const double cx = 20, cw = 200, colW = 88, y0 = 4;
+            double s = EaseOut(Phase(t, 0.1, 0.5));
+            if (s > 0.01)
+            {
+                dc.PushOpacity(s);
+                dc.PushTransform(new TranslateTransform(cx + cw / 2, y0 + _cardH / 2));
+                double sc = 0.5 + 0.5 * s; dc.PushTransform(new ScaleTransform(sc, sc));
+                dc.PushTransform(new TranslateTransform(-(cx + cw / 2), -(y0 + _cardH / 2)));
+                dc.DrawRectangle(Paper, null, new Rect(cx, y0, cw, _cardH));
+                dc.DrawRectangle(_pal.Solid, null, new Rect(cx, y0, cw, 10));
+                DrawText(dc, "FLIGHT LOG", MonoFace, 6, BandInk, cx + 6, y0 + 2, 1, TextAlignment.Left);
+                DrawText(dc, _sub, MonoFace, Fit(_sub, 6, 110), BandInk, cx + cw - 6, y0 + 2, 1, TextAlignment.Right);
+                DrawText(dc, _name, MonoFace, Fit(_name, 8.5, cw - 12), Ink, cx + 6, y0 + 13, Phase(t, 0.35, 0.3), TextAlignment.Left);
+
+                double y = y0 + 26, tt = 0.7;
+                if (_stats.Count == 0 && _pays.Count == 0)
+                    DrawText(dc, "NO ACTIVITY LOGGED", MonoFace, 6.5, Ink, cx + cw / 2, y + 2, Phase(t, tt, 0.4));
+                for (int i = 0; i < _stats.Count; i++)
+                {
+                    double x = cx + 8 + (i % 2) * (colW + 8), ry = y + (i / 2) * 11, at = tt + i * 0.14, p = Phase(t, at, 0.3), v = _stats[i].Value * EaseOut(Phase(t, at, 0.9));
+                    DrawText(dc, _stats[i].Label, MonoFace, 5.5, Ink, x, ry + 1, p, TextAlignment.Left);
+                    DrawText(dc, Grouped(v), MonoFace, 6.5, BarFillEnd, x + colW, ry, p, TextAlignment.Right);
+                }
+                y += Math.Max(1, (_stats.Count + 1) / 2) * 11;
+                tt += _stats.Count * 0.14 + 0.5;
+                if (_pays.Count > 0)
+                {
+                    double lp = Phase(t, tt, 0.3);
+                    dc.PushOpacity(lp);
+                    dc.DrawRectangle(BarBack, null, new Rect(cx + 8, y + 3, cw - 16, 0.8));
+                    dc.Pop();
+                    DrawText(dc, "PAYOUTS (CR)", MonoFace, 5, PhotoInk, cx + 8, y + 5, lp, TextAlignment.Left);
+                    y += 12;
+                    for (int i = 0; i < _pays.Count; i++)
+                    {
+                        bool tot = _pays[i].Label == "TOTAL";
+                        double x = cx + 8 + (i % 2) * (colW + 8), ry = y + (i / 2) * 11, at = tt + 0.2 + i * 0.14, p = Phase(t, at, 0.3), v = _pays[i].Value * EaseOut(Phase(t, at, 0.9));
+                        DrawText(dc, _pays[i].Label, MonoFace, 5.5, tot ? BarFill : Ink, x, ry + 1, p, TextAlignment.Left);
+                        DrawText(dc, Grouped(v), MonoFace, 6.5, tot ? BarFill : Ink, x + colW, ry, p, TextAlignment.Right);
+                    }
+                }
+                dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
+            }
+
+            double sp = Phase(t, 3.0, 0.25);
+            if (sp > 0)
+            {
+                double sz = 8, sca = 1 + (1 - EaseOut(sp)) * 0.8, wBox = _stamp.Length * (sz * 0.62) + 10;
+                dc.PushTransform(new TranslateTransform(cx + cw - 52, y0 + _cardH + 1)); dc.PushTransform(new RotateTransform(-6)); dc.PushTransform(new ScaleTransform(sca, sca));
+                dc.PushOpacity(EaseOut(sp));
+                dc.DrawRectangle(StampBack, _pal.StampPen, new Rect(-wBox / 2, -sz * 0.8, wBox, sz * 1.6));
+                DrawSpaced(dc, _stamp, MonoFace, sz, _pal.Solid, 0, -sz * 0.6, 0.05, 1);
+                dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
+            }
+
+            double plateY = y0 + _cardH + 6, pa = Phase(t, 3.4, 0.4);
+            if (pa > 0)
+            {
+                dc.PushOpacity(pa);
+                dc.DrawRoundedRectangle(PlateBrush, _pal.PlateEdge, new Rect(20, plateY, 200, 24), 6, 6);
+                dc.Pop();
+                DrawSpaced(dc, _title, MonoFace, Fit(_title, 12, 190), _pal.Solid, SceneW / 2, plateY + 5, 0.08, pa);
+            }
+        }
+
         protected override void Render(DrawingContext dc, double w, double h, double t)
         {
             var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, FadeOutAt * Slow);
             t /= Slow;
             if (env <= 0) return;
-            double a = Clamp01(t / 0.3) * fadeOut, k = Math.Min(1.25, (W - 40) / SceneW), px = (W - SceneW * k) / 2, py = (H - SceneH * k) / 2;
+            double a = Clamp01(t / 0.3) * fadeOut, sH = _end ? _logH : SceneH,
+                   k = Math.Min(1.25, Math.Min((W - 40) / SceneW, (H - 16) / sH)), px = (W - SceneW * k) / 2, py = (H - sH * k) / 2;
 
             dc.PushTransform(new ScaleTransform(u, u));
             dc.DrawRectangle(Level(Backdrops, BackdropOpacity * env), null, new Rect(-40, -40, W + 80, H + 80));
             if (a < 0.999) dc.PushOpacity(a);
             dc.PushTransform(new TranslateTransform(px, py));
             dc.PushTransform(new ScaleTransform(k, k));
+
+            if (_end) { DrawLog(dc, t); dc.Pop(); dc.Pop(); if (a < 0.999) dc.Pop(); dc.Pop(); return; }
 
             const double cw = 166, ch = 88;
             double s = EaseOut(Phase(t, 0.1, 0.55));

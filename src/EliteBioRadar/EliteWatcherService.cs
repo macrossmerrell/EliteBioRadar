@@ -332,6 +332,11 @@ namespace EliteBioRadar
         private DateTime _sessionStart = DateTime.MinValue;
         private int _sessionJumps;
         private string _sessionCmdr = "";
+        // The flight log shown when the game closes: what this session did, counted from the journal (reset at every LoadGame; backfill counts too, so an app started mid-session still has it all).
+        private double _sessionLy;
+        private readonly HashSet<string> _sessionScanned = new(StringComparer.OrdinalIgnoreCase), _sessionFirstDisc = new(StringComparer.OrdinalIgnoreCase), _sessionMapped = new(StringComparer.OrdinalIgnoreCase), _sessionGeoSites = new(StringComparer.OrdinalIgnoreCase);
+        private int _sessionSpecies, _sessionFootfalls;
+        private long _sessionPayExplore, _sessionPayBio, _sessionPayBounty, _sessionPayTrade, _sessionPayMission;
         public event Action<string>? CarrierPanelEvent;   // the detail for the carrier management animation: ROW|carrier|chip title|chip line|prefix|number|suffix|bar from|bar to|switch; live only
         private string _myCarrier = "";   // the commander's own carrier (name and callsign), from CarrierStats / CarrierBuy
         public event Action<string>? ContactEvent;   // the detail for the friends / chat animation: KIND|commander|chip line|message; live only
@@ -4708,11 +4713,30 @@ namespace EliteBioRadar
                 _sessionRanks[0] = obj.Value<int?>("Combat") ?? -1; _sessionRanks[1] = obj.Value<int?>("Trade") ?? -1;
                 _sessionRanks[2] = obj.Value<int?>("Explore") ?? -1; _sessionRanks[3] = obj.Value<int?>("Exobiologist") ?? -1;
             }
-            if (evt == "FSDJump") _sessionJumps++;
+            if (evt == "FSDJump") { _sessionJumps++; _sessionLy += obj.Value<double?>("JumpDist") ?? 0; }
+            // Flight-log tallies: each body counted once however often the game repeats its Scan.
+            else if (evt == "Scan" && obj.Value<string>("BodyName") is { Length: > 0 } scBody && obj.Value<string>("ScanType") != "NavBeaconDetail" && !scBody.Contains("Belt Cluster", StringComparison.OrdinalIgnoreCase))
+            {
+                _sessionScanned.Add(scBody);
+                if (obj.Value<bool?>("WasDiscovered") == false) _sessionFirstDisc.Add(scBody);
+            }
+            else if (evt == "SAAScanComplete" && obj.Value<string>("BodyName") is { Length: > 0 } mapBody) _sessionMapped.Add(mapBody);
+            else if (evt == "SAASignalsFound" && obj["Signals"] is JArray geoSigs && obj.Value<string>("BodyName") is { Length: > 0 } geoBody
+                     && geoSigs.Any(s => (s.Value<string>("Type") ?? "").Contains("Geological", StringComparison.OrdinalIgnoreCase))) _sessionGeoSites.Add(geoBody);
+            else if (evt == "ScanOrganic" && obj.Value<string>("ScanType") == "Analyse") _sessionSpecies++;
+            else if (evt == "SellOrganicData" && obj["BioData"] is JArray paidBio) { foreach (var e in paidBio) _sessionPayBio += (e.Value<long?>("Value") ?? 0) + (e.Value<long?>("Bonus") ?? 0); }
+            else if (evt is "SellExplorationData" or "MultiSellExplorationData") _sessionPayExplore += obj.Value<long?>("TotalEarnings") ?? (obj.Value<long?>("BaseValue") ?? 0) + (obj.Value<long?>("Bonus") ?? 0);
+            else if (evt == "Bounty") _sessionPayBounty += obj.Value<long?>("TotalReward") ?? obj.Value<long?>("Reward") ?? 0;
+            else if (evt == "FactionKillBond") _sessionPayBounty += obj.Value<long?>("Reward") ?? 0;
+            else if (evt == "MissionCompleted") _sessionPayMission += obj.Value<long?>("Reward") ?? 0;
+            else if (evt == "MarketSell" && (obj.Value<long?>("AvgPricePaid") ?? 0) > 0) _sessionPayTrade += Math.Max(0, ((obj.Value<long?>("SellPrice") ?? 0) - (obj.Value<long?>("AvgPricePaid") ?? 0)) * (obj.Value<long?>("Count") ?? 0));
             if (evt == "LoadGame")
             {
                 _sessionStart = obj.Value<DateTime?>("timestamp")?.ToUniversalTime() ?? DateTime.UtcNow;
-                _sessionJumps = 0; _sessionCmdr = obj.Value<string>("Commander") ?? _sessionCmdr;
+                _sessionJumps = 0; _sessionLy = 0; _sessionSpecies = 0; _sessionFootfalls = 0;
+                _sessionScanned.Clear(); _sessionFirstDisc.Clear(); _sessionMapped.Clear(); _sessionGeoSites.Clear();
+                _sessionPayExplore = _sessionPayBio = _sessionPayBounty = _sessionPayTrade = _sessionPayMission = 0;
+                _sessionCmdr = obj.Value<string>("Commander") ?? _sessionCmdr;
                 if (!backfill)
                 {
                     if (_catchUpPending is { } pend) { _catchUpPending = null; CatchUpEvent?.Invoke(pend); }
@@ -4727,7 +4751,9 @@ namespace EliteBioRadar
             {
                 var span = DateTime.UtcNow - _sessionStart;
                 string dur = span.TotalHours >= 1 ? $"{(int)span.TotalHours}H {span.Minutes}M" : $"{Math.Max(1, span.Minutes)}M";
-                SessionEvent?.Invoke($"END|CMDR {Clean(_sessionCmdr)}|SESSION {dur}  {_sessionJumps} JUMP{(_sessionJumps == 1 ? "" : "S")}||0|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}|");
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                // After the group slot (9): jumps, light years, bodies scanned, first discoveries, planets mapped, species analysed, geo sites, first footfalls, then payouts (explore, bio, bounty, trade, missions).
+                SessionEvent?.Invoke($"END|CMDR {Clean(_sessionCmdr)}|SESSION {dur}||0|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}||{_sessionJumps}|{_sessionLy.ToString("0.#", inv)}|{_sessionScanned.Count}|{_sessionFirstDisc.Count}|{_sessionMapped.Count}|{_sessionSpecies}|{_sessionGeoSites.Count}|{_sessionFootfalls}|{_sessionPayExplore}|{_sessionPayBio}|{_sessionPayBounty}|{_sessionPayTrade}|{_sessionPayMission}");
                 _sessionStart = DateTime.MinValue;
             }
             if (evt == "Powerplay" && obj["Rank"] != null) _ppRank = obj.Value<int?>("Rank") ?? _ppRank;
@@ -5294,6 +5320,7 @@ namespace EliteBioRadar
                             if (obj.Value<bool?>("SRV") != true && obj.Value<bool?>("Taxi") != true && obj.Value<bool?>("OnPlanet") != false)
                             {
                                 Log.Write($"First Footfall: '{disembarkBody}'");
+                                _sessionFootfalls++;
                                 FirstFootfall?.Invoke(disembarkBody, BuildSurfaceDetail(disembarkBody));
                             }
                         }
