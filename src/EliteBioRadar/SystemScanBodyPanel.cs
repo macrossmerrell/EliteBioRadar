@@ -140,6 +140,7 @@ namespace EliteBioRadar
         {
             var s = detailStack;
             s.Children.Clear();
+            if (b.IsStar) { BuildStarDetailContent(b); return; }
             string shortName = EliteWatcherService.GetShortBodyName(b.BodyName, _watcher.StarSystem).ToUpperInvariant();
 
             // Header: name, class, close button.

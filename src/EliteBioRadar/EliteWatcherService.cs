@@ -2478,6 +2478,7 @@ namespace EliteBioRadar
                 detail.AgeMY             = obj.Value<double?>("Age_MY") ?? 0;
                 detail.Luminosity        = obj.Value<string>("Luminosity") ?? "";
                 detail.RotationPeriod    = obj.Value<double?>("RotationPeriod") ?? 0;
+                detail.AxialTilt         = obj.Value<double?>("AxialTilt") ?? 0;
             }
             else
             {
@@ -4593,7 +4594,7 @@ namespace EliteBioRadar
                     TargetEvent?.Invoke($"{(obj.Value<string>("LegalStatus") ?? "").ToUpperInvariant()}|{tShip}|{(tPilot.Length > 0 ? tPilot : "UNKNOWN PILOT")}|{Clean(obj.Value<string>("PilotRank") ?? "")}|{Clean(obj.Value<string>("Faction") ?? "")}|{(obj.Value<double?>("ShieldHealth") ?? 100).ToString("0", inv)}|{(obj.Value<double?>("HullHealth") ?? 100).ToString("0", inv)}|{obj.Value<long?>("Bounty") ?? 0}");
                 }
             }
-            if (!backfill && evt == "ScanBaryCentre") StoreBaryCentre(obj);
+            if (evt == "ScanBaryCentre") StoreBaryCentre(obj);   // backfill too, so the star panel has the current system's shared orbits after a restart
             if (!backfill && evt == "ScanBaryCentre")
             {
                 string bSys = obj.Value<string>("StarSystem") ?? "";

@@ -902,6 +902,12 @@ namespace EliteBioRadar
                 if (sectionNote != null)
                     head.Children.Add(new TextBlock { Text = sectionNote, Foreground = TextDim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
             }
+            if (star != null)
+            {
+                head.Background = Brushes.Transparent;   // the gaps between the header's parts take the click too
+                head.ToolTip = "Open the star panel";
+                MakeDetailClickable(head, star);
+            }
             section.Children.Add(head);
 
             // Same ring-class chip as planet/moon cards and the attached-star card — a root
@@ -1218,7 +1224,7 @@ namespace EliteBioRadar
             col.Children.Add(chips);
 
             card.Child = col;
-            stack.Children.Add(card);
+            stack.Children.Add(MakeDetailClickable(card, s));   // opens the star panel
             return stack;
         }
 

@@ -282,6 +282,7 @@ namespace EliteBioRadar
         public double AgeMY             { get; set; }
         public string Luminosity        { get; set; } = ""; // short string enum e.g. "Va"
         public double RotationPeriod    { get; set; }
+        public double AxialTilt         { get; set; }   // radians, as the journal gives it (stars only for now)
         public double DistanceFromArrivalLS { get; set; } // from the Scan event: light-seconds from the arrival (primary) star
 
         // Planet fields
