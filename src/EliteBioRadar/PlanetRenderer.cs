@@ -285,6 +285,15 @@ namespace EliteBioRadar
             // Rocky ice and icy
             ["Hypoae Ain ZO-V b29-2 B 1"]      = new((116, 52, 56), (78, 36, 40), (96, 44, 48), (130, 64, 68), 0.5, 0.4, 0.2, 0.3, 0.0, 0.35, (220, 150, 160)),   // deep maroon-red, pink caps (L6)
             ["Hypoae Ain ZO-V b29-4 1 a"]      = new((122, 108, 112), (92, 82, 86), (70, 60, 64), (190, 156, 112), 0.5, 0.45, 0.5, 0.2, 0.05, 0, (40, 34, 38), 1.0, 0.3),   // mauve-grey, tan patches, dark cracks
+            // Icy, 2026-12-02 batch (Eafots QD-S b31-1, K star, 81-93 K)
+            ["Eafots QD-S b31-1 1 a"]          = new((248, 246, 246), (212, 206, 208), (96, 52, 54), (176, 166, 170), 0.3, 0.8, 0.5, 0.3, 0.0, 0, (80, 50, 52), 0.8, 0.3),       // white, maroon fleck clusters and scratches, mauve-grey basins
+            ["Eafots QD-S b31-1 1 b"]          = new((246, 246, 244), (214, 216, 216), (228, 140, 100), (200, 204, 204), 0.3, 0.6, 0.5, 0.45, 0.0, 0, (214, 150, 118), 0.3, 0.4), // off-white, grey patches, sparse orange flecks
+            ["Eafots QD-S b31-1 1 c"]          = new((246, 248, 248), (214, 218, 220), (92, 128, 176), (132, 168, 204), 0.35, 0.4, 0.9, 0.8, 0.0),                                // white, wide blue and teal patches, many small craters
+            ["Eafots QD-S b31-1 1 d"]          = new((248, 248, 246), (222, 222, 220), (104, 58, 62), (240, 240, 238), 0.25, 0.85, 0.0, 0.15, 0.0),                               // white, streaky maroon fleck clusters, one plain crater
+            ["Eafots QD-S b31-1 1 e"]          = new((130, 90, 86), (84, 58, 56), (60, 44, 42), (222, 170, 140), 0.6, 0.4, 0.75, 0.3, -1.0, Spec: 0.3),                            // dark maroon-brown, peach-tan patches, dark-rayed craters
+            ["Eafots QD-S b31-1 1 f"]          = new((240, 242, 242), (208, 212, 214), (70, 70, 74), (222, 228, 232), 0.3, 0.55, 0.3, 0.5, 0.0, 0, (80, 80, 84), 0.6, 0.4),       // white-grey, charcoal crack clusters
+            ["Eafots QD-S b31-1 1 f a"]        = new((232, 232, 230), (196, 198, 198), (110, 112, 112), (184, 190, 194), 0.3, 0.1, 0.6, 0.4, 0.0, 0, (120, 124, 128), 0.5, 0.3),  // pale grey-white, soft grey basins, faint cracks
+            ["Eafots QD-S b31-1 2 b"]          = new((246, 248, 246), (212, 216, 214), (70, 104, 76), (236, 238, 236), 0.3, 0.75, 0.0, 0.6, 0.0, 0, (120, 132, 128), 0.8, 0.4),   // white, dark green clusters, long grey cracks, thin methane
         };
 
         private static void ApplySeenLook(LandableWorldLook l, string? name)
@@ -645,6 +654,10 @@ namespace EliteBioRadar
             "Qiedea TA-G b17-3 B 4", "Qiedea MR-K a35-0 7", "Qiedea OX-I a36-0 1", "Qiedea QD-H a37-0 5", "Qiedea XV-B a40-1 7",
         };
 
+        // Icy bodies marked right before the 2026-12-02 white-family change: they keep the old white looks and the old one-in-two white share (filled from the LookHarness check).
+        private static readonly HashSet<string> IcyWhiteOldLook = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hypoae Ain ZO-V b29-2 B 4", "Qiedea GL-V b22-2 B 4" };
+        private static readonly HashSet<string> IcyWhiteOldShare = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hypoae Ain ZO-V b29-2 B 4", "Qiedea GL-V b22-2 B 4" };
+
         // Parametric icy look: base tone x accent colour x accent form x crater density, all from the name hash. Weights follow the 21 icy moons of QB-C b17-0
         // (near-white 6, pale grey 6, mid grey 3, charcoal 1, dark red-brown 1, dark teal 1, plus mixes): a guess at the real spread, not a measured one.
         // Dim mauve-purple ice with black cracks: the look of icy bodies lit by a Y dwarf (real: Qiedea XV-B a40-1 5, Y 461 K; AI-Y a41-2 4, Y 576 K). The colours are as seen in game, so no star tint on top.
@@ -679,6 +692,34 @@ namespace EliteBioRadar
             {
                 uint m2 = (uint)hash * 0x9E3779B1u; m2 ^= m2 >> 16; m2 *= 0x85EBCA6Bu; m2 ^= m2 >> 13;
                 int nr = (int)(m2 % 100);
+                // 2026-12-02, the eight icy moons of Eafots QD-S b31-1 (81-93 K, K star): seven were bright, smooth near-white ice; what varied was a sparse accent in sharp fine-grained
+                // clusters (maroon flecks on 1 a and 1 d, orange on 1 b, wide blue-teal patches on 1 c, dark green on 2 b, charcoal crack clusters on 1 f, soft grey basins on 1 f a),
+                // small plain craters and hardly any rays. The app drew grey cloudy mottle and stark white spoke craters. Bodies already marked right keep the older white looks.
+                if (coldWhite && !IcyWhiteOldLook.Contains(bodyName ?? ""))
+                {
+                    l.Light = rgb(238, 238, 236); l.Dark = rgb(214, 215, 216); l.Bright = rgb(240, 240, 238); l.BrightAmt = 0.0; l.Accent = rgb(56, 54, 54); l.RustAmt = 0.0;
+                    l.Ice = rgb(48, 48, 50); l.LineAmt = 0.0; l.LineFine = 1.0; l.Contrast = 0.22 + 0.12 * Roll(3, 100) / 100.0;
+                    l.SpecAmt = 0.4; l.CraterAmt = 0.15 + 0.35 * Roll(6, 100) / 100.0; l.RayAmt = Roll(9, 100) < 20 ? 0.3 : 0.0;
+                    switch (Pick(Roll(21, 100), 24, 16, 12, 12, 18, 18))
+                    {
+                        case 0: // maroon-brown fleck clusters, sometimes over soft mauve-grey basins (1 a, 1 d)
+                            l.Accent = rgb(104, 58, 60); l.RustAmt = 0.65 + 0.25 * Roll(8, 100) / 100.0;
+                            if (Roll(15, 100) < 45) { l.Bright = rgb(186, 178, 180); l.BrightAmt = 0.45; }
+                            break;
+                        case 1: // wide blue and teal patches (1 c)
+                            l.Bright = Roll(15, 100) < 60 ? rgb(132, 166, 204) : rgb(128, 178, 176); l.BrightAmt = 0.75 + 0.2 * Roll(8, 100) / 100.0;
+                            l.Accent = rgb(92, 124, 168); l.RustAmt = 0.35; break;
+                        case 2: // sparse orange-salmon flecks (1 b)
+                            l.Accent = rgb(226, 142, 100); l.RustAmt = 0.55 + 0.2 * Roll(8, 100) / 100.0; l.Bright = rgb(206, 208, 208); l.BrightAmt = 0.4; break;
+                        case 3: // dark green clusters with long grey cracks (2 b)
+                            l.Accent = rgb(78, 108, 82); l.RustAmt = 0.7; l.Ice = rgb(120, 130, 128); l.LineAmt = 0.6; break;
+                        case 4: // charcoal crack clusters (1 f)
+                            l.Accent = rgb(66, 66, 70); l.RustAmt = 0.6; l.Ice = rgb(84, 84, 88); l.LineAmt = 0.7; break;
+                        default: // plain, with soft blue-grey basins and faint cracks (1 f a)
+                            l.Bright = rgb(196, 202, 208); l.BrightAmt = 0.55; l.Ice = rgb(150, 156, 160); l.LineAmt = 0.45; break;
+                    }
+                    return;
+                }
                 if (coldWhite)
                 {
                     // Icy bodies of 40-125 K were white or grey-white in game every time (Qiedea YT-D b17-0 6, SS-F b16-0 4, QJ-F a38-0 3 with brown veins, KG-O c9-0 C 9 with blue crevasse patches and a rayed crater).
@@ -844,7 +885,8 @@ namespace EliteBioRadar
             // because the 21 icy moons of Qiedea QB-C b17-0 (one star, 47-117 K) were all different combinations of base tone, accent colour, accent form and crater density.
             bool coldKeep = look == 2 && temp > 0 && temp < 35;
             // Half of the icy bodies of 40-125 K draw the white family, whatever look the hash had picked (the salmon and maroon picks kept missing there).
-            if (ldPick != 1 && temp >= 40 && temp <= 125 && ((hash >> 5) % 10) < 5 && !IcyKeepLook.Contains(detail.BodyName ?? "") && !IcyRightKeep.Contains(detail.BodyName ?? "") && !IcyConfirmedLegacy.Contains(detail.BodyName ?? ""))
+            // (2026-12-02: four in five, was one in two, after seven of the eight Eafots QD-S b31-1 moons were white; bodies marked right before that keep the old share.)
+            if (ldPick != 1 && temp >= 40 && temp <= 125 && ((hash >> 5) % 10) < (IcyWhiteOldShare.Contains(detail.BodyName ?? "") ? 5 : 8) &&!IcyKeepLook.Contains(detail.BodyName ?? "") && !IcyRightKeep.Contains(detail.BodyName ?? "") && !IcyConfirmedLegacy.Contains(detail.BodyName ?? ""))
             {
                 ApplyParametricIcyLook(l, hash, out _, detail.BodyName, true, starK);
                 return l;
