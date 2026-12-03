@@ -197,7 +197,7 @@ namespace EliteBioRadar
         // A to-scale sketch of a pair round its shared centre: each orbit drawn at its own distance, the two bodies on opposite sides, the centre marked.
         private UIElement BuildPairDrawing(BodyScanDetail a, BodyScanDetail b, string nameA, string nameB)
         {
-            const double W = 380, H = 120, Cx = W / 2, Cy = 52, MaxR = 160;
+            const double W = 380, H = 100, Cx = W / 2, Cy = 52, MaxR = 160;
             var c = new Canvas { Width = W, Height = H, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
             double big = Math.Max(a.SemiMajorAxis, b.SemiMajorAxis), scale = MaxR / big;
             double ra = Math.Max(4, a.SemiMajorAxis * scale), rb = Math.Max(4, b.SemiMajorAxis * scale);
@@ -223,8 +223,6 @@ namespace EliteBioRadar
             }
             Body(a, Cx - ra, nameA);
             Body(b, Cx + rb, nameB);
-            var note = new TextBlock { Text = "to scale · the cross is the shared centre of mass", Foreground = TextDim, FontSize = 10.5 };
-            Canvas.SetLeft(note, 0); Canvas.SetTop(note, H - 16); c.Children.Add(note);
             return c;
         }
 
