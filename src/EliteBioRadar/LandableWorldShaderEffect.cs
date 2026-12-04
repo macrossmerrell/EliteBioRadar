@@ -11,6 +11,9 @@ namespace EliteBioRadar
     {
         public Color Light, Dark, Accent, Bright, Ice, Hot;
         public double Contrast, CraterAmt, RayAmt, RustAmt, BrightAmt, IceAmt, HotAmt, AtmGlow, Tilt, Pitch, Mottle, Seed, SpecAmt, LineAmt, LineFine;
+        // Icy crust (2026-12-03): belts of fine near-parallel scratches in Ice, large regions in Region, and how much of the cloudy mottle to smooth away.
+        public double Lineae, RegionAmt, Smooth;
+        public Color Region = Color.FromRgb(232, 150, 110);
         public bool NoFrost;   // the frost rule leaves this look alone
         public bool Pretinted;   // colours were taken from game shots already lit by a red or brown dwarf: the star tint is not applied again
         public bool GameLit;     // colours are the game's brightness as well (taken from a dimly lit body): the distance dimming is not applied either
@@ -61,6 +64,8 @@ namespace EliteBioRadar
         public static readonly DependencyProperty LineAmtProperty   = Reg("LineAmt", 23, 0.0);
         public static readonly DependencyProperty LineFineProperty  = Reg("LineFine", 24, 0.0);
         public static readonly DependencyProperty FlowProperty      = Reg("Flow", 25, 0.0);
+        public static readonly DependencyProperty CrustProperty     = Reg("Crust", 26, new Point4D(0, 0, 0, 0));
+        public static readonly DependencyProperty ColRegionProperty = Reg("ColRegion", 27, new Point4D(0.9, 0.6, 0.4, 1));
 
         public LandableWorldShaderEffect()
         {
@@ -74,6 +79,7 @@ namespace EliteBioRadar
                 ColAccentProperty, ColBrightProperty, ColIceProperty, ColHotProperty, ContrastProperty,
                 CraterAmtProperty, RayAmtProperty, RustAmtProperty, BrightAmtProperty, IceAmtProperty,
                 HotAmtProperty, AtmGlowProperty, TiltProperty, PitchProperty, LightDirProperty, MottleProperty, SpecAmtProperty, LineAmtProperty, LineFineProperty, FlowProperty,
+                CrustProperty, ColRegionProperty,
             })
                 UpdateShaderValue(p);
         }
@@ -106,6 +112,8 @@ namespace EliteBioRadar
             e.SetValue(LineAmtProperty, look.LineAmt);
             e.SetValue(LineFineProperty, look.LineFine);
             e.SetValue(LightDirProperty, look.LightDir);
+            e.SetValue(CrustProperty, new Point4D(look.Lineae, look.RegionAmt, look.Smooth, 0));
+            e.SetValue(ColRegionProperty, C(look.Region));
             return e;
         }
     }

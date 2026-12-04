@@ -177,6 +177,7 @@ namespace EliteBioRadar
             if (k >= 0.999) return;
             (double, double, double) m = (k, k, k);
             l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Accent = Tinted(l.Accent, m); l.Bright = Tinted(l.Bright, m); l.Ice = Tinted(l.Ice, m);
+            if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
         }
 
         // Atmosphere worlds around an L dwarf are lit red too (real: the thick-atmosphere icy bodies B 1 and B 2 of the L1 dwarf B in Qiedea DL-N c7-0 were rose-pink).
@@ -218,6 +219,8 @@ namespace EliteBioRadar
                 }
                 else
                 {
+                    // the old lilac base (very cold Class I is deep blue under an ordinary star now), which the L-dwarf light turns purple-mauve
+                    g.C0 = rgb(0x60, 0x50, 0x80); g.C1 = rgb(0x80, 0x6c, 0xa0); g.C2 = rgb(0xb0, 0x9c, 0xc4); g.C3 = rgb(0xd0, 0xbe, 0xd8); g.Band4 = rgb(0x4c, 0x3e, 0x6c); g.Glow = rgb(0xa8, 0x98, 0xc0);
                     (double, double, double) lm = (0.74, 0.48, 0.56);
                     g.C0 = Tinted(g.C0, lm); g.C1 = Tinted(g.C1, lm); g.C2 = Tinted(g.C2, lm); g.C3 = Tinted(g.C3, lm); g.Band4 = Tinted(g.Band4, lm); g.Glow = Tinted(g.Glow, lm);
                 }
@@ -239,6 +242,7 @@ namespace EliteBioRadar
             if (starK < StarTintMinK && !(starK > 0 && starK < LowStarTintMaxK)) return;
             var k = StarLightTint(starK);
             l.Light = Tinted(l.Light, k); l.Dark = Tinted(l.Dark, k); l.Accent = Tinted(l.Accent, k); l.Bright = Tinted(l.Bright, k); l.Ice = Tinted(l.Ice, k);
+            if (l.RegionAmt > 0) l.Region = Tinted(l.Region, k);
         }
 
         // The look for a landable-world body, tinted by the colour of its star when the star is hot (see StarLightTint).
@@ -263,7 +267,8 @@ namespace EliteBioRadar
         // Landable bodies seen in person whose look no hash share reproduces: the game colours (disc mean / 0.75, the app's render-to-Light ratio) with the matching surface detail.
         // These are game-lit, so neither the star tint nor the distance dimming goes on top. From the 2026-11-29 verdict batch.
         private sealed record SeenLook((int, int, int) L, (int, int, int) D, (int, int, int) A, (int, int, int) B, double Con, double Rust, double BrAmt, double Crater, double Ray,
-            double Ice = 0, (int, int, int)? IceC = null, double Line = 0, double Spec = -1);
+            double Ice = 0, (int, int, int)? IceC = null, double Line = 0, double Spec = -1,
+            double Lin = 0, double Reg = 0, (int, int, int)? RegC = null, double Smo = 0);   // icy crust: lineae (in IceC), regions (in RegC), mottle smoothing
         private static readonly Dictionary<string, SeenLook> SeenLooks = new(StringComparer.OrdinalIgnoreCase)
         {
             // High metal content, airless
@@ -302,6 +307,21 @@ namespace EliteBioRadar
             ["Eafots QD-S b31-3 ABCD 1 d"]     = new((70, 70, 72), (46, 46, 48), (30, 28, 28), (110, 110, 112), 0.6, 0.3, 0.6, 0.6, 0.0, Spec: 0.8),                              // near-black charcoal, grey patches, glossy
             ["Eafots QD-S b31-3 ABCD 1 e"]     = new((158, 158, 160), (132, 132, 134), (40, 40, 42), (176, 176, 178), 0.35, 0.85, 0.3, 0.2, 0.0, 0, (44, 44, 46), 0.5, 0.3),     // mid grey, black ragged vein clusters
             ["Eafots QD-S b31-1 2 b"]          = new((246, 248, 246), (212, 216, 214), (70, 104, 76), (236, 238, 236), 0.3, 0.75, 0.0, 0.6, 0.0, 0, (120, 132, 128), 0.8, 0.4),   // white, dark green clusters, long grey cracks, thin methane
+            // 2026-12-04 batch (Eafots QD-S b31-2): two warm HMCs, then the icy moons drawn with the crust layers (Lin = scratch belts in IceC, Reg = regions in RegC)
+            ["Eafots QD-S b31-2 1"]            = new((150, 112, 86), (120, 88, 68), (214, 140, 70), (170, 130, 100), 0.5, 0.8, 0.2, 0.3, 0.0),                                    // grainy brown-tan, orange fleck clusters (352 K)
+            ["Eafots QD-S b31-2 2"]            = new((128, 118, 104), (98, 92, 82), (80, 76, 66), (98, 108, 84), 0.45, 0.3, 0.6, 0.3, -1.0),                                    // grey-brown, sharp olive-green patches, a dark-rayed crater (318 K)
+            ["Eafots QD-S b31-2 4"]            = new((140, 78, 64), (108, 60, 50), (80, 44, 38), (156, 96, 80), 0.45, 0.5, 0.2, 0.2, 0.0, 0, (70, 40, 34), Spec: 0.4, Lin: 0.4, Smo: 0.4),          // smooth rust-brown, faint dark streaks (223 K)
+            ["Eafots QD-S b31-2 4 a"]          = new((236, 240, 240), (210, 218, 222), (150, 156, 160), (200, 212, 220), 0.3, 0.0, 0.5, 0.15, 0.0, 0, (150, 150, 150), Lin: 0.1, Smo: 0.8),     // white, soft blue-grey blotches (223 K)
+            ["Eafots QD-S b31-2 6"]            = new((244, 244, 242), (222, 222, 222), (96, 58, 54), (230, 230, 230), 0.2, 0.7, 0.0, 0.2, 0.0, Smo: 0.8),                                     // white, sparse dark maroon fleck clusters (154 K)
+            ["Eafots QD-S b31-2 12 a"]         = new((234, 232, 230), (206, 204, 204), (80, 60, 56), (220, 220, 220), 0.25, 0.3, 0.0, 0.15, 0.0, 0, (70, 52, 48), Lin: 0.85, Reg: 0.8, RegC: (226, 140, 100), Smo: 0.75),   // white, dark scratch belts, salmon-orange regions
+            ["Eafots QD-S b31-2 12 b"]         = new((104, 52, 44), (76, 38, 34), (60, 30, 26), (206, 160, 112), 0.5, 0.3, 0.65, 0.35, 0.0, 0, (54, 28, 24), Spec: 0.5, Lin: 0.4, Smo: 0.4),     // dark maroon-brown, tan patches, glossy
+            ["Eafots QD-S b31-2 12 c"]         = new((232, 224, 222), (212, 204, 202), (80, 52, 40), (86, 54, 40), 0.2, 0.2, 0.85, 0.1, 0.0, 0, (90, 62, 50), Lin: 0.6, Smo: 0.8),             // pinkish white, big dark-brown slab patches, scratches
+            ["Eafots QD-S b31-2 12 d"]         = new((226, 224, 222), (200, 198, 196), (90, 62, 50), (214, 212, 210), 0.3, 0.4, 0.2, 0.15, 0.0, 0, (96, 64, 52), Lin: 0.9, Smo: 0.75),          // grey-white, brown scratch belts, small dark clusters
+            ["Eafots QD-S b31-2 13 a"]         = new((212, 208, 206), (184, 180, 178), (190, 110, 80), (220, 220, 220), 0.3, 0.4, 0.0, 0.15, 0.0, 0, (196, 104, 72), Lin: 0.9, Reg: 0.35, RegC: (214, 150, 124), Smo: 0.7),   // grey-white, orange-red scratched streaks
+            ["Eafots QD-S b31-2 13 b"]         = new((98, 98, 100), (76, 76, 78), (50, 46, 46), (176, 178, 180), 0.5, 0.2, 0.65, 0.35, 0.0, 0, (60, 40, 36), Lin: 0.5, Reg: 0.85, RegC: (210, 118, 84), Smo: 0.4),   // dark grey, pale grey patches, an orange cracked region
+            ["Eafots QD-S b31-2 13 d"]         = new((236, 234, 232), (212, 210, 208), (84, 56, 46), (226, 226, 226), 0.25, 0.45, 0.0, 0.1, 0.0, 0, (88, 58, 48), Lin: 1.0, Smo: 0.8),          // white, dense brown scratch belts, dark grain clusters
+            ["Eafots QD-S b31-2 13 e"]         = new((214, 216, 214), (196, 198, 198), (150, 150, 150), (202, 206, 208), 0.25, 0.0, 0.35, 0.15, 0.0, 0, (160, 160, 160), Lin: 0.25, Smo: 0.85),   // pale grey-white, plain, faint scratches
+            ["Eafots QD-S b31-2 13 f"]         = new((236, 232, 228), (214, 210, 206), (70, 46, 36), (76, 48, 36), 0.2, 0.2, 0.6, 0.1, 0.0, 0, (72, 46, 36), Lin: 1.0, Reg: 0.55, RegC: (220, 190, 150), Smo: 0.8),   // white, dark-brown slab patches, dense scratches, a tan region
         };
 
         private static void ApplySeenLook(LandableWorldLook l, string? name)
@@ -313,6 +333,7 @@ namespace EliteBioRadar
             l.IceAmt = s.Ice; if (s.IceC is { } ic) l.Ice = c(ic);
             l.LineAmt = s.Line; l.LineFine = s.Line > 0 ? 1.0 : l.LineFine;
             if (s.Spec >= 0) l.SpecAmt = s.Spec;
+            l.Lineae = s.Lin; l.RegionAmt = s.Reg; l.Smooth = s.Smo; if (s.RegC is { } rc) l.Region = c(rc);
             l.HotAmt = 0; l.Pretinted = true; l.GameLit = true;
         }
 
@@ -666,6 +687,65 @@ namespace EliteBioRadar
         private static readonly HashSet<string> IcyWhiteOldLook = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hypoae Ain ZO-V b29-2 B 4", "Qiedea GL-V b22-2 B 4" };
         private static readonly HashSet<string> IcyWhiteOldShare = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hypoae Ain ZO-V b29-2 B 4", "Qiedea GL-V b22-2 B 4" };
 
+        // Icy bodies marked right before the 2026-12-03 crust family: they keep the pick they had (filled from the LookHarness check).
+        private static readonly HashSet<string> IcyPreCrust = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { };
+
+        // Icy crust family (2026-12-03), the overhaul after the Eafots QD-S b31-2 moons (31-223 K, every one wrong or close). Across b31-1, b31-2 and b31-3 the game's icy
+        // moons were bright, smooth crust whatever the temperature, and the detail was never the app's grey cloud and spoke craters: it was belts of fine, nearly straight,
+        // nearly parallel dark scratches (lineae), large dark-brown patches broken into slabs, wide orange-salmon or tan regions full of scratches, sparse dark fleck clusters,
+        // and now and then blue patches. A minority were grey, dark maroon or rust-brown. Craters are few and small, rays rare. Base colours, so the star tint applies.
+        private static void ApplyIcyCrustLook(LandableWorldLook l, int hash)
+        {
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+            uint m = (uint)hash * 0x27D4EB2Fu; m ^= m >> 15; m *= 0x85EBCA6Bu; m ^= m >> 13;
+            int Roll(int shift, int n) => (int)((m >> shift) % (uint)n);
+            double R(int shift) => Roll(shift, 1000) / 1000.0;
+            int Pick(int roll, params int[] w) { int t = 0; for (int i = 0; i < w.Length; i++) { t += w[i]; if (roll < t) return i; } return w.Length - 1; }
+
+            l.Light = rgb(242, 242, 240); l.Dark = rgb(216, 218, 220); l.Contrast = 0.20 + 0.12 * R(3); l.Smooth = 0.75;
+            l.Bright = rgb(226, 228, 230); l.BrightAmt = 0; l.Accent = rgb(90, 62, 54); l.RustAmt = 0;
+            l.LineAmt = 0; l.LineFine = 1.0; l.IceAmt = 0; l.Lineae = 0; l.RegionAmt = 0;
+            l.SpecAmt = 0.35; l.CraterAmt = 0.08 + 0.22 * R(6); l.RayAmt = Roll(9, 100) < 6 ? 0.4 : 0.0;
+            Color[] scratch = { rgb(92, 60, 50), rgb(112, 64, 58), rgb(74, 68, 68), rgb(120, 82, 62) };   // dark brown, maroon, charcoal, umber
+            l.Ice = scratch[Pick(Roll(12, 100), 45, 20, 20, 15)];
+            switch (Pick(Roll(16, 100), 18, 22, 14, 12, 12, 6, 8, 8))
+            {
+                case 0: // plain, soft blue-grey blotches, a few faint scratches (b31-2 4 a, 13 e)
+                    l.Bright = rgb(214, 220, 226); l.BrightAmt = 0.45; l.Lineae = 0.25 * R(20); l.Contrast = 0.25 + 0.10 * R(3); break;
+                case 1: // dense belts of dark scratches, small dark grain clusters (b31-2 12 d, 13 d, 3)
+                    l.Lineae = 0.75 + 0.25 * R(20); l.Accent = l.Ice; l.RustAmt = 0.3; break;
+                case 2: // wide orange-salmon or tan regions full of scratches (b31-2 12 a, 13 a)
+                    {
+                        Color[] reg = { rgb(232, 150, 110), rgb(224, 128, 96), rgb(214, 184, 150) };
+                        l.Region = reg[Pick(Roll(22, 100), 45, 30, 25)]; l.RegionAmt = 0.6 + 0.3 * R(25); l.Lineae = 0.5 + 0.4 * R(20);
+                    }
+                    break;
+                case 3: // large dark-brown patches broken into slabs, scratched; sometimes a tan region too (b31-2 12 c, 13 f)
+                    l.Bright = rgb(86, 56, 44); l.BrightAmt = 0.55 + 0.35 * R(22); l.Lineae = 0.7 + 0.3 * R(20); l.Ice = rgb(80, 52, 42);
+                    if (Roll(25, 100) < 40) { l.Region = rgb(222, 196, 160); l.RegionAmt = 0.5; }
+                    break;
+                case 4: // sparse dark fleck clusters (b31-2 6, b31-1 1 a and 1 d)
+                    l.Accent = Roll(22, 100) < 60 ? rgb(96, 56, 52) : rgb(70, 66, 66); l.RustAmt = 0.6 + 0.3 * R(25); l.Lineae = 0.2 * R(20); break;
+                case 5: // blue or teal patches (b31-1 1 c)
+                    l.Bright = Roll(22, 100) < 60 ? rgb(132, 166, 204) : rgb(128, 178, 176); l.BrightAmt = 0.7; l.Lineae = 0.3; l.Ice = rgb(96, 120, 150); break;
+                case 6: // grey crust with pale patches, sometimes an orange region (b31-2 13 b, b31-3 ABCD 1 a and e)
+                    {
+                        bool dk = Roll(22, 100) < 50;
+                        l.Light = dk ? rgb(112, 112, 114) : rgb(168, 168, 170); l.Dark = dk ? rgb(84, 84, 86) : rgb(138, 138, 140); l.Contrast = 0.5; l.Smooth = 0.4;
+                        l.Bright = rgb(206, 208, 210); l.BrightAmt = 0.6; l.Ice = rgb(50, 46, 46); l.Lineae = 0.4 * R(20); l.CraterAmt = 0.3 + 0.4 * R(6);
+                        if (Roll(25, 100) < 45) { l.Region = rgb(214, 120, 86); l.RegionAmt = 0.75; l.Lineae = 0.6; }
+                    }
+                    break;
+                default: // dark maroon or rust-brown with tan patches (b31-2 12 b, 4)
+                    {
+                        bool rust = Roll(22, 100) < 45;
+                        l.Light = rust ? rgb(150, 84, 70) : rgb(112, 58, 52); l.Dark = rust ? rgb(116, 64, 54) : rgb(78, 40, 38); l.Contrast = 0.5; l.Smooth = 0.4;
+                        l.Bright = rgb(214, 170, 120); l.BrightAmt = rust ? 0.2 : 0.6; l.Ice = rgb(60, 34, 30); l.Lineae = 0.35; l.SpecAmt = 0.5; l.CraterAmt = 0.3 + 0.3 * R(6);
+                    }
+                    break;
+            }
+        }
+
         // Parametric icy look: base tone x accent colour x accent form x crater density, all from the name hash. Weights follow the 21 icy moons of QB-C b17-0
         // (near-white 6, pale grey 6, mid grey 3, charcoal 1, dark red-brown 1, dark teal 1, plus mixes): a guess at the real spread, not a measured one.
         // Dim mauve-purple ice with black cracks: the look of icy bodies lit by a Y dwarf (real: Qiedea XV-B a40-1 5, Y 461 K; AI-Y a41-2 4, Y 576 K). The colours are as seen in game, so no star tint on top.
@@ -892,6 +972,12 @@ namespace EliteBioRadar
             // The tuned real looks (7-13) and the very cold light-grey look keep their picks; everything else (the old guessed looks 0-6) is now generated from the name hash,
             // because the 21 icy moons of Qiedea QB-C b17-0 (one star, 47-117 K) were all different combinations of base tone, accent colour, accent form and crater density.
             bool coldKeep = look == 2 && temp > 0 && temp < 35;
+            // 2026-12-03: every other icy body (not lit by a brown dwarf, not marked right on an older pick) draws the crust family.
+            if (!icyRedLit && !icyKeepAny && !IcyWhiteOldLook.Contains(detail.BodyName ?? "") && !IcyPreCrust.Contains(detail.BodyName ?? ""))
+            {
+                ApplyIcyCrustLook(l, hash);
+                return l;
+            }
             // Half of the icy bodies of 40-125 K draw the white family, whatever look the hash had picked (the salmon and maroon picks kept missing there).
             // (2026-12-02: four in five, was one in two, after seven of the eight Eafots QD-S b31-1 moons were white; bodies marked right before that keep the old share.)
             if (ldPick != 1 && temp >= 40 && temp <= 125 && ((hash >> 5) % 10) < (IcyWhiteOldShare.Contains(detail.BodyName ?? "") ? 5 : 8) &&!IcyKeepLook.Contains(detail.BodyName ?? "") && !IcyRightKeep.Contains(detail.BodyName ?? "") && !IcyConfirmedLegacy.Contains(detail.BodyName ?? ""))
@@ -1680,6 +1766,12 @@ namespace EliteBioRadar
             void Calm() { a.CycloneAmt = 0; a.CapAmt = 0; a.HotAmt = 0; a.CrackAmt = 0; }
             switch (name)
             {
+                case "Eafots QD-S b31-2 3":   // bright white crust in plain view, thin dark red-brown cracks, hardly any haze (1368 K, 135 MPa)
+                    Calm(); a.Surf0 = rgb(222, 222, 224); a.Surf1 = rgb(242, 242, 242); a.SurfContrast = 0.4;
+                    a.Haze = rgb(226, 228, 232); a.HazeAmt = 0.1; a.Cloud = rgb(236, 236, 238); a.CloudAmt = 0.1; a.Glow = rgb(200, 206, 220); a.FleckAmt = 0; a.CrackAmt = 0.5; break;
+                case "Eafots QD-S b31-2 7":   // pale grey-lavender cloud with faint soft swirls (190 K, 72 MPa)
+                    Calm(); a.Surf0 = rgb(170, 174, 190); a.Surf1 = rgb(200, 204, 218); a.SurfContrast = 0.5;
+                    a.Haze = rgb(196, 200, 216); a.HazeAmt = 0.6; a.Cloud = rgb(214, 218, 230); a.CloudAmt = 0.5; a.Glow = rgb(200, 196, 224); a.FleckAmt = 0; break;
                 case "Scheau Phoe RT-O d7-0 AB 1":   // dark murky charcoal-brown under a faint blue-grey haze (1236 K, 31 MPa)
                     Calm(); a.Surf0 = rgb(40, 32, 24); a.Surf1 = rgb(80, 64, 46); a.SurfContrast = 0.8;
                     a.Haze = rgb(90, 100, 116); a.HazeAmt = 0.3; a.Cloud = rgb(110, 104, 96); a.CloudAmt = 0.2; a.Glow = rgb(90, 110, 140); a.FleckAmt = 0; break;
@@ -1723,9 +1815,10 @@ namespace EliteBioRadar
             {
                 case "GG1":
                     if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 60)
-                    {   // very cold Class I: lilac-purple with fine pale streaky bands (real: Qiedea WA-G b17-1 1, 36 K)
-                        look.C0 = rgb(0x60, 0x50, 0x80); look.C1 = rgb(0x80, 0x6c, 0xa0); look.C2 = rgb(0xb0, 0x9c, 0xc4);
-                        look.C3 = rgb(0xd0, 0xbe, 0xd8); look.Band4 = rgb(0x4c, 0x3e, 0x6c); look.Glow = rgb(0xa8, 0x98, 0xc0);
+                    {   // very cold Class I: deep royal blue with pale wispy streak bands and the odd small white oval (real: Eafots QD-S b31-2 12 and 13, 36-41 K, 2026-12-03;
+                        // the earlier lilac-purple, from Qiedea WA-G b17-1 1, was wrong in game too). Round a brown dwarf the lilac is still the base (see ApplyGasGiantRedDwarfLight).
+                        look.C0 = rgb(0x16, 0x22, 0x6e); look.C1 = rgb(0x22, 0x34, 0x92); look.C2 = rgb(0x5a, 0x74, 0xc4);
+                        look.C3 = rgb(0x9c, 0xb0, 0xe2); look.Band4 = rgb(0x10, 0x18, 0x58); look.Glow = rgb(0x50, 0x6a, 0xc0);
                         look.BandCount = 16; look.Turb = 0.5; look.StormAmt = 0.1; look.Contrast = 0.55;
                     }
                     else                     if (((hash >> 12) % 3) == 0 && !darkOliveSeen)

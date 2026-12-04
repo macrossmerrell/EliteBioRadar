@@ -36,6 +36,8 @@ float  SpecAmt   : register(c22);  // 0..1 glossy sun-glint (icy surfaces are sh
 float  LineFine  : register(c24);  // 0..1 thin, wandering, broken cracks plus a second set of hairline cracks (0 = the bold arcs)
 float  LineAmt   : register(c23);  // 0..1 long thin fracture lines drawn in ColIce (icy crevasses; 0 = none)
 float  Flow      : register(c25);  // extra turn of the whole surface in radians, added to the slow Time spin (the descent drives it so the ground streams toward the viewer)
+float4 Crust     : register(c26);  // icy crust (2026-12-03): x = lineae (belts of fine near-parallel scratches, drawn in ColIce), y = coloured regions in ColRegion, z = smooth the cloudy mottle (0 = as before)
+float4 ColRegion : register(c27);  // icy crust: colour of the large regions (orange, salmon, tan)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -78,8 +80,9 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float hl = smoothstep(0.50 - edgeW, 0.50 + edgeW, regE);
     float3 base = lerp(ColDark.rgb, ColLight.rgb, hl);
     base = lerp(lerp(ColDark.rgb, ColLight.rgb, 0.5), base, saturate(Contrast));
-    base *= lerp(1.0, 0.86 + 0.28 * mid, saturate(Contrast + 0.25));   // low-contrast looks stay smooth
-    base *= 0.94 + 0.12 * fine2;
+    base *= lerp(1.0, 0.86 + 0.28 * mid, saturate(Contrast + 0.25) * (1.0 - Crust.z));   // low-contrast looks stay smooth; the icy crust smooths it further
+    base *= lerp(0.94 + 0.12 * fine2, 1.0, Crust.z * 0.7);
+    base = lerp(base, ColLight.rgb, Crust.z * 0.45 * (1.0 - hl));   // icy crust: the basins are only a faint shade darker
 
     // Rust streaks: contour lines of a warped field.
     float rz = Tex(ps * 3.0 * Mottle + float2(0.5, 0.1) + (mid - 0.5) * 0.6).z;
@@ -136,6 +139,34 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float bfringe = smoothstep(bthr - 0.07, bthr, bpE) * step(0.60, Tex(ps * 29.0 + 0.53).y);
     float bmask = max(bcore, bfringe * 0.85) * step(0.001, BrightAmt) * (0.55 + 0.45 * hl) * (1.0 - polar2);
     base = lerp(base, ColBright.rgb * (0.90 + 0.10 * fine2), bmask * 0.90);
+
+    // Icy crust (2026-12-03, from the Eafots QD-S b31-2 moons): the game's icy moons are bright crust crossed by belts of fine, nearly straight, nearly parallel
+    // scratches (lineae), with wide orange-salmon or tan regions whose ground is itself full of scratches. Regions: a large-scale field with a grainy edge.
+    float rmask = 0.0;
+    if (Crust.y > 0.0)
+    {
+        float rf = Tex(ps * 0.7 * Mottle + 0.15 + Seed * 0.07).y * 0.72 + Tex(ps * 3.2 + 0.8).x * 0.20 + (grain - 0.5) * 0.10;
+        rmask = smoothstep(0.56, 0.64, rf) * (1.0 - polar2);
+        base = lerp(base, ColRegion.rgb * (0.86 + 0.20 * fine), rmask * Crust.y * 0.88);
+    }
+    if (Crust.x > 0.0)
+    {
+        float lin = 0.0;
+        for (int li = 0; li < 5; li++)
+        {
+            float3 hl3 = frac(sin(float3(Seed * 4.1 + li * 15.7, Seed * 6.3 + li * 5.9, Seed * 2.2 + li * 19.3)) * float3(43758.5, 22578.1, 31415.9));
+            float3 NL = normalize(hl3 * 2.0 - 1.0 + 1e-3);
+            float dl = dot(Pr, NL) + (Tex(ps * 1.3 + li * 0.41).x - 0.5) * 0.10;
+            float belt = smoothstep(0.30, 0.08, abs(dl));                                  // each family fills a belt round its great circle
+            float sl = dl * 46.0 + (Tex(ps * 3.5 + li * 0.23).y - 0.5) * 1.6;              // near-parallel scratches, wandering a little so they converge and split
+            float idl = floor(sl);
+            float keep = step(0.52, frac(sin(idl * 12.989 + li * 78.233 + Seed) * 43758.5));   // only some of the stripes are scratches
+            float segl = smoothstep(0.42, 0.55, Tex(ps * 2.6 + float2(idl * 0.173, li * 0.31)).z);   // broken into lengths
+            lin += smoothstep(0.16, 0.05, abs(frac(sl) - 0.5)) * keep * segl * belt;
+        }
+        lin = saturate(lin * (0.75 + 0.6 * rmask)) * (1.0 - polar);
+        base = lerp(base, ColIce.rgb * (0.85 + 0.25 * fine2), lin * Crust.x * 0.85);
+    }
 
     // Frost: favours the poles and low ground, ragged edges.
     float iceN = (Tex(ps * 3.0 + 0.6).x - 0.5) * 0.8 + (Tex(ps * 9.0 + 0.1).y - 0.5) * 0.25;   // not faded toward the poles: that is where the frost must show, and its coarse noise is not what streaks
@@ -225,7 +256,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float2 grad = float2(mx - mid, my - mid) / e;
     float2 L2 = normalize(LightDir.xy + 1e-4);
     float relief = saturate(0.5 + 0.5 * dot(grad * float2(1.0, -1.0), L2) * 0.06) * 2.0 - 1.0;
-    base *= 1.0 + relief * (0.10 + 0.20 * saturate(Contrast)) * (1.0 - polar2);
+    // (2026-12-04: on the icy crust this bump shading was the grey cloud over the white; Smooth takes most of it away)
+    base *= 1.0 + relief * (0.10 + 0.20 * saturate(Contrast)) * (1.0 - polar2) * (1.0 - Crust.z * 0.85);
 
     // ---------------- lighting ----------------
     float ndl  = dot(P, normalize(LightDir));
