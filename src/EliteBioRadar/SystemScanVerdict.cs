@@ -122,13 +122,15 @@ namespace EliteBioRadar
                 BorderBrush = BorderC, BorderThickness = new Thickness(1), FontFamily = new FontFamily("Consolas"), FontSize = 12, Cursor = Cursors.Hand, Template = DarkButtonTemplate(),
             };
             var paste = B("Paste from clipboard"); var done = B("Done");
-            buttons.Children.Add(paste); buttons.Children.Add(done);
-            root.Children.Add(buttons);
+            // Order (2026-12-05): Paste, then the "what is off" tags, then Done at the bottom.
+            paste.Margin = new Thickness(0, 12, 0, 0); paste.HorizontalAlignment = HorizontalAlignment.Left;
+            root.Children.Add(paste);
+            buttons.Children.Add(done);
 
             // What is off (optional): toggles saved to LookNotes.log beside the verdict log, newest line per body wins, so a pattern across bodies (say, patches on icy
             // looks) can be read off without opening every pair.
             var tags = new System.Collections.Generic.List<string>();
-            var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             tagRow.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 4, 10, 0)));
             foreach (var tag in new[] { "colour", "patches", "surface detail", "brightness", "atmosphere", "craters", "cracks" })
             {
@@ -143,6 +145,7 @@ namespace EliteBioRadar
                 tagRow.Children.Add(tb);
             }
             root.Children.Add(tagRow);
+            root.Children.Add(buttons);   // Done last, at the bottom
             win.Content = root;
 
             // Once the window has painted (the shader needs a moment), take the app render from the screen; retry a few times if it was not ready.

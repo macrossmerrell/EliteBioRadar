@@ -104,45 +104,10 @@ namespace EliteBioRadar
 
             // Shared orbit: the star is one of a pair (or more) round a barycentre, or orbits another body directly.
             var byId = _detailBodies.Where(x => x.BodyID >= 0).GroupBy(x => x.BodyID).ToDictionary(g => g.Key, g => g.First());
-            bool currentSystem = !string.IsNullOrEmpty(_watcher.StarSystem) && b.BodyName.StartsWith(_watcher.StarSystem, StringComparison.OrdinalIgnoreCase);
-            var baryOrbits = currentSystem ? _watcher.GetBaryCentreOrbits(_watcher.StarSystem) : new Dictionary<int, BodyScanDetail>();
             if (b.ParentChain.Count > 0)
             {
                 var (kind, pid) = b.ParentChain[0];
-                if (kind == "Null")
-                {
-                    var partners = _detailBodies.Where(x => !ReferenceEquals(x, b) && x.BodyID != b.BodyID && x.ParentChain.Count > 0 && x.ParentChain[0] == ("Null", pid)).OrderBy(x => x.BodyID).ToList();
-                    s.Children.Add(DSection("SHARED ORBIT"));
-                    var g = new Grid();
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    if (partners.Count == 0) KV(g, "Partner", "not scanned yet", TextMid);
-                    else KV(g, partners.Count == 1 ? "Partner" : "Partners", string.Join(", ", partners.Select(p => Short(p) + (p.IsStar ? $" ({p.StarType.Split('_')[0]}{(p.StarType.Length <= 2 ? p.Subclass.ToString(inv) : "")})" : ""))));
-                    var p1 = partners.Count == 1 ? partners[0] : null;
-                    if (p1 != null && b.SemiMajorAxis > 0 && p1.SemiMajorAxis > 0)
-                    {
-                        double sep = b.SemiMajorAxis + p1.SemiMajorAxis;
-                        KV(g, "Separation", $"{Ls(sep)}" + (sep > 0.05 * AuM ? $"  ({sep / AuM:F2} AU)" : $"  ({sep / 1000.0:N0} km)"));
-                        // Each one's distance from the shared centre goes inversely with its mass.
-                        double share = p1.SemiMajorAxis / sep;
-                        KV(g, "Mass split", $"{Short(b)} {share:P0}  ·  {Short(p1)} {1 - share:P0}");
-                    }
-                    else if (b.SemiMajorAxis > 0) KV(g, "Distance from centre", Ls(b.SemiMajorAxis));
-                    if (b.OrbitalPeriod != 0) KV(g, "Pair period", FormatPeriod(Math.Abs(b.OrbitalPeriod)));
-                    KV(g, "Eccentricity", b.Eccentricity.ToString("0.###", inv) + (b.Eccentricity < 0.05 ? "  (near circle)" : b.Eccentricity > 0.5 ? "  (very elongated)" : ""));
-                    if (b.OrbitalInclination != 0) KV(g, "Inclination", $"{b.OrbitalInclination:F1}°");
-                    // What the pair itself goes round: the barycentre's own orbit line (ScanBaryCentre), and the next parent in the chain.
-                    if (b.ParentChain.Count > 1)
-                    {
-                        var (k2, id2) = b.ParentChain[1];
-                        string outer = byId.TryGetValue(id2, out var ob) ? Short(ob) : k2 == "Null" ? "the system's centre" : $"body {id2}";
-                        string per = baryOrbits.TryGetValue(pid, out var bo) && bo.OrbitalPeriod != 0 ? " every " + FormatPeriod(Math.Abs(bo.OrbitalPeriod)) : "";
-                        string dist = bo != null && bo.SemiMajorAxis > 0 ? $"  ·  {Ls(bo.SemiMajorAxis)} out" : "";
-                        KV(g, "Pair orbits", outer + per + dist);
-                    }
-                    s.Children.Add(g);
-                    if (p1 != null && b.SemiMajorAxis > 0 && p1.SemiMajorAxis > 0) s.Children.Add(BuildPairDrawing(b, p1, Short(b), Short(p1)));
-                }
+                if (kind == "Null") AddSharedOrbitSection(s, b);
                 else
                 {
                     s.Children.Add(DSection("ORBIT"));
@@ -193,6 +158,64 @@ namespace EliteBioRadar
             s.Children.Add(DSection("VALUE"));
             s.Children.Add(DText($"scan ≈ {PayoutData.FormatCredits((long)value)}" + (b.WasDiscovered == false ? $"   ·   with first discovery ≈ {PayoutData.FormatCredits((long)(value * 2.6))}" : ""), ValueColor));
         }
+
+        // Shared orbit (stars and, since 2026-12-05, planets and moons): the body is one of a pair (or more) round a barycentre, its first parent being a Null.
+        // Partner, separation, mass split (from the distances to the centre; planets also show their own masses), pair period, eccentricity, inclination,
+        // what the pair itself orbits (the barycentre's ScanBaryCentre line) and a to-scale drawing. Returns false when the body has no shared centre.
+        private bool AddSharedOrbitSection(StackPanel s, BodyScanDetail b)
+        {
+            if (b.ParentChain.Count == 0 || b.ParentChain[0].Item1 != "Null") return false;
+            int pid = b.ParentChain[0].Item2;
+            var inv = CultureInfo.InvariantCulture;
+            string Short(BodyScanDetail x) => EliteWatcherService.GetShortBodyName(x.BodyName, _watcher.StarSystem).ToUpperInvariant();
+            void KV(Grid g, string k, string v, Brush? vc = null)
+            {
+                g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                int r = g.RowDefinitions.Count - 1;
+                var kt = DText(k, TextDim, 11.5, false, new Thickness(0, 1, 12, 1)); Grid.SetRow(kt, r); Grid.SetColumn(kt, 0); g.Children.Add(kt);
+                var vt = DText(v, vc ?? TextBright, 11.5, false, new Thickness(0, 1, 0, 1)); Grid.SetRow(vt, r); Grid.SetColumn(vt, 1); g.Children.Add(vt);
+            }
+            var byId = _detailBodies.Where(x => x.BodyID >= 0).GroupBy(x => x.BodyID).ToDictionary(g => g.Key, g => g.First());
+            bool currentSystem = !string.IsNullOrEmpty(_watcher.StarSystem) && b.BodyName.StartsWith(_watcher.StarSystem, StringComparison.OrdinalIgnoreCase);
+            var baryOrbits = currentSystem ? _watcher.GetBaryCentreOrbits(_watcher.StarSystem) : new Dictionary<int, BodyScanDetail>();
+
+            var partners = _detailBodies.Where(x => !ReferenceEquals(x, b) && x.BodyID != b.BodyID && x.ParentChain.Count > 0 && x.ParentChain[0] == ("Null", pid)).OrderBy(x => x.BodyID).ToList();
+            s.Children.Add(DSection("SHARED ORBIT"));
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            if (partners.Count == 0) KV(grid, "Partner", "not scanned yet", TextMid);
+            else KV(grid, partners.Count == 1 ? "Partner" : "Partners", string.Join(", ", partners.Select(p => Short(p) + (p.IsStar ? $" ({p.StarType.Split('_')[0]}{(p.StarType.Length <= 2 ? p.Subclass.ToString(inv) : "")})" : ""))));
+            var p1 = partners.Count == 1 ? partners[0] : null;
+            if (p1 != null && b.SemiMajorAxis > 0 && p1.SemiMajorAxis > 0)
+            {
+                double sep = b.SemiMajorAxis + p1.SemiMajorAxis;
+                KV(grid, "Separation", $"{Ls(sep)}" + (sep > 0.05 * AuM ? $"  ({sep / AuM:F2} AU)" : $"  ({sep / 1000.0:N0} km)"));
+                // Each one's distance from the shared centre goes inversely with its mass.
+                double share = p1.SemiMajorAxis / sep;
+                KV(grid, "Mass split", $"{Short(b)} {share:P0}  ·  {Short(p1)} {1 - share:P0}");
+                if (!b.IsStar && !p1.IsStar && b.MassEM > 0 && p1.MassEM > 0)
+                    KV(grid, "Masses", $"{Short(b)} {FormatEarthMass(b.MassEM)}  ·  {Short(p1)} {FormatEarthMass(p1.MassEM)}");
+            }
+            else if (b.SemiMajorAxis > 0) KV(grid, "Distance from centre", Ls(b.SemiMajorAxis));
+            if (b.OrbitalPeriod != 0) KV(grid, "Pair period", FormatPeriod(Math.Abs(b.OrbitalPeriod)));
+            KV(grid, "Eccentricity", b.Eccentricity.ToString("0.###", inv) + (b.Eccentricity < 0.05 ? "  (near circle)" : b.Eccentricity > 0.5 ? "  (very elongated)" : ""));
+            if (b.OrbitalInclination != 0) KV(grid, "Inclination", $"{b.OrbitalInclination:F1}°");
+            // What the pair itself goes round: the barycentre's own orbit line (ScanBaryCentre), and the next parent in the chain.
+            if (b.ParentChain.Count > 1)
+            {
+                var (k2, id2) = b.ParentChain[1];
+                string outer = byId.TryGetValue(id2, out var ob) ? Short(ob) : k2 == "Null" ? "the system's centre" : $"body {id2}";
+                string per = baryOrbits.TryGetValue(pid, out var bo) && bo.OrbitalPeriod != 0 ? " every " + FormatPeriod(Math.Abs(bo.OrbitalPeriod)) : "";
+                string dist = bo != null && bo.SemiMajorAxis > 0 ? $"  ·  {Ls(bo.SemiMajorAxis)} out" : "";
+                KV(grid, "Pair orbits", outer + per + dist);
+            }
+            s.Children.Add(grid);
+            if (p1 != null && b.SemiMajorAxis > 0 && p1.SemiMajorAxis > 0) s.Children.Add(BuildPairDrawing(b, p1, Short(b), Short(p1)));
+            return true;
+        }
+
+        private static string FormatEarthMass(double em) => em >= 0.01 ? $"{em:F3} Earth" : $"{em:E2} Earth";
 
         // A to-scale sketch of a pair round its shared centre: each orbit drawn at its own distance, the two bodies on opposite sides, the centre marked.
         private UIElement BuildPairDrawing(BodyScanDetail a, BodyScanDetail b, string nameA, string nameB)

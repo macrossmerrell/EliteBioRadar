@@ -300,17 +300,21 @@ namespace EliteBioRadar
                 s.Children.Add(matWrap);
             }
 
-            // Rings, moons, pair partners.
+            // Shared orbit: one of a pair (or more) round a barycentre - the same section as the star panel, with the to-scale drawing.
+            bool sharedShown = AddSharedOrbitSection(s, b);
+
+            // Rings, moons, pair partners (the partner line only when the shared-orbit section above could not be drawn).
             var moons = _detailBodies.Where(x => !x.IsStar && x.ParentBodyID == b.BodyID && b.BodyID >= 0).OrderBy(x => x.BodyName).ToList();
             var realRings = b.Rings.Where(r => !r.Name.Contains("Belt", StringComparison.OrdinalIgnoreCase)).ToList();
-            if (moons.Count > 0 || realRings.Count > 0 || _baryGroups.ContainsKey(b.BodyName))
+            bool partnerLine = !sharedShown && _baryGroups.ContainsKey(b.BodyName);
+            if (moons.Count > 0 || realRings.Count > 0 || partnerLine)
             {
-                s.Children.Add(DSection("RINGS, MOONS & PARTNERS"));
+                s.Children.Add(DSection(partnerLine ? "RINGS, MOONS & PARTNERS" : "RINGS & MOONS"));
                 foreach (var r in realRings)
                     s.Children.Add(DText($"{MainWindow.FormatRingClass(r.RingClass)} ring  ·  {r.InnerRad / 1000.0:N0} to {r.OuterRad / 1000.0:N0} km", TextBright, 11));
                 if (moons.Count > 0)
                     s.Children.Add(DText("Moons: " + string.Join(", ", moons.Select(m => EliteWatcherService.GetShortBodyName(m.BodyName, _watcher.StarSystem).ToUpperInvariant())), TextBright, 11, false, new Thickness(0, 2, 0, 0)));
-                if (_baryGroups.TryGetValue(b.BodyName, out var mates))
+                if (partnerLine && _baryGroups.TryGetValue(b.BodyName, out var mates))
                 {
                     var others = mates.Where(o => !string.Equals(o.BodyName, b.BodyName, StringComparison.OrdinalIgnoreCase));
                     s.Children.Add(DText("Orbits a shared centre with " + string.Join(", ", others.Select(o => EliteWatcherService.GetShortBodyName(o.BodyName, _watcher.StarSystem).ToUpperInvariant())), TextMid, 11, false, new Thickness(0, 2, 0, 0)));
