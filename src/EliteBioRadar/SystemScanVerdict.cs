@@ -130,11 +130,17 @@ namespace EliteBioRadar
             // What is off (optional): toggles saved to LookNotes.log beside the verdict log, newest line per body wins, so a pattern across bodies (say, patches on icy
             // looks) can be read off without opening every pair.
             var tags = new System.Collections.Generic.List<string>();
-            var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+            // 2026-12-05: directional tags (too dark / too bright, too busy / too plain) replace "brightness", plus patch size; gas giants get their own set
+            // (bands, rings) instead of the surface tags. A one-line note under the tags covers anything else (LookNotes.log, NOTE lines).
+            bool gasGiant = (b.PlanetClass ?? "").Contains("gas giant", StringComparison.OrdinalIgnoreCase);
+            string[] tagSet = gasGiant
+                ? new[] { "colour", "bands", "rings", "too dark", "too bright", "too busy", "too plain" }
+                : new[] { "colour", "patches", "patch size", "surface detail", "too busy", "too plain", "too dark", "too bright", "atmosphere", "craters", "cracks" };
+            var tagRow = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
             tagRow.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 4, 10, 0)));
-            foreach (var tag in new[] { "colour", "patches", "surface detail", "brightness", "atmosphere", "craters", "cracks" })
+            foreach (var tag in tagSet)
             {
-                var tb = B(tag); tb.Padding = new Thickness(9, 3, 9, 3); tb.FontSize = 11;
+                var tb = B(tag); tb.Padding = new Thickness(9, 3, 9, 3); tb.FontSize = 11; tb.Margin = new Thickness(0, 0, 8, 6);
                 tb.Click += (_, __) =>
                 {
                     if (!tags.Remove(tag)) tags.Add(tag);
@@ -145,6 +151,31 @@ namespace EliteBioRadar
                 tagRow.Children.Add(tb);
             }
             root.Children.Add(tagRow);
+
+            // Note (optional): one line, saved when it changes and the box loses focus, on Enter, or on Done.
+            var noteRow = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+            var noteLabel = DText("Note (optional):", TextDim, 11.5, false, new Thickness(0, 3, 10, 0));
+            DockPanel.SetDock(noteLabel, Dock.Left); noteRow.Children.Add(noteLabel);
+            var note = new TextBox
+            {
+                Background = Brush("#070b0b"), Foreground = Brush("#cfe8e8"), BorderBrush = BorderC, BorderThickness = new Thickness(1), CaretBrush = Brush("#cfe8e8"),
+                FontFamily = new FontFamily("Consolas"), FontSize = 12, Padding = new Thickness(4, 2, 4, 2), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 520,
+            };
+            noteRow.Children.Add(note);
+            root.Children.Add(noteRow);
+            string savedNote = "";
+            void SaveNote()
+            {
+                string t = note.Text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();
+                if (t == savedNote) return;
+                savedNote = t;
+                try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LookNotes.log"), $"{DateTime.UtcNow:O}\t{b.BodyName}\tNOTE\t{t}\r\n"); }
+                catch (Exception ex) { Log.Error("Look note write", ex); }
+            }
+            note.LostKeyboardFocus += (_, __) => SaveNote();
+            note.KeyDown += (_, e) => { if (e.Key == Key.Enter) { SaveNote(); e.Handled = true; } };
+            win.Closing += (_, __) => SaveNote();
+
             root.Children.Add(buttons);   // Done last, at the bottom
             win.Content = root;
 
@@ -189,7 +220,14 @@ namespace EliteBioRadar
             }
             paste.Click += (_, __) => DoPaste();
             done.Click += (_, __) => win.Close();
-            win.PreviewKeyDown += (_, e) => { if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control) { DoPaste(); e.Handled = true; } };
+            win.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
+                {
+                    if (note.IsKeyboardFocusWithin && !Clipboard.ContainsImage() && !Clipboard.ContainsFileDropList()) return;   // text into the note
+                    DoPaste(); e.Handled = true;
+                }
+            };
             win.Closed += (_, __) => { timer.Stop(); if (_pasteWindow == win) _pasteWindow = null; };
             _pasteWindow = win;
             win.Show();
