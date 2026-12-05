@@ -87,9 +87,10 @@ namespace EliteBioRadar
 
             var win = new Window
             {
-                Title = (needsWork ? "Needs work - add the game snip" : "Looks wrong - add the game snip"), Width = 1000, Height = 740, Owner = this, Topmost = true,
+                // Height follows the content (it was a fixed 740 and cut off the note and Done once those were added).
+                Title = (needsWork ? "Needs work - add the game snip" : "Looks wrong - add the game snip"), Width = 1000, SizeToContent = SizeToContent.Height, Owner = this, Topmost = true,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Brush("#0a0f0f"), FontFamily = new FontFamily("Consolas"),
-                ResizeMode = ResizeMode.CanResize, MinWidth = 960, MinHeight = 700,
+                ResizeMode = ResizeMode.CanResize, MinWidth = 960,
             };
             var root = new StackPanel { Margin = new Thickness(14) };
             root.Children.Add(DText(EliteWatcherService.GetShortBodyName(b.BodyName, _watcher.StarSystem).ToUpperInvariant(), Brush("#cfe8e8"), 17, true));
@@ -136,8 +137,9 @@ namespace EliteBioRadar
             string[] tagSet = gasGiant
                 ? new[] { "colour", "bands", "rings", "too dark", "too bright", "too busy", "too plain" }
                 : new[] { "colour", "patches", "patch size", "surface detail", "too busy", "too plain", "too dark", "too bright", "atmosphere", "craters", "cracks" };
-            var tagRow = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            tagRow.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 4, 10, 0)));
+            // The label sits on its own line above the buttons, so the whole set fits on one row.
+            root.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 12, 0, 5)));
+            var tagRow = new WrapPanel();
             foreach (var tag in tagSet)
             {
                 var tb = B(tag); tb.Padding = new Thickness(9, 3, 9, 3); tb.FontSize = 11; tb.Margin = new Thickness(0, 0, 8, 6);
@@ -153,9 +155,8 @@ namespace EliteBioRadar
             root.Children.Add(tagRow);
 
             // Note (optional): one line, saved when it changes and the box loses focus, on Enter, or on Done.
-            var noteRow = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
-            var noteLabel = DText("Note (optional):", TextDim, 11.5, false, new Thickness(0, 3, 10, 0));
-            DockPanel.SetDock(noteLabel, Dock.Left); noteRow.Children.Add(noteLabel);
+            var noteRow = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+            noteRow.Children.Add(DText("Note (optional):", TextDim, 11.5, false, new Thickness(0, 0, 0, 5)));
             var note = new TextBox
             {
                 Background = Brush("#070b0b"), Foreground = Brush("#cfe8e8"), BorderBrush = BorderC, BorderThickness = new Thickness(1), CaretBrush = Brush("#cfe8e8"),
