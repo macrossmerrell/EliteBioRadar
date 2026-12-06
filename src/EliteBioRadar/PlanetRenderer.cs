@@ -241,11 +241,7 @@ namespace EliteBioRadar
         // seeing it"). Bodies marked right before the change keep the full glow.
         private static readonly HashSet<string> ThinGlowOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Eafots TO-Q b32-2 7", "Hypoae Ain ZO-V b29-2 B 4", "Qiedea AI-Y a41-2 3", "Qiedea BO-W a42-1 11", "Qiedea BO-W a42-1 2", "Qiedea BO-W a42-1 6", "Qiedea BW-F b17-0 8 a",
-            "Qiedea GL-V b22-2 B 2", "Qiedea GL-V b22-2 B 3", "Qiedea IG-R a45-0 5", "Qiedea IG-R a45-0 6", "Qiedea IG-R a45-0 7", "Qiedea KP-R c7-7 5 a", "Qiedea MR-K a35-0 7",
-            "Qiedea NM-M c10-6 A 2 d", "Qiedea OX-I a36-0 1", "Qiedea PN-E b17-1 2", "Qiedea QD-H a37-0 5", "Qiedea TA-G b17-2 B 3", "Qiedea TA-G b17-2 B 4", "Qiedea TA-G b17-3 B 2",
-            "Qiedea TA-G b17-3 B 4", "Qiedea TA-G b17-3 B 5", "Qiedea UP-V d3-31 B 4", "Qiedea UP-V d3-31 B 7", "Qiedea XP-H b16-1 A 3 a", "Qiedea XV-B a40-1 7", "Qiedea YH-Y a41-0 1",
-            "Qiedea YH-Y a41-0 2", "Qiedea ZK-H b16-0 4", "Scheau Phoe RT-O d7-0 AB 1 a",
+            // Emptied 2026-12-05 on the owner's say-so: the 30 bodies marked right before the change are softened too (they had wanted a little more glow, some were invisible).
         };
         private static double ThinAtmGlow(BodyScanDetail d, double full)
         {
