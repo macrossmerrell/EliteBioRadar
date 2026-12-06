@@ -343,6 +343,23 @@ namespace EliteBioRadar
             ["Eafots SO-Q b32-3 7 b"]          = new((70, 68, 66), (50, 48, 48), (40, 38, 38), (120, 118, 116), 0.5, 0.1, 0.45, 0.2, 0.0, 0, (28, 26, 26), 0.6, Lin: 0.6, Smo: 0.3),   // dark charcoal, lighter grey patches, dark cracks
             ["Eafots SO-Q b32-3 7 c"]          = new((40, 38, 36), (30, 28, 28), (24, 22, 22), (70, 68, 66), 0.4, 0.1, 0.4, 0.2, 0.0, 0, (20, 20, 20), Lin: 0.3, Smo: 0.3),           // near-black, faint lighter patches
             ["Eafots SO-Q b32-3 7 d"]          = new((78, 74, 68), (56, 54, 50), (90, 96, 70), (128, 128, 120), 0.5, 0.3, 0.6, 0.3, 0.0, Smo: 0.3),                                   // dark charcoal-brown, mottled lighter grey patches, faint olive flecks
+            ["Hypoae Ain OF-W c15-7 3 c"]      = new((224, 224, 220), (204, 204, 200), (96, 60, 50), (240, 240, 238), 0.22, 0.4, 0.0, 0.5, 0.6, Smo: 0.8),  // pale grey-white, smooth, dark brown fleck clusters, fine pink hairlines, two white-rayed craters (92 K, 12-06; app drew blotchy grey cloud)
+            // 2026-12-06 batch: Hypoae Ain IC-P b33-2 (M dwarf, 2563 K: its icy bodies read dark maroon-brown, one white), OF-W c15-7 (K star) and GX-L d7-27 (F star)
+            ["Hypoae Ain IC-P b33-2 1"]        = new((96, 60, 70), (70, 44, 52), (140, 110, 120), (226, 226, 230), 0.3, 0.2, 0.1, 0.0, 0.0, Smo: 0.5),  // dark purple-maroon, a white cap patch at the top (68 K, 2.6 kPa argon; app: too busy, too bright, glow too strong)
+            ["Hypoae Ain IC-P b33-2 2"]        = new((112, 70, 62), (84, 52, 50), (214, 160, 100), (150, 100, 80), 0.5, 0.5, 0.1, 0.0, 0.0, Reg: 0.45, RegC: (214, 160, 102), Smo: 0.3),  // dark maroon-brown with orange-tan streak patches (58 K)
+            ["Hypoae Ain IC-P b33-2 3"]        = new((120, 74, 70), (96, 58, 56), (150, 100, 96), (230, 220, 214), 0.25, 0.2, 0.02, 0.3, 0.4, Smo: 0.6),  // smooth rust-maroon, one small white-rayed crater (49 K)
+            ["Hypoae Ain IC-P b33-2 4"]        = new((226, 226, 224), (206, 206, 204), (92, 60, 52), (240, 240, 238), 0.2, 0.4, 0.0, 0.3, 0.3, Smo: 0.8),  // white, clusters of dark brown flecks (41 K)
+            ["Hypoae Ain IC-P b33-2 5"]        = new((62, 36, 36), (44, 26, 28), (90, 56, 52), (190, 170, 160), 0.3, 0.1, 0.02, 0.2, 0.0, Smo: 0.6),  // near-black maroon (29 K)
+            ["Hypoae Ain IC-P b33-2 6"]        = new((36, 24, 24), (26, 18, 18), (50, 34, 32), (80, 60, 56), 0.2, 0.05, 0.0, 0.0, 0.0, Smo: 0.7),  // almost black (23 K)
+            ["Hypoae Ain IC-P b33-2 7"]        = new((96, 82, 80), (74, 64, 62), (36, 48, 110), (130, 120, 118), 0.3, 0.5, 0.0, 0.0, 0.0, 0, (36, 48, 110), 1.0, Smo: 0.5),  // dim grey-brown, dark blue vein network (20 K)
+            ["Hypoae Ain OF-W c15-7 1 a"]      = new((122, 110, 102), (98, 88, 82), (84, 76, 70), (150, 140, 132), 0.3, 0.1, 0.0, 0.3, 0.0),  // dim grey-brown lunar (225 K, airless)
+            ["Hypoae Ain OF-W c15-7 1 b"]      = new((116, 92, 90), (96, 76, 76), (100, 80, 80), (140, 120, 118), 0.2, 0.1, 0.0, 0.1, 0.0),  // dim mauve-brown, smooth (191 K, airless)
+            ["Hypoae Ain OF-W c15-7 2 a"]      = new((96, 88, 86), (72, 66, 66), (150, 96, 92), (170, 150, 146), 0.4, 0.4, 0.0, 0.2, 0.0, 0, (60, 54, 54), 0.4, Reg: 0.4, RegC: (146, 92, 88), Smo: 0.3),  // dark grey-brown, pinkish-maroon patches, fine cracks (114 K)
+            ["Hypoae Ain OF-W c15-7 3 a"]      = new((220, 226, 230), (200, 208, 214), (170, 184, 194), (240, 244, 246), 0.18, 0.1, 0.0, 0.3, 0.0, Smo: 0.8),  // pale blue-white, smooth, faint cracks (108 K)
+            ["Hypoae Ain OF-W c15-7 3 b"]      = new((228, 230, 226), (210, 214, 208), (150, 190, 150), (240, 242, 238), 0.18, 0.15, 0.0, 0.1, 0.0, Reg: 0.4, RegC: (186, 214, 184), Smo: 0.8),  // near-white, pale green patches (98 K)
+            ["Hypoae Ain OF-W c15-7 3 d"]      = new((226, 226, 224), (206, 206, 204), (96, 58, 46), (240, 240, 238), 0.2, 0.55, 0.0, 0.2, 0.0, Smo: 0.8),  // white, many dark brown fleck clusters (88 K)
+            ["Hypoae Ain OF-W c15-7 3 e"]      = new((146, 148, 148), (112, 114, 114), (190, 190, 190), (200, 202, 202), 0.5, 0.3, 0.0, 0.3, 0.0, Smo: 0.3),  // grey rocky crust with lighter flecks (85 K)
+            ["Hypoae Ain GX-L d7-27 6 a"]      = new((150, 100, 70), (110, 70, 50), (206, 152, 84), (216, 170, 110), 0.4, 0.5, 0.15, 0.0, 0.0),  // dim rust-orange-brown, fine tan fleck patches (193 K, 1.7 kPa CO2; app: too vivid, too busy)
             ["Eafots TO-Q b32-2 2"]            = new((232, 232, 226), (214, 214, 208), (160, 160, 60), (226, 226, 220), 0.2, 0.6, 0.0, 0.25, 0.3, 0, (160, 160, 60), 1.0, Smo: 0.8),  // white, yellow-green vein network, a faint rayed crater
             ["Eafots TO-Q b32-2 3"]            = new((110, 110, 108), (84, 84, 84), (70, 70, 70), (172, 172, 170), 0.55, 0.2, 0.6, 0.8, 0.0, Smo: 0.3),                               // mid-dark grey, pale grey patches, many small craters
             ["Eafots TO-Q b32-2 4"]            = new((150, 150, 148), (118, 118, 118), (110, 190, 180), (130, 206, 196), 0.5, 0.3, 0.55, 0.3, 0.0, 0, (110, 190, 180), 0.8, Smo: 0.5),   // grey, aqua vein-patches
@@ -1309,7 +1326,7 @@ namespace EliteBioRadar
             bool waterOrange = false;   // thick-water rust-orange look: keeps its cyclones and a thinner veil (Qiedea KC-U d3-1 2)
             bool darkCyclone = false;   // the very dark navy cyclone look (real: five mid-pressure bodies, plus Qiedea JC-U d3-1 B 3): navy ground, teal-green limb
             bool rockyMars = false;   // cold rocky body with a moderate atmosphere: ochre-tan Mars look with a big white cap (real: Qiedea NM-M c10-6 A 2 d a)
-            bool icyWhite = false;    // icy body under a thin-to-moderate non-methane atmosphere: white ice shell with cyclones and cracks (real: Qiedea SA-U d4-21 4 a, 6)
+            bool icyWhite = false;    // icy body under a thin-to-moderate atmosphere (methane too since 2026-12-06): white ice shell with cyclones and cracks (real: Qiedea SA-U d4-21 4 a, 6)
             bool argonTan = false;    // cold thick argon-rich: muted tan-brown under a lilac veil (real: Qiedea SA-U d4-21 3)
             bool marsCap = false;     // cold thin CO2: clear rust-orange Mars with big white caps (real: Qiedea ZK-F c14-3 B 5)
             bool icyKeep = IcyKeepLook.Contains(detail.BodyName ?? "") || IcyConfirmedLegacy.Contains(detail.BodyName ?? "") || IcyRightKeep.Contains(detail.BodyName ?? "");   // icy bodies marked right: later icy atmosphere changes leave them alone
@@ -1388,7 +1405,7 @@ namespace EliteBioRadar
                 { s0 = rgb(188, 184, 166); s1 = rgb(234, 232, 216); }
                 // 2026-11-25: under a thin-to-moderate nitrogen or helium atmosphere (Qiedea SA-U d4-21 4 a, 186 kPa nitrogen, 94 K; SA-U d4-21 6, 46 kPa helium, 71 K) the shell was
                 // white with a mint tint, rough grey-blue patches, cyclones and fine red-brown cracks, where the app drew a slate blue-grey.
-                else if (!icyMethane && detail.SurfacePressure < 1.0e6 && !icyKeep)
+                else if (detail.SurfacePressure < 1.0e6 && !icyKeep)   // 2026-12-06: methane too (Hypoae Ain OF-W c15-7 4 a-f, 20-33 kPa and 433 kPa, 105-149 K: pale blue-grey shell, violet storm rings; the app drew mint cloud)
                 { s0 = rgb(176, 190, 194); s1 = rgb(236, 242, 240); contrast = 0.7; icyWhite = true; }
             }
             else if (haze > 0.80)
@@ -1834,6 +1851,27 @@ namespace EliteBioRadar
             void Calm() { a.CycloneAmt = 0; a.CapAmt = 0; a.HotAmt = 0; a.CrackAmt = 0; }
             switch (name)
             {
+                case "Hypoae Ain GX-L d7-27 7":   // very dark navy-black with white cloud and cyclones (HMC, 149 K, 248 kPa nitrogen)
+                    Calm(); a.Surf0 = rgb(14, 20, 30); a.Surf1 = rgb(40, 52, 68); a.SurfContrast = 1.2;
+                    a.Haze = rgb(60, 90, 110); a.HazeAmt = 0.15; a.Cloud = rgb(226, 232, 238); a.CloudAmt = 0.65; a.CycloneAmt = 0.8; a.Glow = rgb(110, 150, 180); a.FleckAmt = 0; break;
+                case "Hypoae Ain GX-L d7-27 6":   // rust-red with white cyclones and a white cap at the bottom (HMC, 232 K, 156 kPa CO2)
+                    Calm(); a.Surf0 = rgb(150, 58, 34); a.Surf1 = rgb(206, 96, 58); a.SurfContrast = 0.5;
+                    a.Haze = rgb(190, 110, 90); a.HazeAmt = 0.1; a.Cloud = rgb(232, 236, 240); a.CloudAmt = 0.45; a.CycloneAmt = 0.8; a.Cap = rgb(232, 234, 236); a.CapAmt = 0.25; a.Glow = rgb(150, 180, 200); a.FleckAmt = 0; break;
+                case "Hypoae Ain GX-L d7-27 3":   // brown (not orange) with white cyclones (HMC, 480 K, 127 kPa SO2)
+                    Calm(); a.Surf0 = rgb(70, 54, 40); a.Surf1 = rgb(128, 100, 72); a.SurfContrast = 0.5;
+                    a.Haze = rgb(150, 130, 110); a.HazeAmt = 0.2; a.Cloud = rgb(226, 232, 240); a.CloudAmt = 0.6; a.CycloneAmt = 0.8; a.Glow = rgb(150, 170, 200); a.FleckAmt = 0; break;
+                case "Hypoae Ain GX-L d7-27 1":   // smooth pale blue-teal veil, a few faint orange dots (HMC, 874 K, 2.4 MPa CO2)
+                    Calm(); a.Surf0 = rgb(120, 150, 160); a.Surf1 = rgb(160, 190, 198); a.SurfContrast = 0.3;
+                    a.Haze = rgb(170, 200, 208); a.HazeAmt = 0.85; a.Cloud = rgb(180, 208, 214); a.CloudAmt = 0.3; a.Glow = rgb(150, 200, 220); a.FleckAmt = 0; break;
+                case "Hypoae Ain GX-L d7-27 2":   // pale cream-yellow with a few dark brown spots (HMC, 1013 K, 33 MPa CO2)
+                    Calm(); a.Surf0 = rgb(170, 150, 100); a.Surf1 = rgb(232, 220, 176); a.SurfContrast = 0.6;
+                    a.Haze = rgb(226, 214, 170); a.HazeAmt = 0.45; a.Cloud = rgb(236, 228, 196); a.CloudAmt = 0.35; a.Glow = rgb(210, 200, 160); a.FleckAmt = 0.5; break;
+                case "Hypoae Ain GX-L d7-27 4":   // pale grey-tan, smooth, faint dark spots (HMC, 727 K, 7.5 MPa CO2)
+                    Calm(); a.Surf0 = rgb(150, 130, 112); a.Surf1 = rgb(206, 188, 170); a.SurfContrast = 0.4;
+                    a.Haze = rgb(200, 196, 190); a.HazeAmt = 0.4; a.Cloud = rgb(214, 208, 200); a.CloudAmt = 0.2; a.Glow = rgb(170, 196, 216); a.FleckAmt = 0.35; break;
+                case "Hypoae Ain OF-W c15-7 1 d a":   // pale white-blue smooth shell, fine cracks (icy, 413 K, 8 MPa CO2)
+                    Calm(); a.Surf0 = rgb(204, 218, 226); a.Surf1 = rgb(240, 246, 248); a.SurfContrast = 0.3;
+                    a.Haze = rgb(222, 234, 240); a.HazeAmt = 0.2; a.Cloud = rgb(226, 236, 240); a.CloudAmt = 0.15; a.CrackAmt = 0.3; a.Glow = rgb(190, 220, 236); a.FleckAmt = 0; break;
                 case "Eafots TO-Q b32-0 A 8":   // white shell, blue-grey cloud streaks, thin dark cracks (icy, 320 K, 220 MPa methane)
                     Calm(); a.Surf0 = rgb(200, 206, 214); a.Surf1 = rgb(240, 242, 244); a.SurfContrast = 0.4;
                     a.Haze = rgb(220, 228, 236); a.HazeAmt = 0.25; a.Cloud = rgb(160, 170, 196); a.CloudAmt = 0.3; a.Glow = rgb(170, 200, 220); a.FleckAmt = 0; a.CrackAmt = 0.5; break;
@@ -1904,6 +1942,12 @@ namespace EliteBioRadar
                         look.C0 = rgb(0x16, 0x22, 0x6e); look.C1 = rgb(0x22, 0x34, 0x92); look.C2 = rgb(0x5a, 0x74, 0xc4);
                         look.C3 = rgb(0x9c, 0xb0, 0xe2); look.Band4 = rgb(0x10, 0x18, 0x58); look.Glow = rgb(0x50, 0x6a, 0xc0);
                         look.BandCount = 16; look.Turb = 0.5; look.StormAmt = 0.1; look.Contrast = 0.55;
+                    }
+                    else if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && !darkOliveSeen && (detail.BodyName == "Hypoae Ain OF-W c15-7 4" || ((hash >> 14) % 5) == 0))
+                    {   // pale grey-cream with dark navy-indigo belts and many small white and dark oval storms (real: Hypoae Ain OF-W c15-7 4, 76 K, 2026-12-06; one in five of the cold ones)
+                        look.C0 = rgb(0x1e, 0x1c, 0x4a); look.C1 = rgb(0x5a, 0x58, 0x78); look.C2 = rgb(0xb4, 0xb2, 0xae);
+                        look.C3 = rgb(0xd2, 0xd0, 0xc8); look.Band4 = rgb(0x16, 0x14, 0x3a); look.Glow = rgb(0xc8, 0xc6, 0xc0);
+                        look.BandCount = 12; look.Turb = 1.2; look.StormAmt = 1.0; look.Contrast = 1.2;
                     }
                     else                     if (((hash >> 12) % 3) == 0 && !darkOliveSeen)
                     {   // dark red-brown belts between cream zones, many tiny oval storms (real: RR-N d6-47 B 5)
