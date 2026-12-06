@@ -135,18 +135,31 @@ namespace EliteBioRadar
             // (bands, rings) instead of the surface tags. A one-line note under the tags covers anything else (LookNotes.log, NOTE lines).
             bool gasGiant = (b.PlanetClass ?? "").Contains("gas giant", StringComparison.OrdinalIgnoreCase);
             string[] tagSet = gasGiant
-                ? new[] { "colour", "bands", "rings", "too dark", "too bright", "too busy", "too plain" }
-                : new[] { "colour", "patches", "patch size", "surface detail", "too busy", "too plain", "too dark", "too bright", "atmosphere", "craters", "cracks" };
+                ? new[] { "colour", "too warm", "too cool", "too vivid", "too washed out", "bands", "rings", "too dark", "too bright", "too busy", "too plain" }
+                : new[] { "colour", "too warm", "too cool", "too vivid", "too washed out", "patches", "patch size", "surface detail", "too busy", "too plain", "too dark", "too bright",
+                          "too contrasty", "too flat", "atmosphere", "glow too strong", "glow too weak", "craters", "too many craters", "too few craters", "cracks" };
+            // 2026-12-05: warm/cool, vivid/washed out, contrasty/flat, glow and crater direction: how the app's error moves with star type and light is the data the look predictor needs.
+            // Opposites switch each other off.
+            var opposite = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["too warm"] = "too cool", ["too cool"] = "too warm", ["too vivid"] = "too washed out", ["too washed out"] = "too vivid",
+                ["too dark"] = "too bright", ["too bright"] = "too dark", ["too busy"] = "too plain", ["too plain"] = "too busy",
+                ["too contrasty"] = "too flat", ["too flat"] = "too contrasty", ["glow too strong"] = "glow too weak", ["glow too weak"] = "glow too strong",
+                ["too many craters"] = "too few craters", ["too few craters"] = "too many craters",
+            };
+            var tagButtons = new System.Collections.Generic.Dictionary<string, Button>();
+            void Paint(string t) { if (!tagButtons.TryGetValue(t, out var bt)) return; bool on = tags.Contains(t); bt.BorderBrush = on ? Brush("#00e5ff") : BorderC; bt.Foreground = on ? Brush("#00e5ff") : Brush("#cfe8e8"); }
             // The label sits on its own line above the buttons, so the whole set fits on one row.
             root.Children.Add(DText("What is off (optional):", TextDim, 11.5, false, new Thickness(0, 12, 0, 5)));
             var tagRow = new WrapPanel();
             foreach (var tag in tagSet)
             {
                 var tb = B(tag); tb.Padding = new Thickness(9, 3, 9, 3); tb.FontSize = 11; tb.Margin = new Thickness(0, 0, 8, 6);
+                tagButtons[tag] = tb;
                 tb.Click += (_, __) =>
                 {
-                    if (!tags.Remove(tag)) tags.Add(tag);
-                    tb.BorderBrush = tags.Contains(tag) ? Brush("#00e5ff") : BorderC; tb.Foreground = tags.Contains(tag) ? Brush("#00e5ff") : Brush("#cfe8e8");
+                    if (!tags.Remove(tag)) { tags.Add(tag); if (opposite.TryGetValue(tag, out var op) && tags.Remove(op)) Paint(op); }
+                    Paint(tag);
                     try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LookNotes.log"), $"{DateTime.UtcNow:O}\t{b.BodyName}\tTAGS\t{string.Join(", ", tags)}\r\n"); }
                     catch (Exception ex) { Log.Error("Look note write", ex); }
                 };
