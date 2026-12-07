@@ -196,8 +196,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
         float bowl = smoothstep(1.0, 0.45, rr);
         float rim  = smoothstep(0.78, 1.0, rr) * smoothstep(1.28, 1.0, rr);
-        shade *= 1.0 - bowl * 0.36 * exists;
-        shade += rim * 0.20 * exists;
+        // 12-06: only the feature crater keeps the dark bowl with a bright rim. On the other craters that symmetric disc-and-ring read as a raised dome ("Death Star",
+        // Soul Sector NS-U c2-6 6 j), so they are a faint soft dip with no rim; the lit small craters below carry the crater detail.
+        shade *= 1.0 - bowl * ((first > 0.5) ? 0.36 : 0.10) * exists;
+        shade += rim * ((first > 0.5) ? 0.20 : 0.0) * exists;
 
         // Rays: many thin straight spokes, each with its own random length (a real rayed crater has about 40 of them, 1-3 px wide, running 2-3 crater
         // radii; the first version drew a few wide soft wedges). Negative RayAmt = dark spokes (HMC), positive = pale ones.

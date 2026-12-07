@@ -360,6 +360,24 @@ namespace EliteBioRadar
             ["Hypoae Ain OF-W c15-7 3 d"]      = new((226, 226, 224), (206, 206, 204), (96, 58, 46), (240, 240, 238), 0.2, 0.55, 0.0, 0.2, 0.0, Smo: 0.8),  // white, many dark brown fleck clusters (88 K)
             ["Hypoae Ain OF-W c15-7 3 e"]      = new((146, 148, 148), (112, 114, 114), (190, 190, 190), (200, 202, 202), 0.5, 0.3, 0.0, 0.3, 0.0, Smo: 0.3),  // grey rocky crust with lighter flecks (85 K)
             ["Hypoae Ain GX-L d7-27 6 a"]      = new((150, 100, 70), (110, 70, 50), (206, 152, 84), (216, 170, 110), 0.4, 0.5, 0.15, 0.0, 0.0),  // dim rust-orange-brown, fine tan fleck patches (193 K, 1.7 kPa CO2; app: too vivid, too busy)
+            // 2026-12-06 batch 2: Soul Sector NS-U c2-6 (K star, 4227 K). Its icy bodies come in dark maroon, pale grey with dark flecks, mint and blue patches, peach-salmon and tan
+            ["Soul Sector NS-U c2-6 1"]        = new((109, 86, 72), (84, 64, 54), (70, 48, 40), (136, 96, 80), 0.4, 0.3, 0.4, 0.1, 0.0, Smo: 0.7),  // dark red-brown, faint darker blotches (979 K, airless; app: too orange, cloudy)
+            ["Soul Sector NS-U c2-6 2"]        = new((104, 84, 72), (80, 64, 54), (64, 46, 40), (128, 92, 78), 0.4, 0.3, 0.4, 0.1, 0.0, Smo: 0.7),  // the same dark red-brown (777 K, airless; app drew tan with white rays)
+            ["Soul Sector NS-U c2-6 5 a"]      = new((160, 122, 84), (120, 90, 62), (70, 52, 40), (176, 140, 100), 0.5, 0.5, 0.15, 0.3, 0.0, 0, (90, 60, 46), Lin: 0.5, Smo: 0.3),  // ochre-tan, dark brown patches, fine cracks (171 K, 326 Pa ammonia; app: dark red-brown with white veins)
+            ["Soul Sector NS-U c2-6 5 b"]      = new((220, 222, 222), (196, 198, 198), (120, 100, 92), (120, 100, 92), 0.3, 0.2, 0.5, 0.2, 0.0, 0, (130, 110, 100), Lin: 0.3, Smo: 0.75),  // white-grey with grey-brown patches (152 K, airless; the app had the colours reversed)
+            ["Soul Sector NS-U c2-6 5 d"]      = new((108, 76, 76), (84, 58, 58), (70, 46, 46), (140, 104, 100), 0.3, 0.2, 0.1, 0.1, 0.0, Smo: 0.4),  // dark maroon, nearly plain (133 K)
+            ["Soul Sector NS-U c2-6 5 e"]      = new((104, 72, 70), (78, 54, 52), (206, 164, 104), (190, 150, 110), 0.5, 0.55, 0.2, 0.1, 0.0, 0, (196, 156, 104), Lin: 0.35, Smo: 0.3),  // dark maroon with ochre-cream veins and fleck clusters (119 K)
+            ["Soul Sector NS-U c2-6 5 f"]      = new((232, 234, 234), (206, 208, 208), (70, 92, 84), (220, 222, 222), 0.3, 0.4, 0.0, 0.1, 0.0, Smo: 0.8),  // pale grey-white, dark green-grey fleck clusters (111 K; app drew orange patches)
+            ["Soul Sector NS-U c2-6 6 b"]      = new((206, 160, 112), (176, 134, 96), (60, 44, 36), (176, 196, 210), 0.45, 0.2, 0.6, 0.2, 0.0, 0, (70, 48, 36), Lin: 0.5, Smo: 0.3),  // orange-tan, pale blue-grey patches, dark cracks (132 K)
+            ["Soul Sector NS-U c2-6 6 c"]      = new((222, 226, 228), (196, 202, 206), (104, 150, 196), (104, 150, 196), 0.3, 0.1, 0.55, 0.15, 0.0, 0, (120, 150, 180), Lin: 0.2, Smo: 0.7),  // pale grey with blue patches (123 K; app: teal-green, too warm)
+            ["Soul Sector NS-U c2-6 6 d"]      = new((224, 226, 226), (198, 200, 200), (70, 82, 84), (222, 224, 224), 0.3, 0.3, 0.0, 0.15, 0.0, 0, (90, 100, 100), Lin: 0.2, Smo: 0.8),  // pale grey, sparse dark flecks, no colour (114 K; app: tan patches)
+            ["Soul Sector NS-U c2-6 6 e"]      = new((104, 80, 80), (82, 62, 62), (60, 40, 40), (140, 110, 106), 0.3, 0.1, 0.15, 0.1, 0.0, Smo: 0.5),  // dark maroon, faint streaks (107 K; app drew white)
+            ["Soul Sector NS-U c2-6 6 f"]      = new((136, 132, 130), (100, 96, 94), (110, 56, 50), (214, 212, 210), 0.5, 0.5, 0.5, 0.3, 0.6, Smo: 0.3),  // mid grey, maroon patches, white rayed cracks (99 K)
+            ["Soul Sector NS-U c2-6 6 g"]      = new((214, 222, 220), (190, 198, 196), (130, 200, 180), (130, 200, 180), 0.3, 0.0, 0.6, 0.2, 0.5, Smo: 0.6),  // pale grey, mint patches, white rays and a small crater (95 K)
+            ["Soul Sector NS-U c2-6 6 h"]      = new((228, 230, 230), (202, 204, 204), (70, 76, 78), (222, 224, 224), 0.3, 0.3, 0.0, 0.25, 0.4, Smo: 0.8),  // pale grey, dark flecks, faint rays (91 K)
+            ["Soul Sector NS-U c2-6 6 i"]      = new((228, 172, 136), (196, 142, 108), (210, 160, 130), (240, 220, 196), 0.45, 0.3, 0.5, 0.35, 0.6, Smo: 0.3),  // peach-salmon, cream blotches, a rayed crater (91 K; app had it dark rust with cream)
+            ["Soul Sector NS-U c2-6 6 j"]      = new((232, 234, 232), (208, 212, 208), (150, 166, 160), (224, 228, 226), 0.25, 0.15, 0.2, 0.2, 0.0, Smo: 0.8),  // pale grey-green, few craters (86 K)
+            ["Soul Sector NS-U c2-6 6 k"]      = new((104, 84, 92), (84, 70, 76), (150, 80, 74), (190, 170, 176), 0.4, 0.4, 0.1, 0.15, 0.0, Smo: 0.4),  // dim maroon-mauve with reddish patches (77 K, 2.4 kPa argon; app: pale blue-grey, glow too strong)
             ["Eafots TO-Q b32-2 2"]            = new((232, 232, 226), (214, 214, 208), (160, 160, 60), (226, 226, 220), 0.2, 0.6, 0.0, 0.25, 0.3, 0, (160, 160, 60), 1.0, Smo: 0.8),  // white, yellow-green vein network, a faint rayed crater
             ["Eafots TO-Q b32-2 3"]            = new((110, 110, 108), (84, 84, 84), (70, 70, 70), (172, 172, 170), 0.55, 0.2, 0.6, 0.8, 0.0, Smo: 0.3),                               // mid-dark grey, pale grey patches, many small craters
             ["Eafots TO-Q b32-2 4"]            = new((150, 150, 148), (118, 118, 118), (110, 190, 180), (130, 206, 196), 0.5, 0.3, 0.55, 0.3, 0.0, 0, (110, 190, 180), 0.8, Smo: 0.5),   // grey, aqua vein-patches
@@ -385,7 +403,13 @@ namespace EliteBioRadar
             if (s.Spec >= 0) l.SpecAmt = s.Spec;
             l.Lineae = s.Lin; l.RegionAmt = s.Reg; l.Smooth = s.Smo; if (s.RegC is { } rc) l.Region = c(rc);
             l.HotAmt = 0; l.Pretinted = true; l.GameLit = true;
+            if (SeenGlowScale.TryGetValue(name, out var gs)) l.AtmGlow *= gs;
         }
+        // Bodies whose rim glow was too strong in game next to their thin-air value (Verdict tag "glow too strong")
+        private static readonly Dictionary<string, double> SeenGlowScale = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Soul Sector NS-U c2-6 6 k"] = 0.4,
+        };
 
         // Partners on one barycentre (Parents [{"Null":1},{"Star":0}]: Qiedea IR-V d2-0 1 and 2, DL-N c7-0 B 1 and B 2, B 4 and B 5) came out in one look family in game,
         // so the generic landable pick uses a hash of the pair (the name without its last token, and the barycentre) instead of each body's own name. The seed and
@@ -1869,6 +1893,12 @@ namespace EliteBioRadar
                 case "Hypoae Ain GX-L d7-27 4":   // pale grey-tan, smooth, faint dark spots (HMC, 727 K, 7.5 MPa CO2)
                     Calm(); a.Surf0 = rgb(150, 130, 112); a.Surf1 = rgb(206, 188, 170); a.SurfContrast = 0.4;
                     a.Haze = rgb(200, 196, 190); a.HazeAmt = 0.4; a.Cloud = rgb(214, 208, 200); a.CloudAmt = 0.2; a.Glow = rgb(170, 196, 216); a.FleckAmt = 0.35; break;
+                case "Soul Sector NS-U c2-6 3":   // pale lavender-grey haze over rose blotches, the ground in view (HMC, 683 K, 632 kPa SO2; app: peach with white wisps, air hid the surface)
+                    Calm(); a.Surf0 = rgb(120, 100, 112); a.Surf1 = rgb(176, 140, 146); a.SurfContrast = 0.9;
+                    a.Haze = rgb(176, 168, 188); a.HazeAmt = 0.3; a.Cloud = rgb(196, 190, 208); a.CloudAmt = 0.25; a.Glow = rgb(176, 176, 214); a.FleckAmt = 0; break;
+                case "Soul Sector NS-U c2-6 6 a":   // smooth pale blue-grey shell, fine cracks and a little relief (icy, 426 K, 8 MPa CO2; app: too blotchy)
+                    Calm(); a.Surf0 = rgb(196, 208, 218); a.Surf1 = rgb(230, 236, 242); a.SurfContrast = 0.25;
+                    a.Haze = rgb(212, 224, 234); a.HazeAmt = 0.2; a.Cloud = rgb(220, 230, 238); a.CloudAmt = 0.08; a.CrackAmt = 0.4; a.Glow = rgb(190, 214, 232); a.FleckAmt = 0; break;
                 case "Hypoae Ain OF-W c15-7 1 d a":   // pale white-blue smooth shell, fine cracks (icy, 413 K, 8 MPa CO2)
                     Calm(); a.Surf0 = rgb(204, 218, 226); a.Surf1 = rgb(240, 246, 248); a.SurfContrast = 0.3;
                     a.Haze = rgb(222, 234, 240); a.HazeAmt = 0.2; a.Cloud = rgb(226, 236, 240); a.CloudAmt = 0.15; a.CrackAmt = 0.3; a.Glow = rgb(190, 220, 236); a.FleckAmt = 0; break;
@@ -1925,7 +1955,7 @@ namespace EliteBioRadar
         {
             int hash = StableHash(detail.BodyName);
             double seed = (hash % 5000) / 100.0 + 1.0;
-            bool variantB = ((hash >> 8) & 1) == 1 || detail.BodyName == "Qiedea YM-Q d6-27 ABC 1";   // 2026-11-29: ABC 1 (Class IV, 842 K) was the maroon-brown banded look in game
+            bool variantB = ((hash >> 8) & 1) == 1 || detail.BodyName == "Qiedea YM-Q d6-27 ABC 1" || detail.BodyName == "Soul Sector NS-U c2-6 5";   // NS-U c2-6 5 (Class IV, 946 K, 12-06) was dark red-brown with brown rings in game   // 2026-11-29: ABC 1 (Class IV, 842 K) was the maroon-brown banded look in game
             // 2026-12-03: Eafots QD-S b31-3 ABCD 1 (Class I, 82 K) was the dark olive-khaki banded look with white storm swirls in game, not the pale grey-beige.
             bool darkOliveSeen = detail.BodyName == "Eafots QD-S b31-3 ABCD 1";
             if (darkOliveSeen) variantB = false;
