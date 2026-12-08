@@ -1450,9 +1450,12 @@ namespace EliteBioRadar
                     if (!status.InSRV && !status.OnFoot && !status.InFighter && status.Flags != 0)
                     {
                         CurrentDestination.FuelMain      = status.FuelMain;
+                        CurrentDestination.FuelKnown     = true;
                         CurrentDestination.FuelReservoir = status.FuelReservoir;
                         CurrentDestination.CargoTons     = status.Cargo;
+                        _lastShipFuel = (status.FuelMain, status.FuelReservoir);
                     }
+                    else ApplyLastKnownFuel(CurrentDestination);
                     CurrentDestination.CurrentJumpRange = ComputeJumpRange(CurrentDestination, CurrentDestination.FuelMain);
                 }
 
@@ -2339,9 +2342,61 @@ namespace EliteBioRadar
             var s = CurrentStatus;
             if (s != null && !s.InSRV && !s.OnFoot && !s.InFighter && s.Flags != 0)
             {
-                dest.FuelMain = s.FuelMain; dest.FuelReservoir = s.FuelReservoir; dest.CargoTons = s.Cargo;
+                dest.FuelMain = s.FuelMain; dest.FuelReservoir = s.FuelReservoir; dest.CargoTons = s.Cargo; dest.FuelKnown = true;
             }
+            else ApplyLastKnownFuel(dest);
             dest.CurrentJumpRange = ComputeJumpRange(dest, dest.FuelMain);
+        }
+
+        // The ship's tank as last seen, for when Status.json cannot say (game closed, on foot, in the SRV): seeded from the journal at startup, then kept by the live reads.
+        private (double Main, double Reservoir)? _lastShipFuel;
+
+        private void ApplyLastKnownFuel(DestinationInfo dest)
+        {
+            if (dest.FuelKnown || _lastShipFuel is not { } f) return;
+            dest.FuelMain = f.Main; dest.FuelReservoir = f.Reservoir; dest.FuelKnown = true;
+        }
+
+        // Replays the tank readings in the last few journals: LoadGame, FSDJump, FuelScoop, ReservoirReplenished and the refuel events.
+        // Changing ship drops the reading until the new ship gives one.
+        private (double Main, double Reservoir)? ReadJournalFuel(double capacity)
+        {
+            double? main = null;
+            double reservoir = 0;
+            try
+            {
+                foreach (var file in Directory.GetFiles(_journalDir, "Journal.*.log").OrderByJournalDateDescending().Take(8).Reverse())
+                {
+                    using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+                    string? line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (!line.Contains("Fuel") && !line.Contains("ReservoirReplenished") && !line.Contains("\"Shipyard")) continue;
+                        JObject o;
+                        try { o = JObject.Parse(line); } catch { continue; }
+                        switch (o.Value<string>("event"))
+                        {
+                            case "LoadGame":   // in the SRV or on foot these are not the ship's tank
+                                if ((o.Value<double?>("FuelCapacity") ?? 0) >= 2 && (o.Value<double?>("FuelLevel") ?? 0) > 0) main = o.Value<double>("FuelLevel");
+                                break;
+                            case "FSDJump": main = o.Value<double?>("FuelLevel") ?? main; break;
+                            case "FuelScoop": main = o.Value<double?>("Total") ?? main; break;
+                            case "ReservoirReplenished":
+                                main = o.Value<double?>("FuelMain") ?? main;
+                                reservoir = o.Value<double?>("FuelReservoir") ?? reservoir;
+                                break;
+                            case "RefuelAll": if (capacity > 0) main = capacity; break;
+                            case "RefuelPartial":
+                                if (main is { } m) main = capacity > 0 ? Math.Min(capacity, m + (o.Value<double?>("Amount") ?? 0)) : m + (o.Value<double?>("Amount") ?? 0);
+                                break;
+                            case "ShipyardSwap":
+                            case "ShipyardNew": main = null; break;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Write($"ReadJournalFuel error: {ex.Message}"); }
+            return main is { } value ? (value, reservoir) : null;
         }
 
         private static double ComputeJumpRange(DestinationInfo dest, double currentFuelMain)
@@ -2818,6 +2873,7 @@ namespace EliteBioRadar
                 _resolvedBodiesOrder.AddRange(resolvedOrder);
                 IsChargingJump = charging;
                 SystemArrivedAt = systemArrivedAt;
+                _lastShipFuel ??= ReadJournalFuel(dest?.FuelCapacityMain ?? 0);
                 if (dest != null)
                 {
                     CurrentDestination = dest;

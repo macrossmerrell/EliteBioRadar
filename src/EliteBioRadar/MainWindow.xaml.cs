@@ -223,8 +223,7 @@ namespace EliteBioRadar
             }
 
             chkBioSites.IsChecked = _showBioSites;
-            planetCol.Width       = _showBioSites ? new GridLength(150) : new GridLength(0);
-            planetPanel.Visibility = _showBioSites ? Visibility.Visible : Visibility.Collapsed;
+            UpdateBioSitesVisibility();
             if (_showBioSites) UpdatePlanetPanel();
             _radarAnimation = saved.RadarAnimation;
             chkRadarAnimation.IsChecked = _radarAnimation;
@@ -865,10 +864,10 @@ namespace EliteBioRadar
 
             // Hide the right BIO SURVEY sidebar in every non-Radar mode without touching the
             // persisted _showSidebar setting — it restores exactly as configured the moment
-            // RADAR mode returns. The left BIO SITES panel is deliberately NOT touched here —
-            // it stays mounted in every mode per _showBioSites, controlled only by its own
-            // settings checkbox.
+            // RADAR mode returns. The left BIO SITES panel stays in every mode but DESTINATION,
+            // where the route list takes its width.
             UpdateSidebarVisibility();
+            UpdateBioSitesVisibility();
 
             switch (mode)
             {
@@ -2168,6 +2167,7 @@ namespace EliteBioRadar
             string destKey = dest == null || string.IsNullOrEmpty(dest.NextSystem) ? "none" : string.Join("|",
                 dest.NextSystem, dest.StarClass, dest.TotalRouteJumps, dest.RemainingJumpsInRoute, dest.CurrentJumpRange, dest.MaxJumpRange, dest.FuelMain, dest.FuelCapacityMain,
                 dest.RemainingDistanceLy, dest.TotalRouteLy, dest.FullRouteHops.Count, dest.Hops.Count,
+                dest.FuelKnown, dest.CargoTons, dest.UnladenMass, dest.FsdOptimalMass, _watcher!.StarSystem,
                 routeForKey!.Count > 0 ? routeForKey[0].StarSystem : "", routeForKey.Count > 0 ? routeForKey[^1].StarSystem : "");
             if (!force && destKey == _destPanelKey) return;
             _destPanelKey = destKey;
@@ -2221,6 +2221,29 @@ namespace EliteBioRadar
             headerRow.Children.Add(titlePanel);
             destSummaryStack.Children.Add(headerRow);
 
+            // Full route including already-passed hops (from the persisted route cache) so the
+            // list stays complete and scrollable across the whole journey — falls back to the
+            // remaining-only view if the cache hasn't populated yet (e.g. very first tick).
+            var fullRoute = dest.FullRouteHops.Count > 0 ? dest.FullRouteHops : dest.Hops;
+            // 0-based index of "where we are right now" — everything before this is history.
+            // hopIndex counts the whole journey (TotalRouteJumps includes hops flown in EARLIER
+            // legs before a mid-route re-plot), but the list below only holds the CURRENT leg — so
+            // the carried-over hops have to come off before using it as a list position. Without
+            // that, a route re-plotted after 3 completed hops dimmed the next three upcoming rows
+            // as if they'd already been passed (real report: rows 8 and 9 grayed out ahead of the
+            // "next" row 7).
+            int carriedHops = dest.FullRouteHops.Count > 0 ? Math.Max(0, dest.TotalRouteJumps - dest.FullRouteHops.Count) : 0;
+            int hereIndex = hopIndex > 0 ? Math.Max(-1, hopIndex - 1 - carriedHops) : -1;
+
+            // Fuel is worked out from the system the ship is really in when the route names it, else from the list position above
+            int fuelHere = fullRoute.FindIndex(h => string.Equals(h.StarSystem, _watcher!.StarSystem, StringComparison.OrdinalIgnoreCase));
+            if (fuelHere < 0) fuelHere = Math.Clamp(hereIndex, 0, Math.Max(0, fullRoute.Count - 1));
+            var plan = RouteFuel.Build(fullRoute, fuelHere, dest, IsScoopableStar);
+            // The box and the orange fuel line show while heading to the last fuel star and while at it; its row is marked as soon as it is known
+            bool lastStarNow = plan.LastFuelIndex >= 0 && plan.LastFuelIndex <= fuelHere + 1;
+            bool fuelWarn = lastStarNow || plan.Stranded;
+            var fuelBrush = fuelWarn ? InfoOrangeBrush : InfoValueBrush;
+
             var statsGrid = new UniformGrid { Columns = 3, Margin = new Thickness(0, 12, 0, 4) };
             void AddStat(string label, string value, Brush? brush = null)
             {
@@ -2235,10 +2258,10 @@ namespace EliteBioRadar
                 statsGrid.Children.Add(row);
             }
             var nextHop = dest.Hops.FirstOrDefault(h => string.Equals(h.StarSystem, dest.NextSystem, StringComparison.OrdinalIgnoreCase));
-            double jumpRange = dest.CurrentJumpRange > 0 ? dest.CurrentJumpRange : dest.MaxJumpRange;
+            double jumpRange = dest.FuelKnown && dest.CurrentJumpRange > 0 ? dest.CurrentJumpRange : dest.MaxJumpRange;
             AddStat("JUMP RANGE", jumpRange > 0 ? $"{jumpRange:F1} ly" : "—");
             AddStat("NEXT JUMP DIST", nextHop != null && nextHop.DistanceFromPrevLy > 0 ? $"{nextHop.DistanceFromPrevLy:F1} ly" : "—");
-            AddStat("FUEL LEVEL", $"{dest.FuelMain:F1} / {dest.FuelCapacityMain:F1} t");
+            AddStat("FUEL LEVEL", dest.FuelKnown ? $"{dest.FuelMain:F1} / {dest.FuelCapacityMain:F1} t" : "UNKNOWN", fuelBrush);
             AddStat("REMAINING DIST", dest.RemainingDistanceLy > 0 ? $"{dest.RemainingDistanceLy:F1} ly" : "—");
             AddStat("TOTAL ROUTE", dest.TotalRouteLy > 0 ? $"{dest.TotalRouteLy:F1} ly" : "—");
             AddStat("JUMPS LEFT", dest.RemainingJumpsInRoute > 0 ? dest.RemainingJumpsInRoute.ToString() : "—", InfoOrangeBrush);
@@ -2262,7 +2285,7 @@ namespace EliteBioRadar
                 });
                 destSummaryStack.Children.Add(progressRow);
 
-                var barHost = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 12) };
+                var barHost = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 4) };
                 barHost.Children.Add(new Border
                 {
                     Background = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))),
@@ -2278,19 +2301,9 @@ namespace EliteBioRadar
                 destSummaryStack.Children.Add(barHost);
             }
 
-            // Full route including already-passed hops (from the persisted route cache) so the
-            // list stays complete and scrollable across the whole journey — falls back to the
-            // remaining-only view if the cache hasn't populated yet (e.g. very first tick).
-            var fullRoute = dest.FullRouteHops.Count > 0 ? dest.FullRouteHops : dest.Hops;
-            // 0-based index of "where we are right now" — everything before this is history.
-            // hopIndex counts the whole journey (TotalRouteJumps includes hops flown in EARLIER
-            // legs before a mid-route re-plot), but the list below only holds the CURRENT leg — so
-            // the carried-over hops have to come off before using it as a list position. Without
-            // that, a route re-plotted after 3 completed hops dimmed the next three upcoming rows
-            // as if they'd already been passed (real report: rows 8 and 9 grayed out ahead of the
-            // "next" row 7).
-            int carriedHops = dest.FullRouteHops.Count > 0 ? Math.Max(0, dest.TotalRouteJumps - dest.FullRouteHops.Count) : 0;
-            int hereIndex = hopIndex > 0 ? Math.Max(-1, hopIndex - 1 - carriedHops) : -1;
+            AddFuelLine(dest, plan, fuelHere, fuelBrush);
+            if (fuelWarn) destSummaryStack.Children.Add(MakeFuelWarning(plan.Stranded ? "NO FUEL STAR IN RANGE" : "LAST FUEL STAR"));
+            destSummaryStack.Children.Add(MakeRouteColumns());
 
             Border? currentRow = null;
             // Fallback scroll target for when no row matches NextSystem at all (e.g. NextSystem
@@ -2303,43 +2316,40 @@ namespace EliteBioRadar
                 bool isNext = string.Equals(hop.StarSystem, dest.NextSystem, StringComparison.OrdinalIgnoreCase);
                 bool isPastOrHere = hereIndex >= 0 && i <= hereIndex;
 
+                bool isLastFuel = i == plan.LastFuelIndex;
+                bool isDim = isPastOrHere && !isNext && !isLastFuel;
+
                 var row = new Border
                 {
-                    Background = isNext ? new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x22, 0x22))) : new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))),
-                    BorderBrush = isNext ? InfoValueBrush : InfoLeaderBrush,
+                    Background = new SolidColorBrush(Theme.Map(isLastFuel ? Color.FromRgb(0x22, 0x1a, 0x0b) : isNext ? Color.FromRgb(0x0d, 0x22, 0x22) : Color.FromRgb(0x0d, 0x1a, 0x1a))),
+                    BorderBrush = isLastFuel ? InfoOrangeBrush : isNext ? InfoValueBrush : InfoLeaderBrush,
                     BorderThickness = new Thickness(1),
-                    Padding = new Thickness(8, 7, 8, 7),
-                    Margin = new Thickness(0, 0, 0, 6),
-                    Opacity = isPastOrHere && !isNext ? 0.45 : 1.0,
+                    Padding = new Thickness(8, 5, 8, 5),
+                    Margin = new Thickness(0, 0, 0, 5),
+                    Opacity = isDim ? 0.45 : 1.0,
                 };
-                var rowPanel = new DockPanel();
-                var idxTb = new TextBlock { Text = (i + 1).ToString(), Foreground = isNext ? InfoValueBrush : InfoDimBrush, Width = 26, FontFamily = AppFonts.Mono, FontSize = 13 };
-                DockPanel.SetDock(idxTb, Dock.Left);
-                var distTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.DistanceFromPrevLy > 0 ? $"{hop.DistanceFromPrevLy:F1} ly" : "—"), Foreground = InfoDimBrush, FontFamily = AppFonts.Mono, FontSize = 11.5, Width = 68, TextAlignment = TextAlignment.Right };
-                DockPanel.SetDock(distTb, Dock.Right);
-                var clsTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.StarClass), Foreground = InfoOrangeBrush, FontFamily = AppFonts.Mono, FontSize = 12, Width = 34, TextAlignment = TextAlignment.Right };
-                DockPanel.SetDock(clsTb, Dock.Right);
-                var sysTb = new TextBlock { Text = AppFonts.TrackMinimal(hop.StarSystem.ToUpperInvariant()), Foreground = isNext ? InfoValueBrush : new SolidColorBrush(Theme.Map(Color.FromRgb(0x88, 0xbb, 0xbb))), FontFamily = AppFonts.Mono, FontSize = 13 };
-
-                rowPanel.Children.Add(idxTb);
-                rowPanel.Children.Add(distTb);
-                rowPanel.Children.Add(clsTb);
-                if (IsScoopableStar(hop.StarClass))
+                var rowGrid = MakeRouteGrid();
+                Brush textBrush = isLastFuel ? InfoOrangeBrush : isNext ? InfoValueBrush : new SolidColorBrush(Theme.Map(Color.FromRgb(0x88, 0xbb, 0xbb)));
+                void Cell(UIElement el, int col) { Grid.SetColumn(el, col); rowGrid.Children.Add(el); }
+                TextBlock Txt(string text, Brush brush, double size, TextAlignment align = TextAlignment.Left) => new TextBlock
                 {
-                    // Drawn instead of an emoji glyph — color emoji ignore Foreground entirely,
-                    // rendering as a barely-visible dark pump icon against this dark background.
-                    var scoopIcon = new System.Windows.Shapes.Path
-                    {
-                        Data = Geometry.Parse("M5,0 C5,0 0,6.4 0,9 A5,5 0 1,0 10,9 C10,6.4 5,0 5,0 Z"),
-                        Fill = InfoValueBrush,
-                        Width = 10, Height = 12, Stretch = Stretch.Uniform,
-                        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0)
-                    };
-                    DockPanel.SetDock(scoopIcon, Dock.Right);
-                    rowPanel.Children.Add(scoopIcon);
-                }
-                rowPanel.Children.Add(sysTb);
-                row.Child = rowPanel;
+                    Text = AppFonts.TrackMinimal(text), Foreground = brush, FontFamily = AppFonts.Mono, FontSize = size,
+                    TextAlignment = align, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                Cell(Txt((i + 1).ToString(), isLastFuel ? InfoOrangeBrush : isNext ? InfoValueBrush : InfoDimBrush, 13), 0);
+                Cell(Txt(hop.StarSystem.ToUpperInvariant(), textBrush, 13), 1);
+                var starCell = new StackPanel { Orientation = Orientation.Horizontal };
+                bool scoop = IsScoopableStar(hop.StarClass);
+                starCell.Children.Add(MakeFuelColumnDrop(scoop));
+                starCell.Children.Add(Txt(hop.StarClass.Split('_')[0], scoop ? InfoOrangeBrush : InfoDimBrush, 12));
+                Cell(starCell, 2);
+                var distTb = Txt(hop.DistanceFromPrevLy > 0 ? $"{hop.DistanceFromPrevLy:F1} ly" : "—", InfoDimBrush, 11.5, TextAlignment.Center);
+                Cell(distTb, 3);
+                double? need = i < plan.Need.Length ? plan.Need[i] : null;
+                // The last fuel star carries the triangle even when it is the system the ship is in (no jump cost left to show there)
+                string needText = need is { } n ? (isLastFuel ? "▲ " : "") + $"{n:F2} t" : isLastFuel ? "▲" : "—";
+                Cell(Txt(needText, isLastFuel ? InfoOrangeBrush : textBrush, 12, TextAlignment.Right), 4);
+                row.Child = rowGrid;
                 destHopStack.Children.Add(row);
                 if (isNext) currentRow = row;
                 if (i == hereIndex) hereRow = row;
@@ -2367,6 +2377,102 @@ namespace EliteBioRadar
                 double contextRowHeight = scrollTarget.ActualHeight + scrollTarget.Margin.Bottom;
                 destHopScroll.ScrollToVerticalOffset(Math.Max(0, rowTop - contextRowHeight));
             }
+        }
+
+        // ---- Destination route: fuel line, last fuel star warning and the list's columns ----
+
+        private static Grid MakeRouteGrid()
+        {
+            var g = new Grid();
+            foreach (var w in new[] { new GridLength(40), new GridLength(1, GridUnitType.Star), new GridLength(54), new GridLength(76), new GridLength(80) })
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+            return g;
+        }
+
+        private UIElement MakeRouteColumns()
+        {
+            var g = MakeRouteGrid();
+            string[] names = { "JUMP", "SYSTEM", "FUEL", "DISTANCE", "FUEL NEED" };
+            for (int c = 0; c < names.Length; c++)
+            {
+                var tb = new TextBlock { Text = names[c], Foreground = InfoDimBrush, FontFamily = AppFonts.Mono, FontSize = 10.5, TextAlignment = c == 3 ? TextAlignment.Center : c == 4 ? TextAlignment.Right : TextAlignment.Left };
+                if (c == 0) tb.Margin = new Thickness(-9, 0, 0, 0);   // flush left with the labels above
+                Grid.SetColumn(tb, c);
+                g.Children.Add(tb);
+            }
+            // The heading takes the rows' own width (the scrollbar narrows them) and their 9 px of border and padding, so the columns line up
+            var box = new Border { Padding = new Thickness(9, 10, 9, 5), HorizontalAlignment = HorizontalAlignment.Left, Child = g };
+            box.SetBinding(FrameworkElement.WidthProperty, new System.Windows.Data.Binding(nameof(ActualWidth)) { Source = destHopStack });
+            return box;
+        }
+
+        // The fuel drop; struck through for a star that cannot be scooped
+        private UIElement MakeFuelColumnDrop(bool scoop)
+        {
+            var host = new Grid { Width = 12, Height = 13, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            var drop = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M5,0 C5,0 0,6.4 0,9 A5,5 0 1,0 10,9 C10,6.4 5,0 5,0 Z"),
+                Width = 10, Height = 12, Stretch = Stretch.Uniform,
+            };
+            if (scoop) drop.Fill = InfoValueBrush;
+            else { drop.Stroke = InfoDimBrush; drop.StrokeThickness = 1; }
+            host.Children.Add(drop);
+            if (!scoop) host.Children.Add(new System.Windows.Shapes.Line { X1 = 0, Y1 = 1, X2 = 12, Y2 = 12, Stroke = InfoDimBrush, StrokeThickness = 1.4 });
+            return host;
+        }
+
+        // Tank level under the route progress, with the next jump's share hatched
+        private void AddFuelLine(DestinationInfo dest, RouteFuel.Plan plan, int here, Brush brush)
+        {
+            double? next = here + 1 < plan.Need.Length ? plan.Need[here + 1] : null;
+            var labels = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            string post = !dest.FuelKnown ? "FUEL UNKNOWN" : next is { } c ? $"POST JUMP {Math.Max(0, dest.FuelMain - c):F2} t" : "";
+            var right = new TextBlock { Text = AppFonts.TrackLight(post), Foreground = brush, FontFamily = AppFonts.Mono, FontSize = 10.5 };
+            DockPanel.SetDock(right, Dock.Right);
+            labels.Children.Add(right);
+            labels.Children.Add(new TextBlock { Text = AppFonts.TrackLight(next is { } n ? $"FUEL · NEXT JUMP {n:F2} t" : "FUEL"), Foreground = InfoDimBrush, FontFamily = AppFonts.Mono, FontSize = 10.5 });
+            destSummaryStack.Children.Add(labels);
+
+            var host = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 4) };
+            host.Children.Add(new Border { Background = new SolidColorBrush(Theme.Map(Color.FromRgb(0x0d, 0x1a, 0x1a))), CornerRadius = new CornerRadius(4) });
+            if (dest.FuelKnown && dest.FuelCapacityMain > 0)
+            {
+                double level = Math.Clamp(dest.FuelMain / dest.FuelCapacityMain, 0, 1);
+                double burn = Math.Min(level, (next ?? 0) / dest.FuelCapacityMain);
+                var parts = new Grid();
+                foreach (var share in new[] { level - burn, burn, 1 - level })
+                    parts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(share, 0.0001), GridUnitType.Star) });
+                var keep = new Border { Background = brush, CornerRadius = new CornerRadius(4, 0, 0, 4) };
+                parts.Children.Add(keep);
+                if (burn > 0)
+                {
+                    var hatch = new DrawingBrush(new GeometryDrawing(null, new Pen(brush, 2.2), Geometry.Parse("M0,6 L6,0 M-1,1 L1,-1 M5,7 L7,5")))
+                    { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 6, 6), ViewportUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, 6, 6), ViewboxUnits = BrushMappingMode.Absolute };
+                    var used = new Border { Background = hatch };
+                    Grid.SetColumn(used, 1);
+                    parts.Children.Add(used);
+                }
+                host.Children.Add(parts);
+            }
+            destSummaryStack.Children.Add(host);
+        }
+
+        // A box the height of a route row, pulsing. The panel is rebuilt as the tank changes, so the pulse starts part-way through by the clock and does not jump.
+        private UIElement MakeFuelWarning(string text)
+        {
+            var box = new Border
+            {
+                BorderBrush = InfoOrangeBrush, BorderThickness = new Thickness(1), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 6, 0, 0),
+                Child = new TextBlock { Text = AppFonts.TrackLight("▲ " + text), Foreground = InfoOrangeBrush, FontFamily = AppFonts.Mono, FontSize = 13, TextAlignment = TextAlignment.Center }
+            };
+            var pulse = new System.Windows.Media.Animation.DoubleAnimation(1.0, 0.35, TimeSpan.FromMilliseconds(700))
+            {
+                AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                BeginTime = TimeSpan.FromMilliseconds(-(Environment.TickCount64 % 1400))
+            };
+            box.BeginAnimation(UIElement.OpacityProperty, pulse);
+            return box;
         }
 
         // ---------------------------------------------------------------
@@ -3255,7 +3361,8 @@ namespace EliteBioRadar
         }
 
         private static bool IsScoopableStar(string starClass) =>
-            !string.IsNullOrEmpty(starClass) && ScoopableStarClasses.Contains(starClass);
+            !string.IsNullOrEmpty(starClass) && (ScoopableStarClasses.Contains(starClass) ||
+                (starClass.Length > 1 && starClass[1] == '_' && ScoopableStarClasses.Contains(starClass.Substring(0, 1))));
 
         // ---- Info panel drawing helpers ----
 
@@ -4614,8 +4721,7 @@ namespace EliteBioRadar
         private void ChkBioSites_Changed(object sender, RoutedEventArgs e)
         {
             _showBioSites = chkBioSites.IsChecked == true;
-            planetCol.Width = _showBioSites ? new GridLength(150) : new GridLength(0);
-            planetPanel.Visibility = _showBioSites ? Visibility.Visible : Visibility.Collapsed;
+            UpdateBioSitesVisibility();
             if (_settingsInitializing) return;
             SaveSettings();
             if (_showBioSites) UpdatePlanetPanel();
@@ -5146,6 +5252,13 @@ namespace EliteBioRadar
             bool show = _showSidebar && _lastMode == InfoPanelMode.Radar;
             sidebarPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             sidebarCol.Width        = show ? new GridLength(180) : new GridLength(0);
+        }
+
+        private void UpdateBioSitesVisibility()
+        {
+            bool show = _showBioSites && _lastMode != InfoPanelMode.Destination;
+            planetPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            planetCol.Width        = show ? new GridLength(150) : new GridLength(0);
         }
 
         private void ChkAutoScale_Changed(object sender, RoutedEventArgs e)

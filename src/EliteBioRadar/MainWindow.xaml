@@ -445,7 +445,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <StackPanel x:Name="destSummaryStack" Grid.Row="0" Margin="16"/>
+                <StackPanel x:Name="destSummaryStack" Grid.Row="0" Margin="16,16,16,0"/>
                 <ScrollViewer x:Name="destHopScroll" Grid.Row="1" Style="{StaticResource ThinScrollViewer}">
                     <StackPanel x:Name="destHopStack" Margin="16,0,16,16"/>
                 </ScrollViewer>

@@ -374,6 +374,7 @@ namespace EliteBioRadar
         public double CurrentJumpRange      { get; set; } // recalculated from current fuel/mass each Status.json tick
         public double FuelMain              { get; set; }
         public double FuelReservoir         { get; set; }
+        public bool   FuelKnown             { get; set; }   // false until the tank has been read aboard the ship (app started on foot, in the SRV or with the game closed)
         public double CargoTons             { get; set; }   // the ship's hold, from Status.json's Cargo while aboard
         public double FuelCapacityMain      { get; set; }
         public double RemainingDistanceLy   { get; set; } // sum of hop distances
