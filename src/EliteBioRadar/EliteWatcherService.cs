@@ -5371,7 +5371,7 @@ namespace EliteBioRadar
                         PlayerDisembarked?.Invoke(leftVehicle);
 
                         var disembarkBody = obj.Value<string>("Body") ?? obj.Value<string>("BodyName") ?? CurrentBody;
-                        if (obj.Value<bool?>("SRV") == false && obj.Value<bool?>("Taxi") == false && obj.Value<bool?>("OnPlanet") == true)
+                        if (obj.Value<bool?>("Taxi") == false && obj.Value<bool?>("OnPlanet") == true)
                             DiscoveryIndex.MarkWalkedByMe(disembarkBody);
 
                         // If we were waiting for a location fix, Disembark gives us the body —

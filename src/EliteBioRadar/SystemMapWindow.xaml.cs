@@ -616,7 +616,7 @@ namespace EliteBioRadar
             if (bioLeft > 0) list.Add(($"{bioLeft} species left to analyse", BioCol));
             int geoLeft = d.GeoSignalCount - (GeoFound?.Invoke(d.BodyName) ?? 0);
             if (geoLeft > 0) list.Add(($"{geoLeft} geo site type{(geoLeft == 1 ? "" : "s")} not yet found", GeoCol));
-            if (d.Landable && d.WasFootfalled == false) list.Add(("first footfall open", FfCol));
+            if (d.Landable && d.WasFootfalled == false && !DiscoveryIndex.IsMyFootfall(d.BodyName)) list.Add(("first footfall open", FfCol));
             bool valuable = d.PlanetClass is "Earthlike body" or "Water world" or "Ammonia world" ||
                             string.Equals(d.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase);
             if (valuable && d.WasMapped == false && !d.IsMapped) list.Add(("first to map it (high value)", MapCol));
@@ -894,7 +894,7 @@ namespace EliteBioRadar
                         : Text("◆" + (done > 0 ? $"{done}/{d.BioSignalCount}" : $"{d.BioSignalCount}"), BioCol, 11, dpi));
             }
             if (d != null && !d.IsStar && d.GeoSignalCount > (GeoFound?.Invoke(d.BodyName) ?? 0)) parts.Add(Text("▲" + d.GeoSignalCount, GeoCol, 11, dpi));
-            if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false) parts.Add(Text("FF", FfCol, 11, dpi));
+            if (d != null && !d.IsStar && d.Landable && d.WasFootfalled == false && !DiscoveryIndex.IsMyFootfall(d.BodyName)) parts.Add(Text("FF", FfCol, 11, dpi));
             double total = parts.Sum(t => t.WidthIncludingTrailingWhitespace) + 6 * (parts.Count - 1) + 4;
             var lead = MakePen(LeadCol, 1, 0.6);
             dc.DrawLine(lead, new Point(p.X + n.Rpx * 0.7, p.Y - n.Rpx * 0.7), new Point(lx, ly + 2));

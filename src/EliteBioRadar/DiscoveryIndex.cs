@@ -55,6 +55,12 @@ namespace EliteBioRadar
             }
         }
 
+        // Your own first footfall: nobody had walked there when you first scanned it, and you have since.
+        public static bool IsMyFootfall(string bodyName)
+        {
+            lock (_lock) return _firstScanFootfalled.TryGetValue(bodyName, out var firstTrue) && !firstTrue && _walkedByMe.Contains(bodyName);
+        }
+
         // Called for every scan (history pass and live). Only the first one per body is kept.
         public static void NoteScanFootfall(string bodyName, bool? wasFootfalled)
         {
@@ -62,7 +68,7 @@ namespace EliteBioRadar
             lock (_lock) { if (_firstScanFootfalled.TryAdd(bodyName, wasFootfalled.Value)) Version++; }
         }
 
-        // An on-foot Disembark onto a planet (not SRV, not a taxi).
+        // An on-foot Disembark onto a planet, from the ship or the SRV (not a taxi).
         public static void MarkWalkedByMe(string bodyName)
         {
             if (string.IsNullOrEmpty(bodyName)) return;
@@ -111,7 +117,7 @@ namespace EliteBioRadar
                             bool isMap  = !isScan && line.Contains("\"event\":\"SAAScanComplete\"");
                             bool isFootScan = isScanEv && line.Contains("\"WasFootfalled\":");
                             bool isWalk = !isScanEv && line.Contains("\"event\":\"Disembark\"") &&
-                                line.Contains("\"SRV\":false") && line.Contains("\"Taxi\":false") && line.Contains("\"OnPlanet\":true");
+                                line.Contains("\"Taxi\":false") && line.Contains("\"OnPlanet\":true");
                             if (!isScan && !isMap && !isFootScan && !isWalk) continue;
 
                             if (isWalk)

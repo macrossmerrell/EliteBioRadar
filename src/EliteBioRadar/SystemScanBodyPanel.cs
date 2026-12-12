@@ -165,7 +165,9 @@ namespace EliteBioRadar
             if (string.Equals(b.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase)) chips.Children.Add(Chip("terraformable", TerraColor, TerraFill));
             chips.Children.Add(Chip(b.IsMapped ? "mapped" : "scanned", b.IsMapped ? Accent : TextMid, null));
             if (b.WasDiscovered == false) chips.Children.Add(Chip("first discovery", ValueColor, null));
-            if (b.WasFootfalled == false && b.Landable) chips.Children.Add(Chip("first footfall available", HzColor, null));
+            bool myFootfall = DiscoveryIndex.IsMyFootfall(b.BodyName);
+            if (myFootfall) chips.Children.Add(Chip("your first footfall", ValueColor, null));
+            else if (b.WasFootfalled == false && b.Landable) chips.Children.Add(Chip("first footfall available", HzColor, null));
             if (b.TidalLock) chips.Children.Add(Chip("tidally locked", TextMid, null));
             s.Children.Add(chips);
 
@@ -263,7 +265,7 @@ namespace EliteBioRadar
                         bool done = org != null && org.IsComplete;
                         int dots = org == null ? 0 : done ? 3 : Math.Min(2, org.ScanCount);
                         string species = org != null && !string.IsNullOrEmpty(org.Species) ? org.DisplayName : g;
-                        long payout = PayoutData.GetValue(species, false);
+                        long payout = PayoutData.GetValue(species, myFootfall);
                         s.Children.Add(BioLine(species, dots, done ? "complete" : org == null ? "not started" : $"{org.ScanCount} of 3", done, payout));
                     }
                     // Signals the surface scan has not named a genus for yet: shown as a plain "Biological" row each, so the count is visible from the start
