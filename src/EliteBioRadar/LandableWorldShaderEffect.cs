@@ -33,6 +33,8 @@ namespace EliteBioRadar
             RegisterPixelShaderSamplerProperty("Input", typeof(LandableWorldShaderEffect), 0);
         public static readonly DependencyProperty NoiseProperty =
             RegisterPixelShaderSamplerProperty("Noise", typeof(LandableWorldShaderEffect), 1);
+        public static readonly DependencyProperty EvenProperty =
+            RegisterPixelShaderSamplerProperty("Even", typeof(LandableWorldShaderEffect), 2);
 
         private static DependencyProperty Reg<T>(string name, int register, T def) =>
             DependencyProperty.Register(name, typeof(T), typeof(LandableWorldShaderEffect),
@@ -73,6 +75,8 @@ namespace EliteBioRadar
             UpdateShaderValue(InputProperty);
             SetValue(NoiseProperty, GasGiantShaderEffect.NoiseBrush);
             UpdateShaderValue(NoiseProperty);
+            SetValue(EvenProperty, GasGiantShaderEffect.EvenNoiseBrush);
+            UpdateShaderValue(EvenProperty);
             foreach (var p in new[]
             {
                 TimeProperty, SeedProperty, CenterProperty, RadiusProperty, ColLightProperty, ColDarkProperty,

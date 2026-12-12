@@ -9,6 +9,7 @@
 
 sampler2D Input : register(s0);   // unused (required by WPF)
 sampler2D Noise : register(s1);   // tileable value-noise, R/G/B = three independent fields
+sampler2D Even  : register(s2);   // the same noise without its column and row bands (ground shading only)
 
 float  Time      : register(c0);   // seconds
 float  Seed      : register(c1);
@@ -42,6 +43,11 @@ float4 ColRegion : register(c27);  // icy crust: colour of the large regions (or
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
 
+float3 TexE(float2 p)
+{
+    return tex2D(Even, frac(p)).rgb;
+}
+
 float3 Tex(float2 p)
 {
     return tex2D(Noise, frac(p)).rgb;
@@ -68,8 +74,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float polar2 = smoothstep(1.05, 1.42, abs(lat)) * 0.85;   // fade the fine detail out toward the pole, where the mapping streaks into a star: later and not fully, so the top is not a flat smooth cap
 
     // ---------------- terrain ----------------
-    float big   = Tex(ps * 0.8 * Mottle + Seed * 0.13).x;
-    float mid   = lerp(Tex(ps * 2.2 * Mottle + 0.31).y, 0.5, polar2);
+    float big   = TexE(ps * 0.8 * Mottle + Seed * 0.13).x;
+    float mid   = lerp(TexE(ps * 2.2 * Mottle + 0.31).y, 0.5, polar2);
     float fine  = lerp(Tex(ps * 9.0 + 0.7).z, 0.5, polar2);
     float fine2 = lerp(Tex(ps * 17.0 + 0.2).x, 0.5, polar2);
     float reg   = lerp(big * 0.6 + mid * 0.4, 0.5, polar);
@@ -78,11 +84,15 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float edgeW = 0.04 + 0.10 / (0.5 + Contrast);
     float regE = reg + (fine - 0.5) * 0.16 + (fine2 - 0.5) * 0.09;
     float hl = smoothstep(0.50 - edgeW, 0.50 + edgeW, regE);
+    // Less cloudy mottle (2026-12-12): icy crust looks keep their own Crust.z; the others are smoothed by 0.6. The lifting of the basins toward
+    // the light tone is held back on high-contrast looks (none from Contrast 0.9 up), so strong dark patches are not washed out.
+    float soft = (Crust.z > 0.0) ? Crust.z : 0.6;
+    float lift = (Crust.z > 0.0) ? Crust.z : 0.6 * saturate((0.9 - Contrast) / 0.45);
     float3 base = lerp(ColDark.rgb, ColLight.rgb, hl);
     base = lerp(lerp(ColDark.rgb, ColLight.rgb, 0.5), base, saturate(Contrast));
-    base *= lerp(1.0, 0.86 + 0.28 * mid, saturate(Contrast + 0.25) * (1.0 - Crust.z));   // low-contrast looks stay smooth; the icy crust smooths it further
-    base *= lerp(0.94 + 0.12 * fine2, 1.0, Crust.z * 0.7);
-    base = lerp(base, ColLight.rgb, Crust.z * 0.45 * (1.0 - hl));   // icy crust: the basins are only a faint shade darker
+    base *= lerp(1.0, 0.86 + 0.28 * mid, saturate(Contrast + 0.25) * (1.0 - soft));   // low-contrast looks stay smooth; soft smooths it further
+    base *= lerp(0.94 + 0.12 * fine2, 1.0, soft * 0.7);
+    base = lerp(base, ColLight.rgb, lift * 0.45 * (1.0 - hl));   // smoothed looks: the basins are a fainter shade darker
 
     // Rust streaks: contour lines of a warped field.
     float rz = Tex(ps * 3.0 * Mottle + float2(0.5, 0.1) + (mid - 0.5) * 0.6).z;
@@ -253,13 +263,13 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // ---------------- relief (cheap bump shading from the mid-scale noise) ----------------
     float e = 0.012;
-    float mx = lerp(Tex((ps + float2(e, 0.0)) * 2.2 * Mottle + 0.31).y, 0.5, polar2);
-    float my = lerp(Tex((ps + float2(0.0, e)) * 2.2 * Mottle + 0.31).y, 0.5, polar2);
+    float mx = lerp(TexE((ps + float2(e, 0.0)) * 2.2 * Mottle + 0.31).y, 0.5, polar2);
+    float my = lerp(TexE((ps + float2(0.0, e)) * 2.2 * Mottle + 0.31).y, 0.5, polar2);
     float2 grad = float2(mx - mid, my - mid) / e;
     float2 L2 = normalize(LightDir.xy + 1e-4);
     float relief = saturate(0.5 + 0.5 * dot(grad * float2(1.0, -1.0), L2) * 0.06) * 2.0 - 1.0;
     // (2026-12-04: on the icy crust this bump shading was the grey cloud over the white; Smooth takes most of it away)
-    base *= 1.0 + relief * (0.10 + 0.20 * saturate(Contrast)) * (1.0 - polar2) * (1.0 - Crust.z * 0.85);
+    base *= 1.0 + relief * (0.10 + 0.20 * saturate(Contrast)) * (1.0 - polar2) * (1.0 - soft * 0.85);
 
     // ---------------- lighting ----------------
     float ndl  = dot(P, normalize(LightDir));

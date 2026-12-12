@@ -110,6 +110,43 @@ namespace EliteBioRadar
             }
         }
 
+        // The same noise with each column's and row's average taken out. The plain square has darker and lighter north-south bands built in (column
+        // averages 88 to 153), which repeat round a globe and showed as a dark vertical line turning with landable planets. Used for their ground
+        // shading only; patches, frost and craters still sample the plain square so they stay where they were.
+        private static ImageBrush? _evenNoiseBrush;
+        internal static ImageBrush EvenNoiseBrush
+        {
+            get
+            {
+                if (_evenNoiseBrush == null)
+                {
+                    var src = (BitmapSource)NoiseBrush.ImageSource;
+                    int n = src.PixelWidth;
+                    var px = new byte[n * n * 4];
+                    src.CopyPixels(px, n * 4, 0);
+                    var even = (byte[])px.Clone();
+                    for (int c = 0; c < 3; c++)
+                    {
+                        var col = new double[n]; var row = new double[n]; double all = 0;
+                        for (int y = 0; y < n; y++)
+                            for (int x = 0; x < n; x++)
+                            {
+                                double v = px[(y * n + x) * 4 + c];
+                                col[x] += v / n; row[y] += v / n; all += v / (n * n);
+                            }
+                        for (int y = 0; y < n; y++)
+                            for (int x = 0; x < n; x++)
+                                even[(y * n + x) * 4 + c] = (byte)Math.Clamp(px[(y * n + x) * 4 + c] - col[x] - row[y] + 2 * all, 0, 255);
+                    }
+                    var bmp = BitmapSource.Create(n, n, 96, 96, PixelFormats.Bgra32, null, even, n * 4);
+                    bmp.Freeze();
+                    _evenNoiseBrush = new ImageBrush(bmp) { Stretch = Stretch.Fill };
+                    _evenNoiseBrush.Freeze();
+                }
+                return _evenNoiseBrush;
+            }
+        }
+
         private static double Hash(int x, int y, int seed)
         {
             unchecked
