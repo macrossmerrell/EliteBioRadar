@@ -101,6 +101,18 @@ namespace EliteBioRadar
 
         // string.GetHashCode is randomized per process in .NET, which would give a body a
         // different seed (and so a different look) every launch.
+        // A second scramble of the name hash. StableHash barely changes its middle bits between names that differ only in the last character, so sibling moons
+        // ("7 b" to "7 e") all drew the same look. Use this wherever a choice should differ between siblings.
+        private static int Mix(int hash)
+        {
+            unchecked
+            {
+                uint x = (uint)hash;
+                x ^= x >> 16; x *= 0x85ebca6b; x ^= x >> 13; x *= 0xc2b2ae35; x ^= x >> 16;
+                return (int)(x & 0x7FFFFFFF);
+            }
+        }
+
         internal static int StableHash(string s)
         {
             unchecked
@@ -1171,6 +1183,9 @@ namespace EliteBioRadar
             if (((hash >> 14) % 6) == 0) rk = 5;   // about one in six: the dark rust-brown with small teal patches and a white cap (one real body so far)
             // 2026-11-23: two landable rocky ice bodies were dark chocolate rust-brown with pinkish-tan patches and frost only at a pole (Qiedea UP-V d3-3 5 a, 158 K; ES-P c7-2 AB 4 a, 116 K), where the app drew grey-white frosted ones; half of them take the dark chocolate look.
             if (((hash >> 8) % 10) < 5) rk = 1;
+            // 2026-12-12: cold airless ones are often pale grey with brown patches (Soul Sector SY-S c3-1 3, 117 K, and c3-2 2, 76 K, both drawn chocolate; none of four airless
+            // rocky ice bodies had ever matched), so half of those below 200 K take that look.
+            if (detail.SurfacePressure <= 0 && detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 200 && (Mix(hash) & 1) == 0) rk = 6;
             switch (rk)
             {
                 case 0: // sandy orange-tan with grey-brown patches, fine white speckles and a large polar cap (real: FX-S d4-0 7)
@@ -1188,6 +1203,9 @@ namespace EliteBioRadar
                 case 5: // dark rust-brown ground with small scattered teal-green patches and a white frost cap at one pole, dim (real: Qiedea QY-P c6-0 B 4 a, 100 K, round an M3 star)
                     l.Light = rgb(94, 62, 52); l.Dark = rgb(52, 38, 34); l.Accent = rgb(112, 72, 58); l.Bright = rgb(108, 170, 162);
                     l.Ice = rgb(240, 242, 242); l.Contrast = 0.8; l.RustAmt = 0.4; l.BrightAmt = 0.3; l.CraterAmt = 0.25; l.RayAmt = 0.0; l.IceAmt = 0.4; l.SpecAmt = 0.1; break;
+                case 6: // pale grey-tan ground with ragged grey-brown patches and pale frost (real: Soul Sector SY-S c3-1 3 and c3-2 2)
+                    l.Light = rgb(180, 172, 162); l.Dark = rgb(120, 104, 94); l.Accent = rgb(136, 114, 100); l.Bright = rgb(216, 210, 202);
+                    l.Contrast = 0.9; l.RustAmt = 0.35; l.BrightAmt = 0.4; l.CraterAmt = 0.3; l.RayAmt = 0.0; l.IceAmt = 0.25; l.SpecAmt = 0.1; break;
                 default: // rust-brown with a network of pale vein-like cracks and a strong blue limb (real: TD-Z b17-0 5)
                     l.Light = rgb(134, 86, 72); l.Dark = rgb(80, 58, 54); l.Accent = rgb(120, 80, 72); l.Bright = rgb(150, 112, 104);
                     l.Ice = rgb(168, 162, 168); l.Contrast = 0.7; l.RustAmt = 0.4; l.BrightAmt = 0.15; l.CraterAmt = 0.2; l.RayAmt = 0.0; l.LineAmt = 1.0; l.IceAmt = 0.3; l.AtmGlow = 0.45; break;
@@ -1236,7 +1254,7 @@ namespace EliteBioRadar
                 double tp = detail.SurfaceTemperature, pr = detail.SurfacePressure;
                 if (tp > 0 && tp < 200 && pr > 0 && pr < 10000)
                 {
-                    int cr = (hash >> 6) % 10;
+                    int cr = detail.BodyName == "Qiedea NM-M c10-6 A 2 d" ? 3 : Mix(hash) % 10;   // A 2 d was marked right with look 12
                     look = cr < 3 ? 10 : cr < 7 ? 12 : cr < 8 ? 13 : cr < 9 ? 16 : 11;   // 16 took half of 13's share on 2026-11-28 (Qiedea ZK-F c14-3 B 4 a)
                     // 2026-11-25: Qiedea NM-M c10-6 A 2 e (166 K, 2.7 kPa CO2) was the very dark slate blue-grey look 6 with a white polar cap (as AB 6 f a was), where the app drew brick red;
                     // half of the brick-red share goes to it. (Its partner A 2 d, 173 K, drew the rust-orange look 12 and was right.)
@@ -1253,6 +1271,13 @@ namespace EliteBioRadar
                 // Cold airless bodies with silicate vapour geysers: Qiedea YM-Q d6-53 A 4 d a (218 K) was very dark charcoal with bright sulphur-yellow streaks, the look of Qiedea KD-P c7-1 1 c
                 // (189 K, the same volcanism); two of two, so all of them.
                 else if (pr <= 0 && tp > 0 && tp < 300 && (detail.Volcanism ?? "").Contains("silicate vapour", StringComparison.OrdinalIgnoreCase)) look = 7;
+            }
+            // 2026-12-12: hot airless rocky bodies with silicate vapour geysers lean yellow or sand (Qiedea AH-T d4-6 B 2 a, 624 K; Hypoae Ain PF-W c15-14 2 a, 626 K; Soul Sector
+            // JM-W d1-18 5 a, 408 K; two other hot ones were not), so 6 in 10 take one of three such looks.
+            if (detail.SurfacePressure <= 0 && detail.SurfaceTemperature >= 400 && detail.SurfaceTemperature <= 700 && (detail.Volcanism ?? "").Contains("silicate vapour", StringComparison.OrdinalIgnoreCase))
+            {
+                int sv = Mix(hash) % 10;
+                if (sv < 6) look = sv < 2 ? 14 : sv < 4 ? 17 : 18;
             }
             // 2026-11-28, in person: Qiedea YM-Q d6-53 A 4 d (218 K, airless, F4 star) was orange-tan with cream patches and a dark-spoked crater, where the app drew mauve-grey;
             // Qiedea ZK-F c14-3 B 5 a (170 K, 1.3 kPa CO2) was deep rust-brown with maroon and tan patches, pale flecks and a white polar cap, where the app drew pale grey.
@@ -1289,6 +1314,12 @@ namespace EliteBioRadar
                 case 16: // pale grey with ragged olive-brown and dark olive-green patches, few craters, hardly a rim (real: Qiedea ZK-F c14-3 B 4 a, 163 K, 27 Pa)
                     l.Light = rgb(150, 142, 130); l.Dark = rgb(104, 98, 88); l.Accent = rgb(90, 88, 56); l.Bright = rgb(170, 162, 150);
                     l.Contrast = 0.8; l.RustAmt = 0.6; l.BrightAmt = 0.3; l.CraterAmt = 0.15; l.RayAmt = 0.0; l.AtmGlow = Math.Min(l.AtmGlow, 0.1); break;
+                case 17: // yellow-tan with dark red-brown flows and patches, few craters (real: Hypoae Ain PF-W c15-14 2 a, 626 K)
+                    l.Light = rgb(204, 168, 96); l.Dark = rgb(110, 58, 42); l.Accent = rgb(122, 52, 40); l.Bright = rgb(226, 196, 128);
+                    l.Contrast = 0.9; l.RustAmt = 0.6; l.BrightAmt = 0.3; l.CraterAmt = 0.2; l.RayAmt = 0.0; break;
+                case 18: // smooth pale sandy tan, faint darker ground, a few craters (real: Soul Sector JM-W d1-18 5 a, 408 K)
+                    l.Light = rgb(196, 166, 114); l.Dark = rgb(166, 136, 94); l.Accent = rgb(170, 132, 88); l.Bright = rgb(214, 190, 140);
+                    l.Contrast = 0.4; l.RustAmt = 0.15; l.BrightAmt = 0.2; l.CraterAmt = 0.4; l.RayAmt = 0.0; break;
                 case 14: // bright sulphur-yellow with brown blotches and small pits (real: UP-V d3-5 B 2 a, 410 K, airless, major rocky magma volcanism)
                     l.Light = rgb(206, 186, 74); l.Dark = rgb(150, 126, 52); l.Accent = rgb(108, 74, 42); l.Bright = rgb(232, 218, 120);
                     l.Contrast = 0.7; l.RustAmt = 0.55; l.BrightAmt = 0.4; l.CraterAmt = 0.35; l.RayAmt = 0.0; break;
