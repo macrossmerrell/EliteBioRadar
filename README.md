@@ -38,22 +38,74 @@ Also built in: opt-in [EDSM upload](#edsm-integration), opt-in [screenshot conve
 
 The tab bar switches automatically between six modes based on what you're actually doing. Click a tab to override it manually — it stays put until something real changes (a new target, a jump, landing).
 
-- **🛰️ RADAR** — your boots-on-the-ground and low-altitude instrument. Colony-exclusion range rings around organisms you've scanned, scan dots that change color through the Log → Sample → Sample → Analyse sequence, geological site markers, and a dashed ship-departure-range ring, on foot and in the SRV, so you know how far you can wander before your ship leaves. A **ship event chip** at the top centre announces what you just did (gear, lights, cargo scoop, hardpoints, night vision, SRV drive assist and brake, boarding, liftoff and more), and on foot a persistent **hazard chip** shows overheating, freezing, low oxygen or low health with the live reading until the danger passes.
-- **☀️ STAR** — a live, shader-drawn star (with dedicated looks for white dwarfs, neutron stars and black holes), class, solar mass, age, temperature, radius, rings, habitable zone. Shows a "fuel scooping" title while you're scooping.
-- **🪐 PLANET** — a live, GPU-rendered planet instead of a flat icon: gas giants, thick-atmosphere worlds, landable and airless worlds (including rocky ice) and rings are drawn by pixel shaders, with craters and rays, frost, atmosphere glow scaled to actual surface pressure, and colour that follows the star's light for hot blue-white stars. Class, gravity, atmosphere, bio/geo/mining signal counts, scan-state tag, DSS composition once mapped. A "D" badge marks a body someone else discovered first; an "M" badge marks one someone else already mapped — both read from your own journal history, so they never credit another commander for something you did yourself. An optional **Gravity Warning** flags a landable body's gravity in a caution colour once it meets or exceeds a threshold you set. On software-only rendering it falls back to the older CPU render. See [Planet rendering](#planet-rendering).
-- **⛛ DEORBIT / ⤒ LAUNCH** — takes over while you're descending or launching: a glide-path scene using the same rendered planet as the Planet tab, with a ship that follows your telemetry-derived altitude and vertical speed instead of a fixed-duration animation (drawn once per display frame, so it stays smooth). Holds on a neutral state until it actually knows which direction you're going. A **hyperspace jump from a planet** plays here too: target alignment and lock, the charge ring, the 3-2-1-0 countdown once the jump starts, then the flash and the hyperspace tunnel until you arrive.
-- **📡 FSS SCANNER** — takes over while the FSS scanner is open: an orbital overview with the star at center and every resolved planet placed on a distance-ranked ring, zooming into a planet's own moons once you resolve one. The manifest sorts live by real designation (stars first, then planets by star letter and number).
-- **🧭 DESTINATION** — live jump range from your ship's actual stats and current fuel, the full plotted route, a hop counter and progress bar, a fuel check for every jump ahead, and route progress that survives a restart. Choosing the next system while you're on a planet, or from the cockpit panel in space, brings it up; clearing the route sends a planet back to the radar.
+A left-side **Biological & Geological Sites** panel and a right-side **Bio Survey** sidebar sit alongside, with per-organism payout figures, wiki links, and a First Footfall indicator.
 
-A left-side **Biological & Geological Sites** panel and a right-side **Bio Survey** sidebar stay available throughout, with per-organism payout figures, wiki links, and a First Footfall indicator.
+#### 🛰️ RADAR
 
-| RADAR | STAR |
+Your boots-on-the-ground and low-altitude instrument.
+
+- **Organisms** — colony-exclusion range rings, with scan dots that change colour through Log → Sample → Sample → Analyse
+- **Geology** — markers for geological sites
+- **Your ship** — a dashed departure range ring, on foot and in the SRV, so you know how far you can wander before it leaves
+- **Ship events** — a chip at the top centre announces what you just did: gear, lights, cargo scoop, hardpoints, night vision, SRV drive assist and brake, boarding, liftoff and more
+- **Hazards** — on foot, a chip shows overheating, freezing, low oxygen or low health, with the live reading until the danger passes
+
+![Radar with three colony rings](screenshots/live/radar-bio-three-sites.png)
+
+#### ☀️ STAR
+
+A live, shader-drawn star, with dedicated looks for white dwarfs, neutron stars and black holes.
+
+- Class, solar mass, age, temperature, radius, rings and habitable zone
+- A "fuel scooping" title while you're scooping
+
+| Star tab | While scooping |
 |---|---|
-| ![Radar with three colony rings](screenshots/live/radar-bio-three-sites.png) | ![Star tab](screenshots/main-star.png) |
-| **PLANET** | **DESTINATION** |
-| ![Planet tab](screenshots/main-planet.png) | ![Destination tab](screenshots/main-destination.png) |
-| **FSS SCANNER** | **Fuel scooping** |
-| ![FSS scanner tab](screenshots/live/fss-scanner.png) | ![Star tab while scooping](screenshots/live/fuel-scooping-star-tab.png) |
+| ![Star tab](screenshots/main-star.png) | ![Star tab while scooping](screenshots/live/fuel-scooping-star-tab.png) |
+
+#### 🪐 PLANET
+
+A live, GPU-rendered planet instead of a flat icon.
+
+- **Rendering** — gas giants, thick-atmosphere, landable and airless worlds (including rocky ice) and rings are drawn by pixel shaders, with craters and rays, frost, atmosphere glow scaled to surface pressure, and colour that follows the light of hot blue-white stars. See [Planet rendering](#planet-rendering)
+- **Details** — class, gravity, atmosphere, bio / geo / mining signal counts, scan-state tag, and DSS composition once mapped
+- **"D" and "M" badges** — someone else discovered or mapped the body first. Both are checked against your own journal history, so your own work is never credited to another commander
+- **Gravity Warning** — optional caution colour once a landable body's gravity reaches the threshold you set
+
+On software-only rendering it falls back to the older CPU render.
+
+![Planet tab](screenshots/main-planet.png)
+
+#### ⛛ DEORBIT / ⤒ LAUNCH
+
+Takes over while you're descending or launching.
+
+- A glide-path scene using the same rendered planet as the Planet tab
+- The ship follows your telemetry-derived altitude and vertical speed, not a fixed-length animation
+- Holds on a neutral state until it knows which direction you're going
+- A **hyperspace jump from a planet** plays here too: target alignment and lock, charge ring, 3-2-1-0 countdown, then the flash and tunnel until you arrive
+
+![Deorbit scene](screenshots/live/deorbit.png)
+
+#### 📡 FSS SCANNER
+
+Takes over while the FSS scanner is open.
+
+- An orbital overview: star at the centre, every resolved planet on a distance-ranked ring
+- Zooms into a planet's moons once you resolve one
+- A manifest sorted by real designation (stars first, then planets by star letter and number)
+
+![FSS scanner tab](screenshots/live/fss-scanner.png)
+
+#### 🧭 DESTINATION
+
+Your plotted route. It appears when you choose the next system from a planet or the cockpit panel; clearing the route sends a planet back to the radar.
+
+- Live jump range from your ship's actual stats and current fuel
+- The full route, with a hop counter and progress bar that survive a restart
+- A fuel check for every jump ahead
+
+![Destination tab](screenshots/main-destination.png)
 
 ---
 
