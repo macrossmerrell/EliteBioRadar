@@ -151,7 +151,7 @@ namespace EliteBioRadar
             {
                 if (shipAnchor != null)
                 {
-                    if (status.OnFoot)   // the departure range only applies on foot
+                    if (status.OnFoot || status.InSRV)   // the ship can leave while the commander walks or drives away
                         DrawShipDepartureRing(shipAnchor, status, cx, cy, r, pixelsPerMetre,
                             shipDepartureCrossed, shipDepartureThresholdMetres);
                     if (!shipDepartureCrossed)

@@ -1308,8 +1308,8 @@ namespace EliteBioRadar
                 }
             }
 
-            // On foot only: the game sends the ship away when the commander WALKS out of range, not when they drive off in the SRV (real: Qiedea YM-Q d6-27 ABC 2 c, the SRV
-            // went well past the range and the ship stayed down, but the radar had dropped its SHIP dot). A real departure still arrives as Liftoff PlayerControlled:false.
+            // Distance alone only counts on foot. In the SRV the ship has both stayed down well past the range (Qiedea YM-Q d6-27 ABC 2 c) and left (Soul Sector JM-W d1-18 5 a),
+            // so there the radar shows the ring but keeps the SHIP dot until the game reports the departure (Liftoff PlayerControlled:false).
             if (!ShipDepartureCrossed && ShipAnchor != null && status.OnFoot && status.HasPosition)
             {
                 double dist = DistanceMeters(status.Latitude, status.Longitude,
@@ -3080,6 +3080,7 @@ namespace EliteBioRadar
 
                         BackfillJournal(latest);
                         Log.Write($"JournalLoop: backfill done, {ScannedOrganisms.Count} organisms loaded");
+                        RestoreShipPosition(latest);
 
                         // Set the live-tail position to end-of-file HERE, right after
                         // BackfillJournal's own read of `latest` — not after the slower work
@@ -3164,6 +3165,39 @@ namespace EliteBioRadar
                 catch (Exception ex) { Log.Error("Journal live read", ex); }
 
                 Thread.Sleep(500);
+            }
+        }
+
+        // The ship may have been recalled, moved or sent away while the app was closed: the journal's last word on this body
+        // (a Touchdown, or an unmanned Liftoff) beats the position remembered in the cache.
+        private void RestoreShipPosition(string journalFile)
+        {
+            if (string.IsNullOrEmpty(CurrentBody)) return;
+            JObject? last = null;
+            foreach (var line in SafeReadAllLines(journalFile))
+            {
+                var o = TryParse(line); if (o == null) continue;
+                var ev = o.Value<string>("event");
+                if ((ev == "Touchdown" || ev == "Liftoff") && o.Value<bool?>("Taxi") != true &&
+                    string.Equals(o.Value<string>("Body"), CurrentBody, StringComparison.OrdinalIgnoreCase))
+                    last = o;
+            }
+            if (last == null) return;
+
+            if (last.Value<string>("event") == "Touchdown")
+            {
+                var lat = last.Value<double?>("Latitude");
+                var lon = last.Value<double?>("Longitude");
+                if (lat == null || lon == null) return;
+                ShipAnchor = new AnchorPoint { Latitude = lat.Value, Longitude = lon.Value };
+                ScanCache.SaveShipAnchor(CurrentBody, lat.Value, lon.Value);
+                ShipDepartureCrossed = false;
+                Log.Write($"RestoreShipPosition: ship on '{CurrentBody}' at {lat},{lon}");
+            }
+            else if (last.Value<bool?>("PlayerControlled") == false)
+            {
+                ShipDepartureCrossed = true;
+                Log.Write($"RestoreShipPosition: ship has departed '{CurrentBody}'");
             }
         }
 
