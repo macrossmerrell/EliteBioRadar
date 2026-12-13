@@ -219,6 +219,7 @@ A live orrery of the current system, opened from the orbit icon in the top bar.
 ### Animations
 Short full-panel animations that mark game events, routed to one or both of two surfaces: the main window and the **System Notifications** window (a resizable window of its own, for a second monitor or a spot beside the game).
 
+- **Driven by your game** — animations are triggered and filled in from the files Elite Dangerous writes as you play (the journal, `Status.json`, `NavRoute.json` and `Market.json`), so the names, figures and what happens on screen reflect your ship, system and actions
 - **Per-animation routing** — **Notification Settings** (from the Settings panel) lists every animation with a tick box for each window: both, either, or neither (off). Changes apply straight away, and **Play** previews any animation with sample data
 
 ![Notification Settings window](screenshots/notification-settings.png)
