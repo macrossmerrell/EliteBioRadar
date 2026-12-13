@@ -2996,6 +2996,16 @@ namespace EliteBioRadar
             var detailsByName = new Dictionary<string, BodyScanDetail?>(StringComparer.OrdinalIgnoreCase);
             foreach (var name in resolved) detailsByName[name] = watcher.GetKnownBodyDetail(name);
 
+            // A star can sit where a planet would ("3", with its own "3 a", "3 b" ...). It belongs in the numbered list, and the bodies
+            // round it are its moons for this screen, although their Parents name a Star, not a Planet.
+            var subStarIds = detailsByName.Values
+                .Where(d => d is { IsStar: true } && IsNumberedBody(d.BodyName, watcher.StarSystem))
+                .Select(d => d!.BodyID).ToHashSet();
+            var moonBodies = resolved
+                .Where(n => detailsByName.GetValueOrDefault(n) is { } d && (d.IsMoon || subStarIds.Contains(d.ParentBodyID)))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool IsTopStar(string n) => detailsByName.GetValueOrDefault(n) is { IsStar: true } d && !IsNumberedBody(d.BodyName, watcher.StarSystem);
+
             // Auto-zoom — see the class comment above. Whatever was scanned last decides, with
             // one addition: if 5 seconds pass with no further moon of the zoomed planet
             // resolving, it drops back to the overview on its own instead of sitting zoomed on
@@ -3007,20 +3017,20 @@ namespace EliteBioRadar
             {
                 foreach (var name in resolved)
                     if (!_fssResolvedAt.ContainsKey(name)) _fssResolvedAt[name] = now;
-                if (lastDetail != null && lastDetail.IsMoon) _fssLastMoonScanAt = now;
+                if (lastResolved != null && moonBodies.Contains(lastResolved)) _fssLastMoonScanAt = now;
                 _fssLastResolvedCount = resolved.Count;
             }
             BodyScanDetail? zoomPlanet = null;
-            if (lastDetail != null && lastDetail.IsMoon && (now - _fssLastMoonScanAt).TotalSeconds <= 5)
+            if (lastDetail != null && moonBodies.Contains(lastResolved!) && (now - _fssLastMoonScanAt).TotalSeconds <= 5)
                 zoomPlanet = detailsByName.Values.FirstOrDefault(d => d != null && d.BodyID == lastDetail.ParentBodyID);
 
             fssScannerCanvas.Children.Clear();
             fssScannerCanvas.Children.Add(MakeGridBackground(620, 580));
 
             if (zoomPlanet != null)
-                RenderFssZoomedPlanet(watcher, zoomPlanet, resolved, detailsByName, now);
+                RenderFssZoomedPlanet(watcher, zoomPlanet, resolved, detailsByName, moonBodies, now);
             else
-                RenderFssOverview(watcher, resolved, detailsByName, total, now);
+                RenderFssOverview(watcher, resolved, detailsByName, moonBodies, total, now);
 
             // ---- manifest — always the full system, independent of the canvas's zoom state ----
             fssManifestCount.Text = $"{resolved.Count} / {(total > 0 ? total.ToString() : "?")}";
@@ -3113,16 +3123,17 @@ namespace EliteBioRadar
                 return val;
             }
             var starNames = resolved
-                .Where(n => detailsByName.GetValueOrDefault(n)?.IsStar == true)
-                .OrderBy(n => DesignationKey(n).prefixLen).ThenBy(n => DesignationKey(n).prefix, StringComparer.Ordinal)
+                .Where(IsTopStar)
+                .OrderByDescending(n => EliteWatcherService.GetShortBodyName(n, watcher.StarSystem) == n)   // the primary carries the system's own name
+                .ThenBy(n => DesignationKey(n).prefixLen).ThenBy(n => DesignationKey(n).prefix, StringComparer.Ordinal)
                 .ToList();
             var starName = starNames.FirstOrDefault();
             var planetNames = resolved
-                .Where(n => detailsByName.GetValueOrDefault(n)?.IsStar != true && detailsByName.GetValueOrDefault(n)?.IsMoon != true)
+                .Where(n => !IsTopStar(n) && !moonBodies.Contains(n))
                 .OrderBy(n => DesignationKey(n).prefixLen).ThenBy(n => DesignationKey(n).prefix, StringComparer.Ordinal).ThenBy(n => DesignationKey(n).number)
                 .ToList();
             var moonsByParentId = resolved
-                .Where(n => detailsByName.GetValueOrDefault(n)?.IsMoon == true)
+                .Where(n => moonBodies.Contains(n))
                 .GroupBy(n => detailsByName[n]!.ParentBodyID)
                 .ToDictionary(g => g.Key, g => g
                     .OrderBy(MoonLetterKey)
@@ -3138,18 +3149,24 @@ namespace EliteBioRadar
             {
                 rows.Add(("PRIMARY STAR", "awaiting scan…", 0, 0, 0, false, false, false));
             }
+            // Moons of moons ("5 f a") follow their own parent.
+            void AddMoonRows(int parentId)
+            {
+                if (!moonsByParentId.TryGetValue(parentId, out var moons)) return;
+                foreach (var m in moons)
+                {
+                    var md = detailsByName.GetValueOrDefault(m);
+                    rows.Add((EliteWatcherService.GetShortBodyName(m, watcher.StarSystem).ToUpperInvariant(), RowSub(md),
+                        md?.BioSignalCount ?? 0, md?.GeoSignalCount ?? 0, md?.MiningSignalCount ?? 0, md?.IsStar == true, true, true));
+                    if (md != null && md.BodyID != parentId) AddMoonRows(md.BodyID);
+                }
+            }
             foreach (var p in planetNames)
             {
                 var d = detailsByName.GetValueOrDefault(p);
                 rows.Add((EliteWatcherService.GetShortBodyName(p, watcher.StarSystem).ToUpperInvariant(), RowSub(d),
-                    d?.BioSignalCount ?? 0, d?.GeoSignalCount ?? 0, d?.MiningSignalCount ?? 0, false, true, false));
-                if (d != null && moonsByParentId.TryGetValue(d.BodyID, out var moons))
-                    foreach (var m in moons)
-                    {
-                        var md = detailsByName.GetValueOrDefault(m);
-                        rows.Add((EliteWatcherService.GetShortBodyName(m, watcher.StarSystem).ToUpperInvariant(), RowSub(md),
-                            md?.BioSignalCount ?? 0, md?.GeoSignalCount ?? 0, md?.MiningSignalCount ?? 0, false, true, true));
-                    }
+                    d?.BioSignalCount ?? 0, d?.GeoSignalCount ?? 0, d?.MiningSignalCount ?? 0, d?.IsStar == true, true, false));
+                if (d != null) AddMoonRows(d.BodyID);
             }
             // Generic unresolved placeholders (unknown identity, so unnumbered position among
             // the sorted list above isn't meaningful) always trail at the end.
@@ -3168,17 +3185,24 @@ namespace EliteBioRadar
                 fssManifestStack.Children.Add(MakeManifestRow(row.title, row.sub, row.bio, row.geo, row.mining, row.isStar, row.resolved, row.isMoon));
         }
 
+        // True for a body in a numbered position ("3", "A 2", "AB 1 a"), as opposed to the primary or a lettered companion star.
+        internal static bool IsNumberedBody(string name, string starSystem)
+        {
+            var shortName = EliteWatcherService.GetShortBodyName(name, starSystem);
+            return shortName != name && shortName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(t => t.All(char.IsDigit));
+        }
+
         // System-wide view: star fixed at centre, every planet (resolved or not, moons
         // excluded entirely here) gets a dot on one of the available distance rings — see
         // RenderFssOverview's rank-based ring assignment.
         private void RenderFssOverview(EliteWatcherService watcher, IReadOnlyList<string> resolved,
-            Dictionary<string, BodyScanDetail?> detailsByName, int total, DateTime now)
+            Dictionary<string, BodyScanDetail?> detailsByName, HashSet<string> moonBodies, int total, DateTime now)
         {
             const double cx = 310, cy = 290, maxR = 250;
             // Planets only — moons never land here (see planetNames below), so slot count alone
             // decides how many rings are worth drawing. More rings when there's more to spread
             // out, capped so the innermost ones don't crowd the star.
-            int knownMoonCountForRings = resolved.Count(n => detailsByName.GetValueOrDefault(n)?.IsMoon == true);
+            int knownMoonCountForRings = resolved.Count(moonBodies.Contains);
             int totalPlanetSlotsForRings = Math.Max(0, total - 1 - knownMoonCountForRings);
             int rings = Math.Clamp(totalPlanetSlotsForRings, 5, 9);
             for (int r = 1; r <= rings; r++)
@@ -3194,7 +3218,7 @@ namespace EliteBioRadar
                 fssScannerCanvas.Children.Add(ring);
             }
 
-            var starName = resolved.FirstOrDefault(n => detailsByName.GetValueOrDefault(n)?.IsStar == true);
+            var starName = resolved.FirstOrDefault(n => detailsByName.GetValueOrDefault(n)?.IsStar == true && !IsNumberedBody(n, watcher.StarSystem));
             bool starResolved = starName != null;
 
             AddFssFlashRing(fssScannerCanvas, cx, cy, starName != null ? FssFlashLife(starName, now) : 0, 6);
@@ -3210,8 +3234,8 @@ namespace EliteBioRadar
             // Planets only — moons resolve into their parent's zoomed view instead, never onto
             // these system-wide rings, so they can't crowd out unrelated planets several times
             // further out.
-            var planetNames = resolved.Where(n => n != starName && detailsByName.GetValueOrDefault(n)?.IsMoon != true).ToList();
-            int knownMoonCount = resolved.Count(n => detailsByName.GetValueOrDefault(n)?.IsMoon == true);
+            var planetNames = resolved.Where(n => n != starName && !moonBodies.Contains(n)).ToList();
+            int knownMoonCount = resolved.Count(moonBodies.Contains);
             int totalPlanetSlots = Math.Max(0, total - 1 - knownMoonCount);
 
             // Ring assignment by RANK among this system's own known distances, not fixed
@@ -3271,7 +3295,7 @@ namespace EliteBioRadar
                 // Small tick mark for a planet with at least one already-resolved moon, so the
                 // overview hints there's more here without drawing the moons themselves.
                 if (isResolved && detail != null &&
-                    resolved.Any(n => detailsByName.GetValueOrDefault(n) is { IsMoon: true } m && m.ParentBodyID == detail.BodyID))
+                    resolved.Any(n => moonBodies.Contains(n) && detailsByName.GetValueOrDefault(n)?.ParentBodyID == detail.BodyID))
                 {
                     var tick = new Ellipse { Width = 3, Height = 3, Fill = InfoDimBrush };
                     Canvas.SetLeft(tick, x + 7);
@@ -3296,7 +3320,7 @@ namespace EliteBioRadar
         // for "how many moons does this planet have," so unlike the overview there are no
         // placeholder dots for unresolved moons — just what's actually been scanned so far.
         private void RenderFssZoomedPlanet(EliteWatcherService watcher, BodyScanDetail planet,
-            IReadOnlyList<string> resolved, Dictionary<string, BodyScanDetail?> detailsByName, DateTime now)
+            IReadOnlyList<string> resolved, Dictionary<string, BodyScanDetail?> detailsByName, HashSet<string> moonBodies, DateTime now)
         {
             const double cx = 310, cy = 290, maxR = 220;
             const int rings = 3;
@@ -3319,7 +3343,7 @@ namespace EliteBioRadar
             Canvas.SetTop(planetDot, cy - 8);
             fssScannerCanvas.Children.Add(planetDot);
 
-            var moonNames = resolved.Where(n => detailsByName.GetValueOrDefault(n) is { IsMoon: true } m && m.ParentBodyID == planet.BodyID).ToList();
+            var moonNames = resolved.Where(n => moonBodies.Contains(n) && detailsByName.GetValueOrDefault(n)?.ParentBodyID == planet.BodyID).ToList();
             for (int i = 0; i < moonNames.Count; i++)
             {
                 int ring = (i % rings) + 1;

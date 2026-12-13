@@ -358,7 +358,7 @@ namespace EliteBioRadar
             // body, and adds nothing by being shown. Filtered by an exact name match against the
             // claimed parent's own Rings list rather than a name-suffix guess.
             var earlyById = bodies.Where(b => b.BodyID >= 0).GroupBy(b => b.BodyID).ToDictionary(g => g.Key, g => g.First());
-            bodies = bodies.Where(b => !(b.IsMoon && earlyById.TryGetValue(b.ParentBodyID, out var maybeParent)
+            bodies = bodies.Where(b => !(!b.IsStar && earlyById.TryGetValue(b.ParentBodyID, out var maybeParent)
                 && maybeParent.Rings.Any(r => string.Equals(r.Name, b.BodyName, StringComparison.OrdinalIgnoreCase)))).ToList();
 
             // Bodies that genuinely orbit EACH OTHER (binary/trinary/...): same barycenter AND a
@@ -425,7 +425,7 @@ namespace EliteBioRadar
                 foreach (var s in stars)
                 {
                     bool hasOwnChildren = bodies.Any(b => !b.IsStar && RootStarBodyId(b, byId) == s.BodyID);
-                    if (OrbitsAnotherStar(s) && !hasOwnChildren) attachedStars.Add(s); else rootStars.Add(s);
+                    if (IsSubStar(s, byId) || (OrbitsAnotherStar(s) && !hasOwnChildren)) attachedStars.Add(s); else rootStars.Add(s);
                 }
 
                 // Root stars that are genuine binary/trinary PEERS — share a barycenter with no
@@ -456,7 +456,7 @@ namespace EliteBioRadar
                     UIElement BuildOneStarSection(BodyScanDetail s)
                     {
                         var owned = bodies.Where(b => !b.IsStar && RootStarBodyId(b, byId) == s.BodyID).ToList();
-                        var attachedHere = attachedStars.Where(a => a.ParentBodyID == s.BodyID).ToList();
+                        var attachedHere = attachedStars.Where(a => RootStarBodyId(a, byId) == s.BodyID).ToList();
                         return BuildStarSection(s, owned, byId, attachedStars: attachedHere);
                     }
 
@@ -557,14 +557,23 @@ namespace EliteBioRadar
                 new System.Windows.Point(0, 0.5), new System.Windows.Point(1, 0.5)),
         };
 
+        // A star sitting where a planet would ("3", with its own "3 a", "3 b" ...): it is listed among the numbered bodies of the star it
+        // orbits, not given a section of its own, and the bodies round it are shown as its moons (their Parents name a Star, not a Planet).
+        private bool IsSubStar(BodyScanDetail s, Dictionary<int, BodyScanDetail> byId) =>
+            s.IsStar && s.ParentBodyID >= 0 && byId.TryGetValue(s.ParentBodyID, out var p) && p.IsStar
+            && MainWindow.IsNumberedBody(s.BodyName, _watcher.StarSystem);
+
+        private bool IsSatellite(BodyScanDetail b, Dictionary<int, BodyScanDetail> byId) =>
+            b.IsMoon || (!b.IsStar && byId.TryGetValue(b.ParentBodyID, out var p) && IsSubStar(p, byId));
+
         // Walks a moon's ParentBodyID chain up through any intermediate moons (a moon can
         // itself have a moon) until it reaches a top-level planet, then returns THAT planet's
         // own ParentBodyID — which the real journal schema always bottoms out at a star.
-        private static int RootStarBodyId(BodyScanDetail body, Dictionary<int, BodyScanDetail> byId)
+        private int RootStarBodyId(BodyScanDetail body, Dictionary<int, BodyScanDetail> byId)
         {
             var current = body;
             int guard = 0;
-            while (current.IsMoon && guard++ < 12)
+            while ((IsSatellite(current, byId) || IsSubStar(current, byId)) && guard++ < 12)
             {
                 if (!byId.TryGetValue(current.ParentBodyID, out var parent)) break;
                 current = parent;
@@ -948,7 +957,7 @@ namespace EliteBioRadar
             // via the same BodyOrderKey as any planet — their own short name ("1", "2", ...) is
             // exactly what tells the player it's just another orbiting body, so it needs to
             // actually sit among them, not off on its own.
-            var planetsOnly = owned.Where(b => !b.IsMoon && !b.IsBelt)
+            var planetsOnly = owned.Where(b => !IsSatellite(b, byId) && !b.IsBelt)
                 .Concat(attachedStars ?? Enumerable.Empty<BodyScanDetail>())
                 .OrderBy(BodyOrderKey).ToList();
             var beltsOnly = owned.Where(b => !b.IsMoon && b.IsBelt)
@@ -962,7 +971,7 @@ namespace EliteBioRadar
                     : -1; // no real ring distance found — append at the end rather than guess
                 if (insertAt < 0) topLevel.Add(belt); else topLevel.Insert(insertAt, belt);
             }
-            var childrenByParent = owned.Where(b => b.IsMoon).ToLookup(b => b.ParentBodyID);
+            var childrenByParent = owned.Where(b => IsSatellite(b, byId)).ToLookup(b => b.ParentBodyID);
 
             // "Asteroid Belt 1"/"Asteroid Belt 2" — numbered in this same real display order,
             // not by the raw "<ring name> Cluster N" body name, which is what used to show as
@@ -1028,7 +1037,7 @@ namespace EliteBioRadar
                     // Attached star (see class comment) — its own compact star-styled card, not
                     // the planet-card pipeline below (PlanetClass/gravity/materials are all
                     // planet-only fields a star's own Scan event never carries).
-                    if (b.IsStar) { wrap.Children.Add(BuildAttachedStarCard(b)); continue; }
+                    if (b.IsStar) { wrap.Children.Add(BuildBodyGroup(b, hz, childrenByParent, beltNumbers)); continue; }
 
                     // Co-orbiting bodies that are both being shown travel as ONE unit — a bracket
                     // line above their cards — so the WrapPanel can never split them across rows.
@@ -1249,7 +1258,13 @@ namespace EliteBioRadar
             double width = b.IsBelt ? 84 : 210;
             var stack = new StackPanel { Width = width, Margin = new Thickness(0, 0, 10, 14) };
             int beltNumber = beltNumbers.TryGetValue(b.BodyName, out var bn) ? bn : 0;
-            stack.Children.Add(BuildCard(b, hz, beltNumber));
+            if (b.IsStar)
+            {
+                var starCard = (FrameworkElement)BuildAttachedStarCard(b);
+                starCard.Margin = new Thickness(0);   // the group supplies the spacing
+                stack.Children.Add(starCard);
+            }
+            else stack.Children.Add(BuildCard(b, hz, beltNumber));
 
             var moons = childrenByParent[b.BodyID].OrderBy(MoonLetterKey).ThenBy(m => m.SemiMajorAxis).ToList();
             if (moons.Count > 0)

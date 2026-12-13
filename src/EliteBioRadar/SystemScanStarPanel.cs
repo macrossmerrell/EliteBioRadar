@@ -123,8 +123,9 @@ namespace EliteBioRadar
             }
 
             // What orbits it: planets (moons sit under them), belts, and stars that orbit it.
-            var planets = _detailBodies.Where(x => !x.IsStar && !x.IsBelt && !x.IsMoon && RootStarBodyId(x, byId) == b.BodyID).OrderBy(x => x.SemiMajorAxis).ToList();
-            var moons = _detailBodies.Count(x => !x.IsStar && !x.IsBelt && x.IsMoon && RootStarBodyId(x, byId) == b.BodyID);
+            bool subStar = IsSubStar(b, byId);   // a star in a numbered position: what goes round it are its moons
+            var planets = _detailBodies.Where(x => !x.IsStar && !x.IsBelt && (subStar ? x.ParentBodyID == b.BodyID : !IsSatellite(x, byId) && RootStarBodyId(x, byId) == b.BodyID)).OrderBy(x => x.SemiMajorAxis).ToList();
+            var moons = _detailBodies.Count(x => !x.IsStar && !x.IsBelt && !subStar && IsSatellite(x, byId) && RootStarBodyId(x, byId) == b.BodyID);
             var belts = b.Rings.Where(r => r.Name.Contains("Belt", StringComparison.OrdinalIgnoreCase)).ToList();
             var rings = b.Rings.Where(r => !r.Name.Contains("Belt", StringComparison.OrdinalIgnoreCase)).ToList();
             var subStars = _detailBodies.Where(x => x.IsStar && x.ParentBodyID == b.BodyID).ToList();
@@ -132,7 +133,7 @@ namespace EliteBioRadar
             {
                 s.Children.Add(DSection("ORBITING IT"));
                 var parts = new List<string>();
-                if (planets.Count > 0) parts.Add($"{planets.Count} planet{(planets.Count == 1 ? "" : "s")}");
+                if (planets.Count > 0) parts.Add($"{planets.Count} {(subStar ? "moon" : "planet")}{(planets.Count == 1 ? "" : "s")}");
                 if (moons > 0) parts.Add($"{moons} moon{(moons == 1 ? "" : "s")}");
                 if (belts.Count > 0) parts.Add($"{belts.Count} belt{(belts.Count == 1 ? "" : "s")}");
                 if (subStars.Count > 0) parts.Add($"{subStars.Count} star{(subStars.Count == 1 ? "" : "s")}");
