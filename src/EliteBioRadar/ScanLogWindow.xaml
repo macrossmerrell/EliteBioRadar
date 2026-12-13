@@ -120,6 +120,11 @@
                     <TextBlock x:Name="txtTabPhenomena" Text="PHENOMENA" Foreground="{DynamicResource Tb_4C7373}"
                                FontSize="12" FontWeight="Bold"/>
                 </Border>
+                <Border x:Name="tabTotals" Style="{StaticResource TabHeader}"
+                        MouseLeftButtonUp="TabTotals_Click">
+                    <TextBlock x:Name="txtTabTotals" Text="TOTALS" Foreground="{DynamicResource Tb_4C7373}"
+                               FontSize="12" FontWeight="Bold"/>
+                </Border>
                 <Border x:Name="tabJournals" Style="{StaticResource TabHeader}"
                         Margin="20,0,0,0" MouseLeftButtonUp="TabJournals_Click">
                     <TextBlock x:Name="txtTabJournals" Text="JOURNALS" Foreground="{DynamicResource Tb_4C7373}"
@@ -129,7 +134,7 @@
         </Border>
 
         <!-- RANGE — persists across every tab, including Journals -->
-        <Border Grid.Row="2" Background="{DynamicResource Tb_0A0F0F}" BorderBrush="{DynamicResource Tb_153636}"
+        <Border x:Name="rangeRow" Grid.Row="2" Background="{DynamicResource Tb_0A0F0F}" BorderBrush="{DynamicResource Tb_153636}"
                 BorderThickness="0,0,0,1" Padding="10,7">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -326,6 +331,11 @@
                     <StackPanel x:Name="phenomenaStack"/>
                 </ScrollViewer>
             </Grid>
+
+            <!-- TOTALS -->
+            <ScrollViewer x:Name="totalsPanel" Visibility="Collapsed" Style="{StaticResource ThinScrollViewer}">
+                <StackPanel x:Name="totalsStack" Margin="20,16,20,16"/>
+            </ScrollViewer>
 
             <!-- JOURNALS -->
             <StackPanel x:Name="journalsPanel" Visibility="Collapsed" Margin="20">

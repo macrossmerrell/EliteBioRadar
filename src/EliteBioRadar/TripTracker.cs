@@ -6,6 +6,15 @@ using Newtonsoft.Json;
 
 namespace EliteBioRadar
 {
+    // A trip put away by Start New Trip. Its biology is not stored: the Totals tab reads it from the journals between these two times.
+    public class PastTrip
+    {
+        public DateTime StartUtc { get; set; }
+        public DateTime EndUtc { get; set; }
+        public double ScanTotal { get; set; }
+        public int Bodies { get; set; }
+    }
+
     public class TripData
     {
         public DateTime TripStartUtc { get; set; } = DateTime.UtcNow;
@@ -13,6 +22,7 @@ namespace EliteBioRadar
         // not accumulated, so a later re-scan (e.g. a mapped-bonus update) corrects the same
         // body's entry instead of double-counting it. The trip total is just this dict's sum.
         public Dictionary<string, double> BodyValues { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<PastTrip> History { get; set; } = new();
     }
 
     // Resettable, cross-system "how much has this exploration trip earned so far" counter —
@@ -53,6 +63,8 @@ namespace EliteBioRadar
         public static double   TripTotal    { get { Load(); lock (_lock) return _data.BodyValues.Values.Sum(); } }
         public static int      TripBodyCount{ get { Load(); lock (_lock) return _data.BodyValues.Count; } }
 
+        public static List<PastTrip> History { get { Load(); lock (_lock) return _data.History.ToList(); } }
+
         public static void RecordScanValue(string bodyName, double estimatedValue)
         {
             if (string.IsNullOrEmpty(bodyName) || estimatedValue <= 0) return;
@@ -84,9 +96,13 @@ namespace EliteBioRadar
 
         public static void StartNewTrip()
         {
+            Load();
             lock (_lock)
             {
-                _data = new TripData { TripStartUtc = DateTime.UtcNow };
+                var history = _data.History;
+                if (_data.BodyValues.Count > 0 || DateTime.UtcNow - _data.TripStartUtc > TimeSpan.FromHours(1))
+                    history.Add(new PastTrip { StartUtc = _data.TripStartUtc, EndUtc = DateTime.UtcNow, ScanTotal = _data.BodyValues.Values.Sum(), Bodies = _data.BodyValues.Count });
+                _data = new TripData { TripStartUtc = DateTime.UtcNow, History = history };
                 _loaded = true;
                 Save();
                 Log.Write("TripTracker: new trip started");

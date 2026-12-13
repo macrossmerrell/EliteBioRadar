@@ -604,7 +604,7 @@ namespace EliteBioRadar
             resetBtn.MouseLeave += (_, __) => { resetBtn.BorderBrush = BorderC; resetTb.Foreground = TextMid; };
             resetBtn.MouseLeftButtonUp += (_, __) =>
             {
-                var result = MessageBox.Show(this, "Start a new trip? This resets the trip total to zero — your lifetime Earnings total in Settings is unaffected.",
+                var result = MessageBox.Show(this, "Start a new trip? The current trip is saved under Past Trips in the Scan Log, and the trip total restarts at zero.",
                     "Start New Trip", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (result == MessageBoxResult.Yes) { TripTracker.StartNewTrip(); Populate(); }
             };

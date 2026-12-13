@@ -139,6 +139,11 @@ namespace EliteBioRadar
             worldsPanel.Visibility    = tab == "worlds"    ? Visibility.Visible : Visibility.Collapsed;
             phenomenaPanel.Visibility = tab == "phenomena" ? Visibility.Visible : Visibility.Collapsed;
             journalsPanel.Visibility  = tab == "journals"  ? Visibility.Visible : Visibility.Collapsed;
+            totalsPanel.Visibility    = tab == "totals"    ? Visibility.Visible : Visibility.Collapsed;
+            rangeRow.Visibility       = tab == "totals"    ? Visibility.Collapsed : Visibility.Visible;   // totals are always trip and lifetime
+            txtTabTotals.Foreground   = tab == "totals"    ? BioAccent       : DimLabel;
+            tabTotals.BorderBrush     = tab == "totals"    ? BioAccent       : Brushes.Transparent;
+            if (tab == "totals") RenderTotals();
 
             txtTabBio.Foreground       = tab == "bio"       ? BioAccent       : DimLabel;
             txtTabGeo.Foreground       = tab == "geo"       ? GeoAccent       : DimLabel;
