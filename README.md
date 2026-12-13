@@ -44,7 +44,8 @@ Your boots-on-the-ground and low-altitude instrument.
 
 - **Organisms** — colony-exclusion range rings, with scan dots that change colour through Log → Sample → Sample → Analyse.
 - **Geology** — markers for geological sites.
-- **Your ship** — a dashed departure range ring, on foot and in the SRV, so you know how far you can wander before it leaves.
+- **Ship and SRV** — markers placed on the radar so you can find your way back.
+- **Ship departure ring** — a dashed ring showing how far you can wander, on foot or in the SRV, before your ship leaves.
 - **Ship events** — a chip at the top centre announces what you just did: gear, lights, cargo scoop, hardpoints, night vision, SRV drive assist and brake, boarding, liftoff, and more.
 - **Hazards** — on foot, a chip shows overheating, freezing, low oxygen, or low health, with the live reading until the danger passes.
 
@@ -125,7 +126,8 @@ Your plotted route. It appears when you choose the next system from a planet or 
 - **Ship event chip** — a small chip at the top centre of the radar announces ship, SRV and suit events as they happen (landing gear, headlights, cargo scoop, hardpoints, flight assist, silent running, shields, night vision, SRV drive assist / brake / high beam, boarding and leaving the ship or SRV, liftoff and touchdown, low fuel, overheating, being interdicted). Each has its own tone (on, off, movement, caution, danger).
 - **On-foot hazard chip** — while on foot, an overheating, freezing, low-oxygen, or low-health condition stays on screen with its live reading (temperature in K, oxygen and health as a percentage) until it clears, with cold shown in blues and heat in ambers and reds that deepen with severity; an **Injury Detected** event fires when your health drops.
 - Automatically takes over the info panel the instant Latitude/Longitude becomes available (on foot, ship on the surface, SRV, etc.).
-- **Ship and SRV markers** — where you left them, with the ship departure range ring shown as you near it, on foot or in the SRV.
+- **Ship and SRV markers** — placed on the radar where you left them, so you can find your way back.
+- **Ship departure ring** — appears as you near the edge of your ship's departure range, on foot or in the SRV, so you can turn back before it leaves.
 
 | On approach | Landed | Departure range |
 |---|---|---|
