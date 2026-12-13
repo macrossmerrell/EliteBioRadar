@@ -74,8 +74,15 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float polar2 = smoothstep(1.05, 1.42, abs(lat)) * 0.85;   // fade the fine detail out toward the pole, where the mapping streaks into a star: later and not fully, so the top is not a flat smooth cap
 
     // ---------------- terrain ----------------
-    float big   = TexE(ps * 0.8 * Mottle + Seed * 0.13).x;
-    float mid   = lerp(TexE(ps * 2.2 * Mottle + 0.31).y, 0.5, polar2);
+    // Patch shapes (2026-12-13, option C against real shots): the terrain is read through a warped copy of the surface so patches flow and swirl,
+    // edges are soft in places and sharp in others, bright patches gather in some areas, and large regions take a third tone.
+    // Rocky and high-metal bodies only (Crust.w): on the icy looks marked right it put blotches over smooth ice.
+    float shapes = Crust.w;
+    float2 warp = float2(TexE(ps + Seed * 0.07).x, TexE(ps + float2(0.5, 0.3) + Seed * 0.11).y) - 0.5;
+    warp += (float2(Tex(ps * 4.0 + 0.2).y, Tex(ps * 4.0 + 0.8).z) - 0.5) * 0.28;
+    float2 pw = ps + warp * 0.55 * (1.0 - polar) * shapes;
+    float big   = TexE(pw * 0.8 * Mottle + Seed * 0.13).x;
+    float mid   = lerp(TexE(pw * 2.2 * Mottle + 0.31).y, 0.5, polar2);
     float fine  = lerp(Tex(ps * 9.0 + 0.7).z, 0.5, polar2);
     float fine2 = lerp(Tex(ps * 17.0 + 0.2).x, 0.5, polar2);
     float reg   = lerp(big * 0.6 + mid * 0.4, 0.5, polar);
@@ -83,6 +90,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // Sharp-edged highlands vs basins, with ragged edges: the game's patches break up into fine fingers and islands (fine noise nudges the threshold).
     float edgeW = 0.04 + 0.10 / (0.5 + Contrast);
     float regE = reg + (fine - 0.5) * 0.16 + (fine2 - 0.5) * 0.09;
+    edgeW *= lerp(1.0, lerp(0.35, 4.0, smoothstep(0.38, 0.66, TexE(ps + 0.4 + Seed * 0.05).z)), shapes);
     float hl = smoothstep(0.50 - edgeW, 0.50 + edgeW, regE);
     // Less cloudy mottle (2026-12-12): icy crust looks keep their own Crust.z; the others are smoothed by 0.6. The lifting of the basins toward
     // the light tone is held back on high-contrast looks (none from Contrast 0.9 up), so strong dark patches are not washed out.
@@ -93,6 +101,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     base *= lerp(1.0, 0.86 + 0.28 * mid, saturate(Contrast + 0.25) * (1.0 - soft));   // low-contrast looks stay smooth; soft smooths it further
     base *= lerp(0.94 + 0.12 * fine2, 1.0, soft * 0.7);
     base = lerp(base, ColLight.rgb, lift * 0.45 * (1.0 - hl));   // smoothed looks: the basins are a fainter shade darker
+
+    float lg = TexE(pw * 0.5 + Seed * 0.31).y * 0.75 + TexE(pw * 2.0 + 0.6).z * 0.25;
+    float3 third = lerp(ColAccent.rgb, ColDark.rgb, 0.35);
+    base = lerp(base, third * (0.9 + 0.2 * mid), smoothstep(0.52, 0.60, lg + (fine - 0.5) * 0.10) * 0.65 * (1.0 - polar2) * shapes * saturate(Contrast * 1.6 - 0.4) * lerp(0.35, 1.0, saturate(RustAmt * 2.0)));
 
     // Rust streaks: contour lines of a warped field.
     float rz = Tex(ps * 3.0 * Mottle + float2(0.5, 0.1) + (mid - 0.5) * 0.6).z;
@@ -140,12 +152,12 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     base = lerp(base, ColIce.rgb, saturate(lines) * LineAmt * (1.0 - polar) * 0.92);
 
     // Pale regolith patches, concentrated in the lighter ground.
-    float bp = Tex(ps * 1.6 * Mottle + 0.9).x * 0.6 + Tex(ps * 5.5 + 0.4).y * 0.4;
-    float bthr = 0.78 - 0.20 * BrightAmt;
+    float bp = Tex(pw * 1.6 * Mottle + 0.9).x * 0.6 + Tex(pw * 5.5 + 0.4).y * 0.4;
+    float bthr = 0.78 - 0.20 * BrightAmt + (TexE(ps + 0.15 + Seed * 0.09).x - 0.5) * 0.45 * shapes;
     // Sharp, ragged edges (was a soft 0.07 ramp on two smooth fields: round blobs): fine noise roughens the outline, and just outside it the patch breaks into
     // a speckled fringe of grains, as the game's patches do.
     float bpE = bp + (fine - 0.5) * 0.10 + (fine2 - 0.5) * 0.08 + (grain - 0.5) * 0.06;
-    float bcore = smoothstep(bthr, bthr + 0.02, bpE);
+    float bcore = smoothstep(bthr, bthr + lerp(0.02, lerp(0.02, 0.14, smoothstep(0.4, 0.65, Tex(ps * 2.0 + 0.6).z)), shapes), bpE);
     float bfringe = smoothstep(bthr - 0.07, bthr, bpE) * step(0.60, Tex(ps * 29.0 + 0.53).y);
     float bmask = max(bcore, bfringe * 0.85) * step(0.001, BrightAmt) * (0.55 + 0.45 * hl) * (1.0 - polar2);
     base = lerp(base, ColBright.rgb * (0.90 + 0.10 * fine2), bmask * 0.90);

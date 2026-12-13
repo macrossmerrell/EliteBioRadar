@@ -276,6 +276,7 @@ namespace EliteBioRadar
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
             var look = GetLandableWorldLookCore(detail, iconCode, starK);
+            look.PatchShapes = iconCode is "HMC" or "RBD";
             // Rocky ice round an L dwarf: Hypoae Ain ZO-V b29-2 B 1 (L6, 123 K, thin argon) was a deep maroon-red in person, about half the brightness the tinted look gave.
             if (iconCode == "RIB" && starK >= 1300 && starK < LowStarTintMaxK)
             {
@@ -1922,6 +1923,7 @@ namespace EliteBioRadar
                 if ((detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !icyKeep) atmoLook.CrackAmt = 0.75;   // long dark crevasses through the haze (SA-U d4-21 5)
             }
             ApplySeenAtmoLook(atmoLook, detail.BodyName);
+            atmoLook.GroundShapes = iconCode is "HMC" or "RBD";
             return atmoLook;
         }
 

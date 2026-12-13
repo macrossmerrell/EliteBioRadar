@@ -36,6 +36,7 @@ float4 LandCol0     : register(c22);  // lowland (green)
 float4 LandCol1     : register(c23);  // coast / dry highland (tan)
 float  GlintAmt     : register(c24);  // 0..1 sun glint on the ocean
 float  CloudScale   : register(c25);  // 1 = normal; above 1 = bigger, softer cloud masses (water worlds)
+float  GroundShapes : register(c26);  // 1 = break up the noise grid on the ground (rocky and high-metal bodies)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -66,6 +67,17 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float big  = Tex(ps * 0.9 + Seed * 0.13).x;
     float mid  = Tex(ps * 2.3 + 0.31).y;
     float fine = Tex(ps * 3.0 + 0.7).z;   // was 7.0: that sampled ~8 texels per screen pixel, so the finest noise octaves aliased into faint stripes
+    // Lattice-breaking (2026-12-13): the plain octaves showed the noise grid as soft square blocks. Each is now the average of an upright and a
+    // turned sample (integer scales keep the wrap seamless) read through a warp, so the ground flows. Faded out under thick haze, which hides the grid;
+    // water, Earth-like, icy and ammonia worlds keep the old surface.
+    float clear = (1.0 - smoothstep(0.50, 0.80, HazeAmt)) * GroundShapes;
+    float2 sw = float2(Tex(ps + Seed * 0.07).x, Tex(ps + float2(0.5, 0.3)).y) - 0.5;
+    sw += (float2(Tex(ps * 4.0 + 0.2).y, Tex(ps * 4.0 + 0.8).z) - 0.5) * 0.30;
+    float2 w = ps + sw * 0.55 * (1.0 - smoothstep(1.20, 1.45, abs(lat)));
+    float2 rt = float2(w.x + 0.5 * w.y, w.y - 0.5 * w.x);
+    big  = lerp(big,  0.5 + ((Tex(w + Seed * 0.13).x + Tex(rt + Seed * 0.29).y) * 0.5 - 0.5) * 1.35, clear);
+    mid  = lerp(mid,  0.5 + ((Tex(w * 2.0 + 0.31).y + Tex(rt * 3.0 + 0.11).z) * 0.5 - 0.5) * 1.35, clear);
+    fine = lerp(fine, Tex(rt * 4.0 + 0.7).z, clear);
     float alb  = big * 0.55 + mid * 0.30 + fine * 0.15;
     float polar = smoothstep(1.20, 1.45, abs(lat));   // fade detail at the poles (lat/lon pinches there)
     alb = saturate((alb - 0.5) * (1.6 * SurfContrast + 0.4) + 0.5);
@@ -112,10 +124,13 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     col = lerp(col, Surf0.rgb * 0.40, saturate(fMask * fDot * FleckAmt * 3.0) * (1.0 - polar) * (1.0 - HazeAmt));
 
     // ---------------- ice caps ----------------
-    float edgeN = (Tex(ps * 3.0 + 0.2).x - 0.5) * 0.30 + (Tex(ps * 8.0 + 0.9).y - 0.5) * 0.10;
+    // The cap noise is laid flat over the pole (turning with the surface): read by latitude and longitude it pinched into spokes and a ring there.
+    float turn = lon - Time * 0.010;
+    float2 cq = float2(sin(turn), cos(turn)) * sqrt(saturate(1.0 - Pt.y * Pt.y)) + (Pt.y < 0.0 ? 0.47 : 0.0);
+    float edgeN = (Tex(cq * 1.9 + 0.2).x - 0.5) * 0.30 + (Tex(cq * 5.0 + 0.9).y - 0.5) * 0.10;
     float capEdge = 1.0 - CapAmt * 0.55;
     float cap = smoothstep(0.0, 0.05, abs(Pt.y) - capEdge + edgeN) * step(0.001, CapAmt);
-    cap *= 0.80 + 0.20 * Tex(ps * 6.0 + 0.4).x;
+    cap *= 0.80 + 0.20 * Tex(cq * 3.8 + 0.4).x;
     col = lerp(col, CapCol.rgb * (0.92 + 0.10 * fine), cap * 0.95);
 
     // ---------------- clouds (own differential wind) ----------------

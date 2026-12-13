@@ -13,6 +13,7 @@ namespace EliteBioRadar
         public double Contrast, CraterAmt, RayAmt, RustAmt, BrightAmt, IceAmt, HotAmt, AtmGlow, Tilt, Pitch, Mottle, Seed, SpecAmt, LineAmt, LineFine;
         // Icy crust (2026-12-03): belts of fine near-parallel scratches in Ice, large regions in Region, and how much of the cloudy mottle to smooth away.
         public double Lineae, RegionAmt, Smooth;
+        internal bool PatchShapes;   // warped, mixed-size surface patches: rocky and high-metal bodies
         public Color Region = Color.FromRgb(232, 150, 110);
         public bool NoFrost;   // the frost rule leaves this look alone
         public bool Pretinted;   // colours were taken from game shots already lit by a red or brown dwarf: the star tint is not applied again
@@ -116,7 +117,7 @@ namespace EliteBioRadar
             e.SetValue(LineAmtProperty, look.LineAmt);
             e.SetValue(LineFineProperty, look.LineFine);
             e.SetValue(LightDirProperty, look.LightDir);
-            e.SetValue(CrustProperty, new Point4D(look.Lineae, look.RegionAmt, look.Smooth, 0));
+            e.SetValue(CrustProperty, new Point4D(look.Lineae, look.RegionAmt, look.Smooth, look.PatchShapes ? 1 : 0));
             e.SetValue(ColRegionProperty, C(look.Region));
             return e;
         }
