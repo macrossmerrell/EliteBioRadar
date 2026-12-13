@@ -28,6 +28,8 @@ static class Harness
         string journals = Opt("--journals") ?? EliteWatcherService.GetJournalDirectory();
         string outDir = Path.Combine(root, @"tools\LookHarness\out");
         Directory.CreateDirectory(outDir);
+        // Confirmed looks live beside the verdict log; snapshots must see the same file the app does.
+        ConfirmedLooks.Path = Path.Combine(Path.GetDirectoryName(verdicts)!, "LookConfirmed.log");
         string OutFile(string name) => Path.Combine(outDir, name.EndsWith(".txt") ? name : name + ".txt");
 
         switch (args.FirstOrDefault())
@@ -36,6 +38,8 @@ static class Harness
                 return Snapshot(verdicts, journals, OutFile(args[1]));
             case "diff" when args.Count >= 3:
                 return Diff(OutFile(args[1]), OutFile(args[2]));
+            case "confirm":   // one-off: record every body already marked RIGHT, with the look it draws today
+                return Confirm(verdicts, journals, OutFile("confirm"));
             case "check":
                 if (!File.Exists(OutFile("baseline"))) { Console.Error.WriteLine("No baseline yet: run 'snapshot baseline' first (before the change)."); return 1; }
                 int s = Snapshot(verdicts, journals, OutFile("current"));
@@ -100,6 +104,18 @@ static class Harness
         }
         File.WriteAllLines(outPath, lines);
         Console.WriteLine($"{lines.Count} verdict bodies ({missing} without a scan in {files} journals) -> {outPath}");
+        return 0;
+    }
+
+    static int Confirm(string verdictsPath, string journalDir, string outPath)
+    {
+        string confirmed = ConfirmedLooks.Path;
+        if (File.Exists(confirmed)) { Console.Error.WriteLine("Already there: " + confirmed); return 1; }
+        int s = Snapshot(verdictsPath, journalDir, outPath);   // draws every body with no confirmed looks in play
+        if (s != 0) return s;
+        foreach (var p in File.ReadAllLines(outPath).Select(l => l.Split('\t')))
+            if (p.Length >= 3 && p[1] == "RIGHT") ConfirmedLooks.Verdict(p[0], p[1]);
+        Console.WriteLine($"confirmed looks written: {(File.Exists(confirmed) ? File.ReadAllLines(confirmed).Length : 0)} -> {confirmed}");
         return 0;
     }
 

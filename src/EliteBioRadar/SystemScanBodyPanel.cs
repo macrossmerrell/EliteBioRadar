@@ -369,6 +369,7 @@ namespace EliteBioRadar
                     File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LookVerdicts.log"),
                         $"{DateTime.UtcNow:O}\t{b.BodyName}\t{b.PlanetClass}\t{v}\t{b.SurfaceTemperature:F0}K\t{b.SurfacePressure:F0}Pa\t{extra}\r\n");
                     Verdicts()[b.BodyName] = v;
+                    ConfirmedLooks.Verdict(b.BodyName, v);
                     WriteVerdictSummary();
                     good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false; self.Content = "noted ✓";
                 }

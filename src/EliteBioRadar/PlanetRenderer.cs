@@ -434,6 +434,20 @@ namespace EliteBioRadar
             return StableHash($"{stem}|{d.ParentBodyID}|{d.PairBarycenterID}");
         }
 
+        private const uint SiblingLeanOutOfTen = 7;
+
+        // Keep the body's own look when it is already in the wanted family, else draw again (from the body's name) until one is.
+        private static int LeanToFamily(int own, int family, string bodyName, Func<int, int> pick)
+        {
+            if (ConfirmedLooks.Family(own) == family) return own;
+            for (int i = 1; i <= 40; i++)
+            {
+                int again = pick(Mix(StableHash(bodyName + "#" + i)));
+                if (ConfirmedLooks.Family(again) == family) return again;
+            }
+            return own;
+        }
+
         // High-metal bodies marked RIGHT in the verdict log (2026-11-23): the airless-dulling rule below never moves their look.
         private static readonly HashSet<string> HmcRightKeep = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -494,57 +508,67 @@ namespace EliteBioRadar
             // ("<system> <star letters>", the name up to the first number) picks a window of five looks and the
             // body picks within it.
             int pickHash = PairPickHash(detail, hash);
-            int look = (pickHash >> 4) % 11;   // by name alone: a star-group window did not hold up against real rocky bodies
-            // Three looks added from a 40-body review of real screenshots. The blue-grey one appeared only on landables with a thin
-            // atmosphere (3 of 6 of those, 0 of 17 airless), so it takes about half of them; the pale grey-white and the yellow-green
-            // (and the warm cream one) each turned up on about 1 in 13 bodies, so a small slice of the others is diverted to them (the rest keep their old pick).
-            // The share was lowered from 50% to 35% after more thin-atmosphere landables came in (5 of 14 had the dark blue-grey look; the first estimate was 3 of 6).
-            if (detail.SurfacePressure > 0 && ((pickHash >> 20) % 20) < 7) look = 11;
-            else
-            {
-                // The share of bodies diverted to the looks added from the real-screenshot reviews (pale grey-cream, pale with big dark basins, yellow-green,
-                // warm cream, very dark, olive-lavender camouflage); the other 60% keep the original eleven.
-                int slice = (pickHash >> 18) % 20;
-                if (slice == 0) look = 12;
-                else if (slice == 1) look = HmcRightKeep.Contains(detail.BodyName ?? "") ? 12 : 30;   // 2026-11-28: half of the pale grey-white share goes to the olive-patched version (real: Qiedea ZK-F c14-3 B 1, EU-K c10-0 A 1)
-                else if (slice == 2) look = 13;   // sulphur-yellow patches on olive: three real bodies now (GI-X b19-0 3, AH-T d4-6 B 2 a, MH-V d2-2 4); the share was halved by mistake when the olive misdraws were really the rocky picker's look 4
-                else if (slice == 3) look = 14;
-                else if (slice == 4) look = 27;   // dark grey-brown with maroon patches and pale flecks (real: Qiedea HD-O c8-2 1, 579 K)
-                else if (slice <= 5) look = 16;
-                else if (slice == 6) look = (((pickHash >> 24) & 1) == 0) ? 15 : 25;   // half of the very-dark slice now takes the lighter taupe/olive look: two real HMC partners (Qiedea IY-N c8-1 A 4 and A 5) drew the near-black one but were moderate brown-grey with a big dark-rayed crater in game
-                else if (slice == 7) look = 17;
-                else if (slice >= 10 && slice <= 11) look = 18;
-                else if (slice == 12) look = 19;   // salmon-rose with large sage-green patches (one real body so far)
-                else if (slice == 13 && ((pickHash >> 24) & 1) == 0) look = 20;   // half share since 2026-11-13: three airless misses drew it (UP-V d3-5 C 5, C 6, XP-H b16-1 B 2) against a plain dull game look; dark maroon with rose patches and big white patches (one real body so far)
-                else if (slice == 14) look = 21;   // dark olive-charcoal with big golden-tan patches (one real body so far)
-                else if (slice == 15 && detail.SurfacePressure > 0) look = 22;   // dusky blue-grey with salmon patches (one real body so far: Qiedea ER-U d3-6 1)
-                else if (slice == 16 && detail.SurfacePressure > 0) look = 23;   // blue-grey with white frost patches and long dark-rayed craters (one real body: ER-U d3-6 3)
-                else if (slice == 17) look = 24;   // pale peach with grey-brown blotches (one real body: ER-U d3-6 4)
-                else if (slice == 18) look = 28;   // dark brick red with grey-tan patches (real: Qiedea UP-V d3-0 C 5, UG-P c8-4 A 2)
-                else if (slice == 8) look = 26;   // even pale grey-tan with grey blotches and tiny red flecks (real: Qiedea HD-O c8-2 2, 439 K)
-                else if (slice <= 9) look = 8;   // the dark rust-brown family keeps turning up in game (TD-Z 1, SU-M C 7, TU-M A 2), so it gets a larger share
-            }
-            // Around an L dwarf the body reads monochrome red (see LowStarTintMaxK): start from the flat neutral grey-brown and let the tint colour it.
             bool redLit = starK > 0 && starK < LowStarTintMaxK;
-            if (redLit) look = 18;
-            // Airless bodies were dull in game (Qiedea KG-O c9-0 A 2, 3, 6, 7 at 355-665 K: very dark rust-brown, or grey-taupe with rust flecks; earlier UP-V d3-5 C 5, C 6 and XP-H b16-1 B 2 the same),
-            // while the bright and saturated looks (salmon, rust red, rose with white patches, sandy cream, olive with yellow) kept being drawn for them. Six in ten of those picks move to a dull look.
-            // Airless bodies of 700-1130 K: Qiedea UU-H b16-3 1 (814 K, minor metallic magma volcanism) was a Mars-like rust-orange with dark charcoal patches and hardly a crater, so two in five of them draw that.
-            if (detail.SurfacePressure <= 0 && !redLit && temp >= 700 && temp < 1130 && !HmcRightKeep.Contains(detail.BodyName ?? "") && ((uint)pickHash >> 14) % 10 < 4) look = 29;
-            if (detail.SurfacePressure <= 0 && temp > 0 && temp < 700 && !HmcRightKeep.Contains(detail.BodyName ?? "")
-                && look != 8 && look != 29 && look != 28 && look != 26 && look != 15 && look != 18 && look != 27 && look != 25 && look != 30
-                && (((uint)pickHash >> 12) % 10) < 7)
-                look = new[] { 29, 8, 28, 8, 24, 5, 30, 15 }[((uint)pickHash >> 8) % 8];   // 2026-11-23 Qiedea TA-U d4-50: seven of eight airless D bodies (314-542 K) were rust-brown to orange, blotchy, fine-grained, few craters - the grey remap targets were wrong.
-                // 2026-11-29: six more airless ones under 700 K (Qiedea CR-D c15-3 1 and 3, Scheau Phoe HS-D c15-5 A 1, A 2, A 3, B 1) were pale cream, orange-tan, salmon-tan, dark grey-olive and dark brown, none red,
-                // so the rust and brick-red share drops from three in five to one in four, the dark brown keeps a quarter and the rest go to peach, orange-tan, pale olive-patched and near-black.
-            // 2026-11-28, Qiedea ZK-F c14-3 (M7 star, in person): B 1 (276 K, airless) was pale grey-white with dark grey and olive-green patches, where the app drew brick red; B 2 (197 K, airless)
-            // was the flat grey-brown with soft darker streaks that its right neighbour B 3 draws, not the near-black one with frost.
-            // Earlier WRONG bodies the 2026-11-29 remap moved, each fixed to the look nearest its recorded game look (or its old pick when none was recorded).
-            if (HmcAirlessPins.TryGetValue(detail.BodyName ?? "", out int pinned)) look = pinned;
-            if (detail.BodyName == "Qiedea ZK-F c14-3 B 1") look = 30;
-            else if (detail.BodyName == "Qiedea ZK-F c14-3 B 2") look = 18;
-            // A thin ammonia atmosphere: Qiedea ZK-F c14-3 B 4 (164 K, 312 Pa) was a flat, almost featureless dark olive-grey with only a faint rim. One real body: a hypothesis for the rest.
-            if (detail.Landable && !redLit && detail.SurfacePressure > 0 && (detail.AtmosphereType ?? "").Contains("Ammonia", StringComparison.OrdinalIgnoreCase)) look = 31;
+            int Pick(int seed)
+            {
+                int look = (seed >> 4) % 11;   // by name alone: a star-group window did not hold up against real rocky bodies
+                // Three looks added from a 40-body review of real screenshots. The blue-grey one appeared only on landables with a thin
+                // atmosphere (3 of 6 of those, 0 of 17 airless), so it takes about half of them; the pale grey-white and the yellow-green
+                // (and the warm cream one) each turned up on about 1 in 13 bodies, so a small slice of the others is diverted to them (the rest keep their old pick).
+                // The share was lowered from 50% to 35% after more thin-atmosphere landables came in (5 of 14 had the dark blue-grey look; the first estimate was 3 of 6).
+                if (detail.SurfacePressure > 0 && ((seed >> 20) % 20) < 7) look = 11;
+                else
+                {
+                    // The share of bodies diverted to the looks added from the real-screenshot reviews (pale grey-cream, pale with big dark basins, yellow-green,
+                    // warm cream, very dark, olive-lavender camouflage); the other 60% keep the original eleven.
+                    int slice = (seed >> 18) % 20;
+                    if (slice == 0) look = 12;
+                    else if (slice == 1) look = HmcRightKeep.Contains(detail.BodyName ?? "") ? 12 : 30;   // 2026-11-28: half of the pale grey-white share goes to the olive-patched version (real: Qiedea ZK-F c14-3 B 1, EU-K c10-0 A 1)
+                    else if (slice == 2) look = 13;   // sulphur-yellow patches on olive: three real bodies now (GI-X b19-0 3, AH-T d4-6 B 2 a, MH-V d2-2 4); the share was halved by mistake when the olive misdraws were really the rocky picker's look 4
+                    else if (slice == 3) look = 14;
+                    else if (slice == 4) look = 27;   // dark grey-brown with maroon patches and pale flecks (real: Qiedea HD-O c8-2 1, 579 K)
+                    else if (slice <= 5) look = 16;
+                    else if (slice == 6) look = (((seed >> 24) & 1) == 0) ? 15 : 25;   // half of the very-dark slice now takes the lighter taupe/olive look: two real HMC partners (Qiedea IY-N c8-1 A 4 and A 5) drew the near-black one but were moderate brown-grey with a big dark-rayed crater in game
+                    else if (slice == 7) look = 17;
+                    else if (slice >= 10 && slice <= 11) look = 18;
+                    else if (slice == 12) look = 19;   // salmon-rose with large sage-green patches (one real body so far)
+                    else if (slice == 13 && ((seed >> 24) & 1) == 0) look = 20;   // half share since 2026-11-13: three airless misses drew it (UP-V d3-5 C 5, C 6, XP-H b16-1 B 2) against a plain dull game look; dark maroon with rose patches and big white patches (one real body so far)
+                    else if (slice == 14) look = 21;   // dark olive-charcoal with big golden-tan patches (one real body so far)
+                    else if (slice == 15 && detail.SurfacePressure > 0) look = 22;   // dusky blue-grey with salmon patches (one real body so far: Qiedea ER-U d3-6 1)
+                    else if (slice == 16 && detail.SurfacePressure > 0) look = 23;   // blue-grey with white frost patches and long dark-rayed craters (one real body: ER-U d3-6 3)
+                    else if (slice == 17) look = 24;   // pale peach with grey-brown blotches (one real body: ER-U d3-6 4)
+                    else if (slice == 18) look = 28;   // dark brick red with grey-tan patches (real: Qiedea UP-V d3-0 C 5, UG-P c8-4 A 2)
+                    else if (slice == 8) look = 26;   // even pale grey-tan with grey blotches and tiny red flecks (real: Qiedea HD-O c8-2 2, 439 K)
+                    else if (slice <= 9) look = 8;   // the dark rust-brown family keeps turning up in game (TD-Z 1, SU-M C 7, TU-M A 2), so it gets a larger share
+                }
+                // Around an L dwarf the body reads monochrome red (see LowStarTintMaxK): start from the flat neutral grey-brown and let the tint colour it.
+                if (redLit) look = 18;
+                // Airless bodies were dull in game (Qiedea KG-O c9-0 A 2, 3, 6, 7 at 355-665 K: very dark rust-brown, or grey-taupe with rust flecks; earlier UP-V d3-5 C 5, C 6 and XP-H b16-1 B 2 the same),
+                // while the bright and saturated looks (salmon, rust red, rose with white patches, sandy cream, olive with yellow) kept being drawn for them. Six in ten of those picks move to a dull look.
+                // Airless bodies of 700-1130 K: Qiedea UU-H b16-3 1 (814 K, minor metallic magma volcanism) was a Mars-like rust-orange with dark charcoal patches and hardly a crater, so two in five of them draw that.
+                if (detail.SurfacePressure <= 0 && !redLit && temp >= 700 && temp < 1130 && !HmcRightKeep.Contains(detail.BodyName ?? "") && ((uint)seed >> 14) % 10 < 4) look = 29;
+                if (detail.SurfacePressure <= 0 && temp > 0 && temp < 700 && !HmcRightKeep.Contains(detail.BodyName ?? "")
+                    && look != 8 && look != 29 && look != 28 && look != 26 && look != 15 && look != 18 && look != 27 && look != 25 && look != 30
+                    && (((uint)seed >> 12) % 10) < 7)
+                    look = new[] { 29, 8, 28, 8, 24, 5, 30, 15 }[((uint)seed >> 8) % 8];   // 2026-11-23 Qiedea TA-U d4-50: seven of eight airless D bodies (314-542 K) were rust-brown to orange, blotchy, fine-grained, few craters - the grey remap targets were wrong.
+                    // 2026-11-29: six more airless ones under 700 K (Qiedea CR-D c15-3 1 and 3, Scheau Phoe HS-D c15-5 A 1, A 2, A 3, B 1) were pale cream, orange-tan, salmon-tan, dark grey-olive and dark brown, none red,
+                    // so the rust and brick-red share drops from three in five to one in four, the dark brown keeps a quarter and the rest go to peach, orange-tan, pale olive-patched and near-black.
+                // 2026-11-28, Qiedea ZK-F c14-3 (M7 star, in person): B 1 (276 K, airless) was pale grey-white with dark grey and olive-green patches, where the app drew brick red; B 2 (197 K, airless)
+                // was the flat grey-brown with soft darker streaks that its right neighbour B 3 draws, not the near-black one with frost.
+                // Earlier WRONG bodies the 2026-11-29 remap moved, each fixed to the look nearest its recorded game look (or its old pick when none was recorded).
+                if (HmcAirlessPins.TryGetValue(detail.BodyName ?? "", out int pinned)) look = pinned;
+                if (detail.BodyName == "Qiedea ZK-F c14-3 B 1") look = 30;
+                else if (detail.BodyName == "Qiedea ZK-F c14-3 B 2") look = 18;
+                // A thin ammonia atmosphere: Qiedea ZK-F c14-3 B 4 (164 K, 312 Pa) was a flat, almost featureless dark olive-grey with only a faint rim. One real body: a hypothesis for the rest.
+                if (detail.Landable && !redLit && detail.SurfacePressure > 0 && (detail.AtmosphereType ?? "").Contains("Ammonia", StringComparison.OrdinalIgnoreCase)) look = 31;
+                return look;
+            }
+            // A body marked right draws as it was confirmed; an unjudged one leans to its system's confirmed bodies (see ConfirmedLooks).
+            var held = iconCode == "HMC" ? ConfirmedLooks.Get(detail.BodyName) : null;
+            int look = held?.Look ?? Pick(pickHash);
+            var lean = held is null && iconCode == "HMC" && !redLit && !HmcRightKeep.Contains(detail.BodyName ?? "") && !HmcAirlessPins.ContainsKey(detail.BodyName ?? "")
+                && (uint)Mix(hash ^ 0x5A17) % 10 < SiblingLeanOutOfTen ? ConfirmedLooks.Siblings(detail.BodyName) : null;
+            if (lean is not null) look = LeanToFamily(look, lean.Value.Family, detail.BodyName!, Pick);
 
             var l = new LandableWorldLook
             {
@@ -667,6 +691,9 @@ namespace EliteBioRadar
                     l.Contrast = 0.6; l.RustAmt = 0.35; l.BrightAmt = 0.35; l.CraterAmt = 0.9; l.RayAmt = -0.9; break;
             }
 
+            if (held is not null) l.CraterAmt = held.Value.Crater;
+            else if (lean is not null) l.CraterAmt = 0.25 * l.CraterAmt + 0.75 * lean.Value.Crater;
+            if (iconCode == "HMC") ConfirmedLooks.Drawn(detail.BodyName, look, l.CraterAmt);
             if (redLit) l.NoFrost = true;
             // Airless high-metal bodies round an L dwarf: Qiedea GL-V b22-2 B 1 (196 K, 0 Pa, L 1421 K) was a bright Mars-like orange-red with darker rust patches, fine grain and a
             // dark-rayed crater, while its neighbours B 2 and B 3 with a trace of atmosphere were right as the flat red-tinted grey-brown. Game colours, so no tint on top.
