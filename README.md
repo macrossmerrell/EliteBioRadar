@@ -2,7 +2,7 @@
 
 A standalone portable Windows companion app for Elite Dangerous Odyssey.
 
-Think of it as a cross between SRV Survey and EDDiscovery, but built to live on a second screen or monitor as a set of in-ship instruments and monitoring screens, instead of a separate tool or overlay.
+Think of it as a cross between SRV Survey and EDDiscovery, but built to live on a second screen or monitor as a set of in-ship instruments and monitoring screens.
 
 The app is designed to run on a second monitor or touchscreen alongside the game.
 
@@ -36,7 +36,7 @@ Also built in: opt-in [EDSM upload](#edsm-integration), opt-in [screenshot conve
 
 ### Main window — six modes, one tab bar
 
-The tab bar switches automatically between six modes based on what you're actually doing. Click a tab to override it manually — it stays put until something real changes (a new target, a jump, landing).
+The tab bar switches automatically between six modes based on what you're actually doing. Click a tab to override it manually — it stays put until something changes (a new target, a jump, landing).
 
 A left-side **Biological & Geological Sites** panel and a right-side **Bio Survey** sidebar sit alongside, with per-organism payout figures, wiki links, and a First Footfall indicator.
 
@@ -65,11 +65,11 @@ A live, shader-drawn star, with dedicated looks for white dwarfs, neutron stars,
 
 #### 🪐 PLANET
 
-A live, GPU-rendered planet instead of a flat icon.
+A live, GPU-rendered planet.
 
 - **Rendering** — gas giants, thick-atmosphere, landable and airless worlds (including rocky ice), and rings are drawn by pixel shaders, with craters and rays, frost, atmosphere glow scaled to surface pressure, and colour that follows the light of hot blue-white stars. See [Planet rendering](#planet-rendering).
 - **Details** — class, gravity, atmosphere, bio / geo / mining signal counts, scan-state tag, and DSS composition once mapped.
-- **"D" and "M" badges** — someone else discovered or mapped the body first. Both are checked against your own journal history, so your own work is never credited to another commander.
+- **"D" and "M" badges** — someone else discovered or mapped the body first.
 - **Gravity Warning** — optional caution colour once a landable body's gravity reaches the threshold you set.
 
 On software-only rendering it falls back to the older CPU render.
@@ -81,8 +81,7 @@ On software-only rendering it falls back to the older CPU render.
 Takes over while you're descending or launching.
 
 - A glide-path scene using the same rendered planet as the Planet tab.
-- The ship follows your telemetry-derived altitude and vertical speed, not a fixed-length animation.
-- Holds on a neutral state until it knows which direction you're going.
+- The ship follows your telemetry-derived altitude and vertical speed.
 - A **hyperspace jump from a planet** plays here too: target alignment and lock, charge ring, 3-2-1-0 countdown, then the flash and tunnel until you arrive.
 
 ![Deorbit scene](screenshots/live/deorbit.png)
@@ -125,41 +124,41 @@ Your plotted route. It appears when you choose the next system from a planet or 
   - ⚫ Grey — fully logged, shown as a faint reference marker.
 - **Off-screen indicators** — dots outside the current zoom range are clamped to the radar edge.
 - **Geological scan markers** — discovered geological sites are shown on the radar as distinct markers separate from biological scan dots.
-- **Ship event chip** — a small chip at the top centre of the radar announces ship, SRV and suit events as they happen (landing gear, headlights, cargo scoop, hardpoints, flight assist, silent running, shields, night vision, SRV drive assist / brake / high beam, boarding and leaving the ship or SRV, liftoff and touchdown, low fuel, overheating, being interdicted). Events queue so none is lost, with a tone for each (on, off, movement, caution, danger).
+- **Ship event chip** — a small chip at the top centre of the radar announces ship, SRV and suit events as they happen (landing gear, headlights, cargo scoop, hardpoints, flight assist, silent running, shields, night vision, SRV drive assist / brake / high beam, boarding and leaving the ship or SRV, liftoff and touchdown, low fuel, overheating, being interdicted). Each has its own tone (on, off, movement, caution, danger).
 - **On-foot hazard chip** — while on foot, an overheating, freezing, low-oxygen, or low-health condition stays on screen with its live reading (temperature in K, oxygen and health as a percentage) until it clears, with cold shown in blues and heat in ambers and reds that deepen with severity; an **Injury Detected** event fires when your health drops.
 - Automatically takes over the info panel the instant Latitude/Longitude becomes available (on foot, ship on the surface, SRV, etc.).
-- **Ship and SRV markers** — where you left them, with the ship departure range ring shown as you near it, on foot or in the SRV. A recall or departure that happened while the app was closed is picked up from the journal at startup.
+- **Ship and SRV markers** — where you left them, with the ship departure range ring shown as you near it, on foot or in the SRV.
 
 | On approach | Landed | Departure range |
 |---|---|---|
 | ![Radar on approach](screenshots/live/radar-approach.png) | ![Radar after landing](screenshots/live/radar-landed.png) | ![Ship departure range ring](screenshots/live/radar-departure-ring.png) |
 
 ### Star / Planet / Destination / Deorbit / FSS Scanner Info Panel
-The RADAR tab only means something while you have Lat/Long. The rest of the time — supercruise, sitting in a system, cruising between jumps, descending or launching, or scanning with the FSS — five other modes fill the same space instead of leaving it blank.
+The RADAR tab only means something while you have Lat/Long. The rest of the time — supercruise, sitting in a system, cruising between jumps, descending or launching, or scanning with the FSS — five other modes fill the same space.
 
-- **Full-width tab bar** — RADAR / STAR / PLANET / DESTINATION, spanning the entire app width. The RADAR and STAR tabs relabel themselves to DEORBIT/LAUNCH and FSS SCANNER while those modes are active, and clicking them always takes you back to whichever of the pair is actually current.
+- **Full-width tab bar** — RADAR / STAR / PLANET / DESTINATION, spanning the entire app width. The RADAR and STAR tabs relabel themselves to DEORBIT/LAUNCH and FSS SCANNER while those modes are active.
 - **Automatic switching**, based on live game state:
   - **DEORBIT/LAUNCH** wins while you're descending toward or launching from a body but don't yet have (or have just lost) a real ground position.
   - **RADAR** wins the instant Lat/Long is available (landing always takes priority).
   - **FSS SCANNER** wins while the FSS scanner is open.
-  - **DESTINATION** wins the instant the FSD starts charging for a real hyperspace jump from open space — read directly from `Status.json`, so it's immediate, and never triggers for a plain or SCO-boosted supercruise charge. A hyperspace charge that begins on or just above a planet gets the jump scene on the DEORBIT / LAUNCH tab instead (see below).
+  - **DESTINATION** wins the instant the FSD starts charging for a real hyperspace jump from open space. A hyperspace charge that begins on or just above a planet gets the jump scene on the DEORBIT / LAUNCH tab instead (see below).
   - **STAR** or **PLANET** shows whichever body is currently targeted (including a secondary/tertiary star, or a nav-panel signal resolved to its real parent body).
   - Falls back to **STAR** (the primary star) when nothing else applies.
-  - **Click any tab manually** to override the automatic choice — it stays there until a genuine new event clears the override, so you can check something on another tab and it won't snap back on its own.
-- **STAR tab** — class (with common name, e.g. "M (Red Dwarf)"), solar mass, age, surface temperature, radius, rings (correctly excludes asteroid belts, which report as a "ring" on the star's own scan but aren't one), and habitable zone. A dim star (a brown dwarf) that genuinely carries a real ring gets it rendered the same way a ringed gas giant does, not just named in the text.
-- **PLANET tab** — a rendered scene for gas giants and every terrain-family class (High Metal Content, Icy, Rocky, Rocky Ice, Water World, Metal Rich, Earthlike, Ammonia World): procedural craters and fissures, material-tinted surface, real ring geometry when present, and an atmosphere glow scaled to actual surface pressure. Also planet class (short-form for gas giants, e.g. "Water Giant"), gravity, atmosphere, surface temperature, bio/geo/mining signal counts, landable flag, and a scan-state tag (`AUTOSCAN` / `DETAILED` / `MAPPED`).
+  - **Click any tab manually** to override the automatic choice — it stays there until a new event clears the override.
+- **STAR tab** — class (with common name, e.g. "M (Red Dwarf)"), solar mass, age, surface temperature, radius, rings, and habitable zone. A ringed brown dwarf is drawn with its rings.
+- **PLANET tab** — a rendered scene for gas giants and every terrain-family class (High Metal Content, Icy, Rocky, Rocky Ice, Water World, Metal Rich, Earthlike, Ammonia World): procedural craters and fissures, material-tinted surface, ring geometry when present, and an atmosphere glow scaled to surface pressure. Also planet class (short-form for gas giants, e.g. "Water Giant"), gravity, atmosphere, surface temperature, bio/geo/mining signal counts, landable flag, and a scan-state tag (`AUTOSCAN` / `DETAILED` / `MAPPED`).
   - **Gravity Warning** — optional, off by default: set a G threshold in Settings and a landable body's gravity value turns a caution colour with a "HIGH GRAVITY" chip once it's met or exceeded.
   - **Composition callout** — once DSS-mapped, a line above the planet reveals Ice/Rock/Metal percentages.
   - **Discovery/mapped indicators** — shows whether the body was discovered or DSS-mapped by another commander before you.
   - Shows whichever body is targeted, or the one you're standing on if nothing is targeted.
-  - **Asteroid belt clusters** get one of five pieces of dedicated belt artwork, randomly assigned per belt and kept stable.
-  - **Nav-panel signals** (e.g. a Planetary Mining Location Signal) resolve to their real parent body instead of jumping to the primary star.
-- **DEORBIT / LAUNCH tab** — a glide-path scene using the same rendered planet as the Planet tab, fixed gates the ship flies through, and a ship position driven by telemetry-derived altitude and vertical speed rather than a fixed timer. Holds on a neutral "resolving" state until it knows the direction and the body's scan detail has resolved, so it doesn't flash the wrong scene.
+  - **Asteroid belt clusters** get one of five pieces of dedicated belt artwork, randomly assigned per belt.
+  - **Nav-panel signals** (e.g. a Planetary Mining Location Signal) resolve to their real parent body.
+- **DEORBIT / LAUNCH tab** — a glide-path scene using the same rendered planet as the Planet tab, fixed gates the ship flies through, and a ship position driven by telemetry-derived altitude and vertical speed.
 - **FSS SCANNER tab** — an orbital overview: star at centre, every resolved planet on a distance-ranked ring (more rings as the system has more planets to spread across), with a manifest list of every body and its signal counts. Resolving a moon zooms into that planet's own local moon view.
 - **DESTINATION tab**:
-  - **Jump range** calculated live from your FSD's actual stats, current fuel, and ship mass — not the stale figure from the last Loadout event.
+  - **Jump range** calculated live from your FSD's actual stats, current fuel, and ship mass.
   - Fuel level, next-jump distance, remaining/total route distance, a jump counter (e.g. `HOP 6 / 33`), progress bar.
-  - **Full route history** — the entire route, not just what's left, already-passed hops dimmed; columns for jump, system, fuel star (a drop, struck through where you can't scoop), distance, and **fuel need**.
+  - **Full route history** — the entire route, with passed hops dimmed; columns for jump, system, fuel star (a drop, struck through where you can't scoop), distance, and **fuel need**.
   - **Fuel check** — a fuel line under the route progress shows what the next jump burns and what's left after it, using the game's FSD formula. When the tank can't cover the route, the last scoopable star you can reach is marked and a **LAST FUEL STAR** warning shows as you head to it (**NO FUEL STAR IN RANGE** if there is none).
   - The Bio Sites panel closes on this tab to give the route the width.
   - Auto-scrolls to your current position. Scroll up freely to review earlier systems.
@@ -182,19 +181,19 @@ A dashboard for the current system, opened from the top bar, with a card for eve
 - **Class, habitable-zone, and "high value" chips** on every card.
 - **Mapped marker** — a body you've DSS-mapped gets a small tilted orbit ring around its thumbnail.
 - **All-scanned badge** — the leaf badge turns gold with a green check once every biological signal on a body is fully sampled.
-- **Revisited systems** — jumping back to a system you've already scanned restores its bodies (the game doesn't re-send scans for bodies you already have).
+- **Revisited systems** — jumping back to a system you've already scanned restores its bodies.
 - **Coloured outlines** for terraformable, water world, earthlike, and ammonia-world bodies, plus habitable-zone placement.
 - **Bio/geo/mining signal badges** with hover tooltips.
 - **Material chips** — hover for a full surface-material breakdown; your raw-material stock is read from the journal, so materials you're already capped on can be hidden ("Hide Full Mats").
 - **Mining signal targeting** — selecting a Planetary Mining Location Signal in the nav panel resolves to its real parent planet and shows a dedicated illustration.
 - **Current value updates live** as bodies get scanned and mapped.
 - **Discovery and mapping notifications** — "D" and "M" badges for bodies already discovered or mapped by another commander.
-- **Binary/trinary grouping** — genuinely co-orbiting bodies bracketed together with a labeled connector line, including the stars themselves; an orbiting star with no bodies of its own is folded into its parent's section as a compact card instead of getting a whole separate one.
+- **Binary/trinary grouping** — co-orbiting bodies bracketed together with a labeled connector line, including the stars themselves; an orbiting star with no bodies of its own is folded into its parent's section as a compact card.
 - **Barycenter Orbit / Parent Not Yet Scanned** sections for bodies with no clean single scanned parent.
 - **Ring class chips** — "rocky rings" / "icy rings" / "metallic rings" / "metal rich rings" on any card that actually carries them.
 - **Gravity Warning chip** — same threshold as the Planet tab, on any landable body that meets or exceeds it.
 - **FSD injection material notification** — a color-coded chip (orange/blue/green for Basic/Standard/Premium) showing whether the system carries every material for that synthesis recipe; shows only the best one you qualify for.
-- **Trip value tracking** — a running credit total since the last reset, with **Import Trip Data** to backfill it from journal history without double-counting.
+- **Trip value tracking** — a running credit total since the last reset, with **Import Trip Data** to backfill it from journal history.
 - **EDSM status chip** — click to jump straight to EDSM settings on the main window.
 - Toggle between "Notable Only" and every scanned body, hide/show asteroid belts.
 
@@ -208,7 +207,7 @@ A live orrery of the current system, opened from the orbit icon in the top bar.
 
 - **Real orbits** — each body is placed from its own `Scan` orbit (size, eccentricity, tilt, orientation, period, and where it was on the orbit when scanned), carried forward to the present, so the map matches the game. Binary and co-orbiting pairs circle their shared barycentre, using the game's `ScanBaryCentre` data; where that hasn't been recorded the centre is estimated and its orbit drawn dashed.
 - **Compressed distances** — distances use a log scale, with a separate smaller scale for moons, so a moon a few thousand km out and a companion star thousands of light-seconds away fit on one screen; orbit shapes, tilts, and positions stay true. Distance rings mark 10, 100, 1k, and 10k Ls.
-- **Levelled view** — the game measures orbital tilt against its own fixed frame, so whole systems often come out near 90°; the map lays the system's average orbital plane flat so it opens face-on.
+- **Levelled view** — the map lays the system's average orbital plane flat, so it opens face-on.
 - **Controls** — drag to rotate, mouse wheel to zoom toward the cursor, right-drag to pan, click a body to select it, double-click a body to fly to it and follow it (zooming in on its moons), double-click empty space to reset; **Fit** shows the whole system again.
 - **Time controls** — **Live** (real time), then 10 min, 30 min, 1 h, 4 h, 8 h, 1 day, and 10 days per second; **Now** returns to live positions.
 - **Labels** — body name, moon count (`+3`), biological signal count (`◆4`), and **FF** where First Footfall is still open; your current body gets a pulsing **YOU** ring.
@@ -224,7 +223,7 @@ Short full-panel animations that mark game events, routed to one or both of two 
 
 ![Notification Settings window](screenshots/notification-settings.png)
 
-- **Queued, not lost** — animations queue behind each other; the hyperspace jump and arrival play at once over anything else, and ambient ones such as fuel scooping play underneath the queue for as long as they last.
+- **Queued** — animations play one after another; the hyperspace jump and arrival play at once over anything else, and ambient ones such as fuel scooping play underneath the queue for as long as they last.
 - **Live atmosphere scenes** — descent, climb-out, and hyperspace jump from an atmosphere follow the ship's state for as long as the phase lasts.
 - **Coverage**, by group:
   - **Jump** — hyperspace departure and arrival, supercruise entry/exit, overcharge, supercruise assist, neutron/white-dwarf supercharge, fuel scooping, route plotted/cancelled/complete, fleet carrier jumps and management.
@@ -381,19 +380,19 @@ The rest are previews from Notification Settings, with sample names.
   - **Scan Date Range** — same as above but limited to journals between two dates.
   - **Clear Earnings** — reset to zero (can be restored by scanning journals again).
 
-> **Important:** Each journal scan **replaces** the stored total — it does not add to it. Running the same scan twice will not double the amount. If you want to add a new date range on top of an existing total, use Clear first, then scan the combined range.
+> **Important:** Each journal scan **replaces** the stored total. If you want to add a new date range on top of an existing total, use Clear first, then scan the combined range.
 
 ### Trip Value Tracking
 A separate, resettable "how much has this exploration trip earned so far" total, shown on the System Scan window's Trip Scans bar — independent of the lifetime Earnings total above (which tracks bio-organism sales specifically).
 
 - Updates live as you scan and map bodies, using the same value estimate the System Scan cards show.
 - **Start New Trip** resets it to zero without touching lifetime Earnings.
-- **Import Trip Data** rebuilds/backfills it from journal history — all journals, or a chosen date range — merging in by body so nothing already counted gets doubled.
+- **Import Trip Data** rebuilds/backfills it from journal history — all journals, or a chosen date range.
 - Elapsed time since the trip started is shown in months/days/hours/minutes, whichever two units apply.
-- Persists across restarts in its own file, unaffected by Earnings' Scan All / Clear actions.
+- Persists across restarts in its own file.
 
 ### Scan Log — Galactic Survey
-A separate browsable window (opened from the **Scan Log icon** in the top bar) covering everything you've ever scanned — not just the current body — organized by real in-game galactic region using an offline boundary map, so results are complete even for systems where nothing happened to get logged as a personal first discovery.
+A separate browsable window (opened from the **Scan Log icon** in the top bar) covering everything you've ever scanned — not just the current body — organized by real in-game galactic region using an offline boundary map.
 
 ![Scan Log window](screenshots/scan-log.png)
 
@@ -405,25 +404,24 @@ A separate browsable window (opened from the **Scan Log icon** in the top bar) c
 - **Worlds tab** — every planet you've scanned, grouped by class, with Earthlikes shown in bold; Terraformable-only and Footfalled-only filters, plus a First Footfall breakdown.
 - **Phenomena tab** — Notable Stellar Phenomena finds (Anomalies, Mineral Formations, Molluscs, Plants, Seed Pods), matching the game's own Codex breakdown.
 - **Lifetime / Date Range / Since-date filter** — a persistent range picker above every tab.
-- **Journals tab** — **Scan All** rebuilds the entire library from your full journal history in well under a minute; **Clear** wipes it for a fresh rebuild. Neither touches your actual Elite Dangerous journal files.
-- Opens as a separate window without disturbing the live radar/info panel underneath.
+- **Journals tab** — **Scan All** rebuilds the entire library from your full journal history in well under a minute; **Clear** wipes it for a fresh rebuild.
 
 ### EDSM Integration
 Opt-in, off by default — no data leaves your PC until you enable it in Settings.
 
-- **Live upload** — journal events are submitted to EDSM as you play, with your current ship correctly attributed.
+- **Live upload** — journal events are submitted to EDSM as you play, with your current ship attributed.
 - **Background sync** — runs quietly on every app start, catching up roughly the last 2 days of journal history.
 - **Sync Journals to EDSM button** — runs the same sync on demand.
 - **Commander Name / API Key** fields — found at edsm.net → Commander Settings → API.
 - Reachable directly from the System Scan window's own EDSM status chip.
 
 ### Screenshot Conversion
-Opt-in, off by default — needs a real screenshots folder configured (the journal's own screenshot event only ever reports a relative in-game path, never where the game actually saves them on disk).
+Opt-in, off by default — needs a real screenshots folder configured.
 
-- **Live conversion** — watches for a new screenshot as you play, waits for the game to finish writing it, converts `.bmp` to `.png`, then deletes the original once the `.png` is confirmed saved.
+- **Live conversion** — watches for a new screenshot as you play, waits for the game to finish writing it, converts `.bmp` to `.png`, then deletes the original.
 - **Toast notification** — a brief "Screenshot converted" popup on the main window when one finishes.
 - **Source / destination folders** — pick where Elite saves screenshots and (optionally) a separate folder for the converted PNGs; leave the destination blank to convert in place.
-- **Convert Existing Screenshots button** — sweeps the source folder for any leftover `.bmp` files right now, not just new ones.
+- **Convert Existing Screenshots button** — sweeps the source folder for any leftover `.bmp` files.
 
 ### Star Finder
 A pop-out window (opened from its own top-bar icon) for finding the nearest star of a chosen type relative to your current system.
@@ -436,8 +434,8 @@ A pop-out window (opened from its own top-bar icon) for finding the nearest star
 - **Closest count** — how many results to return (up to 50).
 - Resolves your current system's galactic coordinates via EDSM (works even for a procedurally-named system nobody has visited yet), then queries [Spansh](https://spansh.co.uk)'s galaxy database, sorted by distance.
 - Each result shows system name, distance, and region, with a **Copy** button per row and a **Copy All** for the whole list.
-- Copy the system name and paste it into the in-game galaxy map's search box to plot your own route — the app has no way to plot or push a route into Elite Dangerous directly, so this is a lookup-and-copy tool, not automation.
-- Read-only and user-triggered only — no background network activity, and not tied to the EDSM Integration opt-in above (this is a one-off coordinate lookup, not exploration-data upload/download).
+- Copy the system name and paste it into the in-game galaxy map's search box to plot your own route.
+- Only goes online when you run a search, with no need to opt in to EDSM Integration.
 
 ### Colour Themes
 Pick one under **Colour Theme** in Settings: Teal, Arctic, Black (OLED), Copper, Deep ocean, Elite orange, Emerald, Gold, Graphite, High contrast, Ice blue, Indigo, Magenta, Navy, Night vision, Purple, or Red night. It repaints the windows and animations straight away. Bio, geo, footfall, and warning colours, planet and star renders and the scenic animations keep their own colours. The screenshots here use Deep ocean.
@@ -467,14 +465,13 @@ Pick one under **Colour Theme** in Settings: Teal, Arctic, Black (OLED), Copper,
 
 ### Session Persistence
 - Completed scan locations saved to `EliteBioRadar.cache.json`.
-- Incomplete scans always rebuilt from journal on startup — never stale.
+- Incomplete scans always rebuilt from journal on startup.
 - Bio signal counts and genus names cached per body.
 - First Footfall status cached per body.
 - Biological Sites panel backfills from journal history across all sessions.
-- Planet bio and geo lists cleared and rebuilt cleanly on FSD jump to new system.
+- Planet bio and geo lists cleared and rebuilt on FSD jump to new system.
 - Returning to a previously scanned planet reloads completed scan history.
-- Window position and size restored on launch, with off-screen safety fallback.
-- All writes are atomic (written to a temp file, then swapped in), so a hard kill of the app or the game mid-write can't corrupt a data file.
+- Window position and size restored on launch.
 
 ---
 
@@ -538,21 +535,21 @@ Output: `src\EliteBioRadar\bin\Release\net10.0-windows\BioRadar-App\`.
 ### Status.json polling
 Elite Dangerous writes `Status.json` every ~250ms. The app polls every 300ms with a 500ms startup offset to avoid conflicts with other tools (e.g. Stream Deck plugins). Provides live lat/lon, heading, altitude, body name, fuel level, and the FSD's `Flags`/`Flags2` bits.
 
-FSD hyperdrive charging (which drives the automatic switch to the DESTINATION tab) is read directly from `Flags2` bit 19 (`FsdHyperdriveCharging`) rather than the journal's `StartJump` event — that journal write can lag or occasionally not land promptly, while `Status.json` reflects the charge the instant it starts and clears the instant it stops. `Flags` bit 17 (`FsdCharging`) is set for both a real hyperspace charge and a plain supercruise charge and so isn't specific enough on its own; `Flags2` bit 19 only fires for an actual jump.
+FSD hyperdrive charging (which drives the automatic switch to the DESTINATION tab) is read from `Flags2` bit 19 (`FsdHyperdriveCharging`).
 
-The same file also feeds the ship event chip and the on-foot hazard chip: `Flags` bits for gear, lights, cargo scoop, hardpoints, flight assist, silent running, shields, scooping, SRV drive assist / handbrake / high beam, night vision, and low fuel; `Flags2` for on-foot state, cold / hot / very cold / very hot, low oxygen, and low health; and, on foot, the suit's `Temperature`, `Oxygen`, and `Health`. Every flag change is edge-triggered, so starting the app or switching between ship, SRV, and on foot never announces the current state of the switches.
+The same file also feeds the ship event chip and the on-foot hazard chip: `Flags` bits for gear, lights, cargo scoop, hardpoints, flight assist, silent running, shields, scooping, SRV drive assist / handbrake / high beam, night vision, and low fuel; `Flags2` for on-foot state, cold / hot / very cold / very hot, low oxygen, and low health; and, on foot, the suit's `Temperature`, `Oxygen`, and `Health`.
 
 ### NavRoute.json / route persistence
 `NavRoute.json` only ever shows the route from your current position onward — it shrinks every jump and never lists hops already passed. Its **last** entry (the final destination) is the one thing that stays constant for a route's entire lifetime, so it's used as the identity key for the persisted route cache (`EliteBioRadar.route.json`): as long as the final destination still matches, the cached full route/hop position/total distance are reused; the moment it changes, that's treated as a new route and the cache resets.
 
 ### Nav-panel signal resolution
-A signal picked in the nav panel (e.g. a Planetary Mining Location Signal) reports a `Destination.Name` like `$SAA_Unknown_Signal:#type=$PlanetaryMiningLocation_Name;:#index=13;` — not a real body name. The app matches this pattern, reads `Destination.Body` (the signal's real parent planet's BodyID), and resolves it against known scanned bodies so the Planet tab shows the correct target instead of falling back to the primary star.
+A signal picked in the nav panel (e.g. a Planetary Mining Location Signal) reports a `Destination.Name` like `$SAA_Unknown_Signal:#type=$PlanetaryMiningLocation_Name;:#index=13;`. The app matches this pattern, reads `Destination.Body` (the signal's real parent planet's BodyID), and resolves it against known scanned bodies so the Planet tab shows the correct target.
 
 ### Deorbit/Launch telemetry
-Altitude and vertical speed are derived from `Status.json` updates that only actually change a few times a second, dead-reckoned forward between updates using the last known sink rate, bounded so one noisy reading can't fling the estimate off course. Progress along the glide arc is monotonic — it can only move forward, never backward, however the underlying estimate jitters. Direction (ascending vs descending) requires a sustained reading before committing to either the launch or descent scene, and the animation state is fully reset on every entry to and exit from the mode, so a stale leftover from a previous glide can't bleed into the next one.
+Altitude and vertical speed are derived from `Status.json` updates that only actually change a few times a second, dead-reckoned forward between updates using the last known sink rate. Direction (ascending vs descending) requires a sustained reading before committing to either the launch or descent scene.
 
 ### Hyperspace jump scene
-The jump screen only plays for a hyperspace charge that begins at a planet (latitude/longitude present, not in supercruise); a charge begun in space or supercruise never arms it. It follows the game's own sequence: while `Flags2` bit 19 reports the charge, it shows target alignment and lock and a filling charge ring; once the journal logs `StartJump` (Hyperspace) the ring holds full for about 5 seconds with a 3-2-1-0 countdown, then the flash and the hyperspace tunnel play until the `FSDJump` arrival. The countdown length is measured from real jumps, not read from the game, which doesn't report it. The arming survives a momentary dip of the charge flag and lapses a few seconds after the charge state ends.
+The jump screen only plays for a hyperspace charge that begins at a planet (latitude/longitude present, not in supercruise); a charge begun in space or supercruise never arms it. It follows the game's own sequence: while `Flags2` bit 19 reports the charge, it shows target alignment and lock and a filling charge ring; once the journal logs `StartJump` (Hyperspace) the ring holds full for about 5 seconds with a 3-2-1-0 countdown, then the flash and the hyperspace tunnel play until the `FSDJump` arrival.
 
 ### Planet rendering
 The planets are rendered for fun, not for accuracy. Elite Dangerous generates its bodies using a variety of closed-source rules, so a planet in the app is an impression based on what the journal reports and may look quite different in game.
@@ -585,13 +582,12 @@ Each `Scan` gives a body's orbital elements and its mean anomaly at the moment o
 | `Materials` / `MaterialCollected` / `MaterialDiscarded` / `MaterialTrade` / `EngineerCraft` / `Synthesis` / `TechnologyBroker` | Keeps a live tally of your raw-material stock for System Scan's "Hide Full Mats" filter. |
 
 ### Journal backfill
-On startup, the app scans up to 60 recent journal files (in batches, starting at 20) to rebuild state for the current body — scan dot positions, genus names, bio counts, first footfall status. The Biological Sites and Geological Sites panels scan all journal files to find every relevant planet in the current system. The STAR/PLANET/DESTINATION info panel state (current star, targeted body, route) is rebuilt the same way from the last 20 journal files. This works whether or not the game is running.
+On startup, the app scans up to 60 recent journal files (in batches, starting at 20) to rebuild state for the current body — scan dot positions, genus names, bio counts, first footfall status. The Biological Sites and Geological Sites panels scan all journal files to find every relevant planet in the current system. The STAR/PLANET/DESTINATION info panel state (current star, targeted body, route) is rebuilt the same way from the last 20 journal files.
 
-The app also reads recent journals during startup to establish the current system before backfill begins, so cached data from a previous system is never shown by mistake.
+The app also reads recent journals during startup to establish the current system before backfill begins.
 
-A live scan's actual ship position is only used for a scan happening live, in the moment — never as a substitute during backfill for a historical scan whose position can't otherwise be determined. That way a relaunch after a hard close can't misplace a dot at wherever the ship happens to be sitting right now.
 
-Journal files are sorted by their real embedded date, not by filename text — Elite Dangerous changed its journal filename format in 2022, and a plain text sort silently misorders files for anyone whose journal history spans that change, which could make the app treat a stale file as the current one.
+Journal files are sorted by their embedded date.
 
 ### First Footfall detection
 The `Scan` event (fired during DSS from orbit) carries a `WasFootfalled` flag. If false, the app sets a pending first footfall state. This is confirmed — and the `✓ First Footfall` indicator activated — only when a `Disembark` event fires, meaning you physically stepped off your ship on the planet surface.
