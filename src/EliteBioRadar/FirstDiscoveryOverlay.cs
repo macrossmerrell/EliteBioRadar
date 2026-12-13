@@ -431,7 +431,7 @@ namespace EliteBioRadar
             svc.PlayerDisembarked += vehicle => Dispatcher.InvokeAsync(() =>
                 AnimationRouter.Raise(new AnimationRequest(AnimationCatalog.Disembark, "", vehicle)));
             svc.PlayerEmbarked += vehicle => Dispatcher.InvokeAsync(() =>
-                AnimationRouter.Raise(new AnimationRequest(AnimationCatalog.Embark, "", vehicle)));
+                AnimationRouter.Raise(new AnimationRequest(AnimationCatalog.Embark, vehicle == "NOMAD" ? svc.NomadPlace : "", vehicle)));
             svc.FuelScoopEnded += () => Dispatcher.InvokeAsync(FuelScoopState.RequestEnd);
             svc.FirstFootfall += (body, stats) => Dispatcher.InvokeAsync(() =>
                 AnimationRouter.Raise(new AnimationRequest(AnimationCatalog.FirstFootfall, body, stats)));

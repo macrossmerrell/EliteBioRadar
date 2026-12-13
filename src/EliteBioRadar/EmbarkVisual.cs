@@ -7,10 +7,10 @@ namespace EliteBioRadar
     // Stepping aboard a vehicle: the lit round opening in the hull, a figure walking into the light and fading, the hatch sliding shut over it with an amber progress bar
     // (BOARDING, SEALING HATCH), then BOARDED in cyan while eight pips around the rim light up green one by one (systems online). About 3.6 seconds.
     // Detail = the vehicle ("SHIP", "SRV", "NOMAD").
-    public sealed class EmbarkVisual : AnimationVisual
+    public sealed partial class EmbarkVisual : AnimationVisual
     {
         private const double FadeOutAt = 3.0, SceneW = 240, SceneH = 150;
-        protected override double Duration => (_vehicle == "SRV" ? SrvFadeOut : FadeOutAt) + 0.6;
+        protected override double Duration => (_vehicle is "SRV" or "NOMAD" ? SrvFadeOut : FadeOutAt) + 0.6;
 
         private static readonly Color Cyan = Color.FromRgb(0x55, 0xf2, 0xff), Amber = Color.FromRgb(0xf2, 0xb8, 0x4b), Pale = Color.FromRgb(0xcf, 0xea, 0xea), Ink = Color.FromRgb(0x0b, 0x14, 0x14), HullColor = Color.FromRgb(0x14, 0x29, 0x2a), Lime = Color.FromRgb(0x55, 0xff, 0x7a);
         private static readonly Brush CyanBrush = Frozen(Cyan), AmberBrush = Frozen(Amber), MutedBrush = Frozen(Color.FromRgb(0x88, 0x99, 0xaa)), HullBrush = Frozen(HullColor), DoorBrush = Frozen(Color.FromRgb(0x1c, 0x3a, 0x3a)), HubBrush = Frozen(Color.FromRgb(0x2a, 0x5a, 0x5a));
@@ -29,11 +29,12 @@ namespace EliteBioRadar
 
         private string _vehicle = "SHIP";
 
-        protected override void OnStart(string subject, string detail) => _vehicle = string.IsNullOrWhiteSpace(detail) ? "SHIP" : detail.Trim().ToUpperInvariant();
+        protected override void OnStart(string subject, string detail) { _vehicle = string.IsNullOrWhiteSpace(detail) ? "SHIP" : detail.Trim().ToUpperInvariant(); _place = subject ?? ""; }
 
         protected override void Render(DrawingContext dc, double w, double h, double t)
         {
             if (_vehicle == "SRV") { RenderSrv(dc, w, h, t); return; }
+            if (_vehicle == "NOMAD") { RenderNomad(dc, w, h, t); return; }
             var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, FadeOutAt);
             if (env <= 0) return;
             double a = Clamp01(t / 0.2) * fadeOut, k = Math.Min(1.25, (W - 40) / SceneW), px = (W - SceneW * k) / 2, py = (H - SceneH * k) / 2;

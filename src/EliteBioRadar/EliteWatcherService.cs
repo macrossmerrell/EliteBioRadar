@@ -454,6 +454,7 @@ namespace EliteBioRadar
         private bool? _wasShields;
         private bool? _wasNightVision;
         public event Action<string>? PlayerEmbarked;   // (vehicle: "SHIP", "SRV", "NOMAD", "TAXI") the commander boarded a vehicle; live only
+        public string NomadPlace { get; private set; } = "";   // "body|system|ground RRGGBB|planet type", set just before a Nomad boarding is announced
         public event Action<string>? PlayerDisembarked;   // (vehicle: "SHIP", "SRV", "NOMAD", "TAXI") the commander stepped out of a vehicle; live only
         public event Action<bool>? FlightAssistChanged;   // (assistOn) flight assist went on or off; live only
         private bool? _wasFlightAssistOff;
@@ -826,6 +827,15 @@ namespace EliteBioRadar
         // The stats ("LABEL=value|...") and the hidden scene entries ("~KEY=value", not shown as stats) for a landing or a liftoff from this body. Read on the thread that
         // mutates the scan details and handed over as plain text. The hidden entries tint the scene: the lighting star's temperature and relative light, and the ground
         // colour the planet itself is drawn with (the same look as the radar's planet image, already lit by the star).
+        // What the Nomad cockpit shows: where it is, and the planet under it (its own ground colour and its type) for the globe on the left console.
+        private string BuildNomadPlace(string body, string system)
+        {
+            var ground = BuildSurfaceDetail(body).Split('|').FirstOrDefault(p => p.StartsWith("~GROUND="))?.Substring(8) ?? "";
+            string cls = GetBodyDetail(body)?.PlanetClass ?? "";
+            string type = cls switch { "Rocky body" => "ROCKY", "High metal content body" => "METAL", "Icy body" => "ICY", "Rocky ice body" => "ROCK ICE", "Metal rich body" => "METAL+", _ => "" };
+            return $"{body}|{system}|{ground}|{type}";
+        }
+
         private string BuildSurfaceDetail(string bodyName)
         {
             var parts = new List<string>();
@@ -3594,6 +3604,7 @@ namespace EliteBioRadar
         // CodexEntry which does include position), not current ship position.
         private void BackfillJournal(string latestFile)
         {
+            _nomad.Prime(latestFile);
             BackfillInfoPanelState();
 
             try
@@ -4182,11 +4193,13 @@ namespace EliteBioRadar
 
         // ---------------------------------------------------------------
         // lat/lon params allow backfill to pass historical position instead of current ship pos
+        private readonly NomadTracker _nomad = new();
         private void ProcessJournalLine(string line, bool backfill, double lat, double lon)
         {
             if (!line.Contains("\"event\"")) return;
             var obj = TryParse(line); if (obj == null) return;
             var evt = obj.Value<string>("event"); if (string.IsNullOrEmpty(evt)) return;
+            _nomad.Observe(evt, obj);
 
             // First line of every journal file — captured on backfill too (not just live) so
             // the game version/build are already known by the time the first real live event
@@ -5186,8 +5199,9 @@ namespace EliteBioRadar
             // The Embark animation, with the vehicle boarded (the full event is logged once so the Nomad's wording can be checked).
             if (!backfill && evt == "Embark")
             {
-                string boarded = obj.Value<bool?>("SRV") == true ? "SRV" : obj.Value<bool?>("Taxi") == true ? "TAXI" : obj.Value<bool?>("Nomad") == true ? "NOMAD" : "SHIP";
+                string boarded = obj.Value<bool?>("Nomad") == true ? "NOMAD" : obj.Value<bool?>("SRV") == true ? "SRV" : obj.Value<bool?>("Taxi") == true ? "TAXI" : "SHIP";
                 Log.Write($"Embark to {boarded}: {obj.ToString(Newtonsoft.Json.Formatting.None)}");
+                if (boarded == "NOMAD") NomadPlace = BuildNomadPlace(obj.Value<string>("Body") ?? CurrentBody, obj.Value<string>("StarSystem") ?? StarSystem);
                 PlayerEmbarked?.Invoke(boarded);
             }
 
@@ -5366,7 +5380,7 @@ namespace EliteBioRadar
                     if (!backfill)
                     {
                         // The Disembark animation, with the vehicle left (the full event is logged once so the Nomad's wording can be checked).
-                        string leftVehicle = obj.Value<bool?>("SRV") == true ? "SRV" : obj.Value<bool?>("Taxi") == true ? "TAXI" : obj.Value<bool?>("Nomad") == true ? "NOMAD" : "SHIP";
+                        string leftVehicle = obj.Value<bool?>("Nomad") == true ? "NOMAD" : obj.Value<bool?>("SRV") == true ? "SRV" : obj.Value<bool?>("Taxi") == true ? "TAXI" : "SHIP";
                         Log.Write($"Disembark from {leftVehicle}: {obj.ToString(Newtonsoft.Json.Formatting.None)}");
                         PlayerDisembarked?.Invoke(leftVehicle);
 
@@ -5407,8 +5421,8 @@ namespace EliteBioRadar
                             Log.Write($"Disembark: First Footfall confirmed for '{disembarkBody}'");
                             BodyChanged?.Invoke(this, new BodyChangedEventArgs
                                 { BodyName = disembarkBody, BioCount = BiologyCount, GeoCount = GeologyCount });
-                            // The First Footfall moment: the commander's own first step (on foot, not the SRV), live only.
-                            if (obj.Value<bool?>("SRV") != true && obj.Value<bool?>("Taxi") != true && obj.Value<bool?>("OnPlanet") != false)
+                            // The First Footfall moment: the commander's own first step (out of the ship or the Nomad, not the SRV), live only.
+                            if ((obj.Value<bool?>("SRV") != true || obj.Value<bool?>("Nomad") == true) && obj.Value<bool?>("Taxi") != true && obj.Value<bool?>("OnPlanet") != false)
                             {
                                 Log.Write($"First Footfall: '{disembarkBody}'");
                                 _sessionFootfalls++;

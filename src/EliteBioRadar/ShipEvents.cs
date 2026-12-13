@@ -62,6 +62,7 @@ namespace EliteBioRadar
         private const double InjuryDrop = 0.005;
         private const double InjuryGapSeconds = 5.0;
 
+        private DateTime _vesselLaunchedAt = DateTime.MinValue;   // the Nomad reads as an SRV in Status.json, so its launch must not also announce "SRV Deployed"
         private bool _haveBaseline;
         private Ctx _ctx = Ctx.None;
         private uint _flags;
@@ -92,7 +93,7 @@ namespace EliteBioRadar
                 _lastHealth = ctx == Ctx.Foot ? s.Health : 0;
             }
             // Stepping from the ship into the SRV is the SRV being deployed: the journal's LaunchSRV says so too, and this catches it when that line is missed or late (same key, so one chip).
-            if (newContext && hadBaseline && oldCtx == Ctx.Ship && ctx == Ctx.Srv) Raise("srv.launch", "SRV Deployed", ShipEventTone.Move, 10.0);
+            if (newContext && hadBaseline && oldCtx == Ctx.Ship && ctx == Ctx.Srv && (DateTime.UtcNow - _vesselLaunchedAt).TotalSeconds > 60) Raise("srv.launch", "SRV Deployed", ShipEventTone.Move, 10.0);
             _flags = s.Flags;
 
             UpdateHazards(s, ctx);
@@ -183,14 +184,17 @@ namespace EliteBioRadar
                     else Raise("liftoff", "Liftoff", ShipEventTone.Move);
                     break;
                 case "Touchdown": _shipApproaching = false; Raise("touchdown", "Ship Landed", ShipEventTone.Move); break;
+                case "LaunchVessel": _vesselLaunchedAt = DateTime.UtcNow; Raise("srv.launch", $"{obj.Value<string>("VesselType_Localised") ?? "Vessel"} Launched", ShipEventTone.Move, 10.0); break;
                 case "LaunchSRV": Raise("srv.launch", "SRV Deployed", ShipEventTone.Move, 10.0); break;
                 case "DockSRV":   Raise("srv.dock", "SRV Docked", ShipEventTone.Move); break;
                 case "Embark":
-                    if (obj.Value<bool?>("SRV") == true) Raise("board.srv", "Boarding SRV", ShipEventTone.Move);
+                    if (obj.Value<bool?>("Nomad") == true) Raise("board.nomad", "Boarding Nomad", ShipEventTone.Move);
+                    else if (obj.Value<bool?>("SRV") == true) Raise("board.srv", "Boarding SRV", ShipEventTone.Move);
                     else Raise("board.ship", "Boarding Ship", ShipEventTone.Move);
                     break;
                 case "Disembark":
-                    if (obj.Value<bool?>("SRV") == true) Raise("leave.srv", "Leaving SRV", ShipEventTone.Move);
+                    if (obj.Value<bool?>("Nomad") == true) Raise("leave.nomad", "Leaving Nomad", ShipEventTone.Move);
+                    else if (obj.Value<bool?>("SRV") == true) Raise("leave.srv", "Leaving SRV", ShipEventTone.Move);
                     else Raise("disembark", "Disembarking", ShipEventTone.Move);
                     break;
             }
