@@ -198,30 +198,33 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // ---------------- craters ----------------
     float shade = 1.0;
     float rays = 0.0;
-    float paleBody = step(0.7, frac(Seed * 0.6180339));          // 30% of bodies draw pale rays even on a dark-ray look (real: Qiedea KC-U d3-1 8)
+    // Dark ray craters (2026-12-13, against real shots), rocky and high-metal only (Crust.w): the centre is ground coloured, the lines soft and
+    // muted, and three such craters stand a third of a turn apart so one is always in view; pale rays on a dark-ray look are now rare.
+    float paleBody = step(lerp(0.7, 0.92, Crust.w), frac(Seed * 0.6180339));
     float darkRaysG = step(RayAmt, 0.0) * (1.0 - paleBody);
     for (int i = 0; i < 9; i++)
     {
         float3 h = frac(sin(float3(Seed * 9.1 + i * 13.3, Seed * 4.7 + i * 27.9, Seed * 1.9 + i * 19.1))
                         * float3(43758.5, 22578.1, 31415.9));
         // The first crater is a guaranteed "feature" crater on every look that uses rays: real bodies nearly always show one big rayed crater (Qiedea IY-N c8-1 A 4 and A 5, ER-U d3-6 3 and 5, d3-7 3 a ...).
-        float first = (i == 0) ? step(0.001, abs(RayAmt)) : 0.0;
+        float spread = darkRaysG * Crust.w;
+        float first = (i == 0 || (spread > 0.5 && i < 3)) ? step(0.001, abs(RayAmt)) : 0.0;
         float exists = max(step(1.0 - 0.95 * CraterAmt, frac(h.z * 5.1 + 0.3)), first);
         float cLat = (h.x - 0.5) * (first > 0.5 ? 1.2 : 2.1);   // the feature crater stays nearer the middle of the disc than the limb
-        float dLon = lonW - (h.y * TAU - PI);
+        float dLon = lonW - ((first * spread > 0.5) ? (Seed * 2.39 + i * 2.094) : (h.y * TAU - PI));
         dLon = (frac(dLon / TAU + 0.5) - 0.5) * TAU;
         float dx = dLon * cos(cLat);
         float dy = lat - cLat;
         // Small bowls: real rayed craters have a tiny bowl (the earlier ones were far too big).
-        float R0 = lerp(0.035 + pow(h.z, 2.6) * 0.16, 0.07 + 0.05 * h.z, first);
+        float R0 = lerp(0.035 + pow(h.z, 2.6) * 0.16, 0.07 + 0.05 * h.z, first) * lerp(1.0, 0.60, first * darkRaysG * Crust.w);
         float rr = sqrt(dx * dx + dy * dy) / R0;
 
         float bowl = smoothstep(1.0, 0.45, rr);
         float rim  = smoothstep(0.78, 1.0, rr) * smoothstep(1.28, 1.0, rr);
         // 12-06: only the feature crater keeps the dark bowl with a bright rim. On the other craters that symmetric disc-and-ring read as a raised dome ("Death Star",
         // Soul Sector NS-U c2-6 6 j), so they are a faint soft dip with no rim; the lit small craters below carry the crater detail.
-        shade *= 1.0 - bowl * ((first > 0.5) ? 0.36 : 0.10) * exists;
-        shade += rim * ((first > 0.5) ? 0.20 : 0.0) * exists;
+        shade *= 1.0 - bowl * ((first > 0.5) ? lerp(0.36, 0.0, spread) : 0.10) * exists;
+        shade -= rim * ((first > 0.5) ? lerp(-0.20, 0.10, spread) : 0.0) * exists;
 
         // Rays: many thin straight spokes, each with its own random length (a real rayed crater has about 40 of them, 1-3 px wide, running 2-3 crater
         // radii; the first version drew a few wide soft wedges). Negative RayAmt = dark spokes (HMC), positive = pale ones.
@@ -233,13 +236,13 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         float3 rs = frac(sin(float3(iSp * 12.9898 + h.x * 78.233, iSp * 39.346 + h.y * 11.135, iSp * 73.156 + h.z * 51.7)) * 43758.5453);
         float da = (frac(tSp) - 0.5 + (rs.z - 0.5) * 0.5) * (TAU / nSp);   // angle off this spoke's slightly jittered centre
         float dperp = rr * R0 * abs(da);                       // sideways distance from the spoke line, in sphere radians
-        float wSp = lerp(0.0045, 0.0032, darkRays);
+        float wSp = lerp(0.0045, lerp(0.0032, 0.0048, Crust.w), darkRays);
         // Spokes come in random groups of about 3-8: some groups are missing, some bunched, with their own length scale (the real ones are uneven).
         float gSp = floor(tSp / 5.5);
         float gr = frac(sin(gSp * 91.17 + h.y * 37.9 + h.x * 5.3) * 43758.5453);
-        float lenSp = (2.0 + 4.0 * rs.y) * (0.6 + 0.8 * gr);   // up to about 8 crater radii, as in the close-up of a real one
+        float lenSp = (2.0 + 4.0 * rs.y) * (0.6 + 0.8 * gr) * lerp(1.0, 1.7, first * darkRays * Crust.w);
         float wTap = wSp * lerp(1.7, 0.3, saturate((rr - 1.0) / max(lenSp - 1.0, 0.5)));   // each ray is wide at the crater and tapers to a point
-        float spoke = smoothstep(wTap, wTap * 0.35, dperp) * step(0.30, rs.x) * step(0.25, gr) * smoothstep(lenSp, lenSp * 0.55, rr) * smoothstep(0.9, 1.3, rr);
+        float spoke = lerp(1.0, 0.65 + 0.7 * Tex(ps * 23.0 + 0.4).x, Crust.w) * smoothstep(wTap * lerp(1.0, 2.0, Crust.w), wTap * lerp(0.35, -0.5, Crust.w), dperp) * step(0.30, rs.x) * step(0.25, gr) * smoothstep(lenSp, lenSp * 0.55, rr) * smoothstep(lerp(0.9, 0.75, Crust.w), lerp(1.3, 1.15, Crust.w), rr);
         float rayOn = max(step(1.0 - abs(RayAmt) * 0.55, frac(h.y * 3.7 + 0.11)), first);   // only some craters carry rays; the feature crater always does
         rays += spoke * rayOn * exists;
     }
@@ -270,7 +273,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     }
     shade *= lerp(1.0, smallShade, smoothstep(0.12, 0.40, z) * (1.0 - polar2 * 0.5));
     base *= shade;
-    base = (darkRaysG > 0.5) ? lerp(base, base * 0.68, saturate(rays) * 0.70)
+    base = (darkRaysG > 0.5) ? lerp(base, base * lerp(0.68, 0.60, Crust.w), saturate(rays) * lerp(0.70, 0.90, Crust.w))
                           : lerp(base, base * 1.55 + 0.06, saturate(rays) * 0.85);
 
     // ---------------- relief (cheap bump shading from the mid-scale noise) ----------------
