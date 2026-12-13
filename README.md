@@ -172,7 +172,7 @@ A dashboard for the current system, opened from the top bar, with a card for eve
 
 - **Planet side panel** — click a card for the body's physical figures, composition, value, surface signals and biology progress, and materials
 - **Star side panel** — click a star's header line or card for its class, temperature, mass, radius, luminosity, age, habitable zone, frost line, any shared orbit and everything orbiting it
-- **Look feedback** — the planet panel can record whether the app's render matches the game (**render looks right** / **needs work**), saved to local log files only
+- **Look feedback (development tool)** — the planet panel's **render looks right** / **needs work** / **looks wrong** buttons are used for tuning the planet renders during development. Marks are saved to log files on your PC and are not sent anywhere
 
 | Planet panel | Star panel |
 |---|---|
@@ -632,7 +632,7 @@ These files are created next to the exe and are excluded from the repository:
 | `EliteBioRadar.log` | Diagnostic log (overwritten each launch). Set the `BIORADAR_DIAG` environment variable to add flag-change and frame-rate lines for troubleshooting |
 | `EliteBioRadar_YYYY-MM-DD_HH-MM-SS.log` | Timestamped log snapshot — created automatically each time **Refresh App State** is clicked |
 | `Errors.log` | Errors and crashes only, kept across restarts (rolls to `Errors.old.log` at 1 MB) |
-| `LookVerdicts.log` / `LookNotes.log` / `LookVerdicts-summary.txt` | Your planet look feedback from System Scan |
+| `LookVerdicts.log` / `LookNotes.log` / `LookVerdicts-summary.txt` | Planet look feedback from System Scan (development tool; stays on your PC) |
 
 ---
 
