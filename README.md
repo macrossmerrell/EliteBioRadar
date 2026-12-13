@@ -2,9 +2,7 @@
 
 A standalone portable Windows companion app for Elite Dangerous Odyssey.
 
-Think of it as a cross between SRV Survey and EDDiscovery, but built to live on a second screen or monitor as a set of in-ship instruments and monitoring screens.
-
-The app is designed to run on a second monitor or touchscreen alongside the game.
+Think of it as a cross between SRV Survey and EDDiscovery.  The app is designed to run on a second monitor or touchscreen alongside the game.
 
 **VR ready** — can be pinned in Meta Quest, Virtual Desktop, or any VR environment that supports pinning Windows applications into your playspace.
 
