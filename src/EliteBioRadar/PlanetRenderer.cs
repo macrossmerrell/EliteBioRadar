@@ -812,6 +812,7 @@ namespace EliteBioRadar
         private static readonly HashSet<string> IcyKeepLook = new HashSet<string> { "Qiedea PN-E b17-1 2", "Qiedea AL-W d2-5 6", "Qiedea IY-N c8-1 AB 1 a", "Qiedea GN-P c7-0 A 1", "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
         // Hot thick-atmosphere bodies marked right or close before the 2026-12-19 cloud-deck rule: they keep the older looks.
         private static readonly HashSet<string> PastelKeep = new HashSet<string> { "Eafots QD-S b31-3 D 1" };   // RIGHT or CLOSE cold thick-atmosphere bodies that keep their older looks
+        private static readonly HashSet<string> StormRampKeep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { };   // RIGHT bodies that keep their older storm ground colour (filled from the LookHarness check)
         private static readonly HashSet<string> StormKeep = new HashSet<string> { "Qiedea UP-V d3-3 2", "Qiedea UP-V d3-5 B 2", "Qiedea UP-V d3-5 B 3", "Qiedea XP-H b16-1 B 5", "Scheau Phoe RT-O d7-0 AB 6" };   // RIGHT or CLOSE thin-atmosphere high-metal bodies that keep the old surface style
         private static readonly HashSet<string> HotDeckKeep =new HashSet<string> { "Qiedea SA-U d4-21 1", "Qiedea TA-U d4-50 AB 3", "Soul Sector MX-U c2-16 A 2", "Soul Sector JM-W d1-80 2", "Eafots TC-M d7-32 A 3" };
         private static readonly HashSet<string> IcyConfirmedLegacy = new HashSet<string> { "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
@@ -2045,6 +2046,20 @@ namespace EliteBioRadar
                 atmoLook.SurfContrast = Math.Min(atmoLook.SurfContrast, 0.5);
                 atmoLook.FleckAmt = Math.Max(atmoLook.FleckAmt, 0.12);
                 atmoLook.RimAmt = 2.0;
+                // 2026-12-19: the ground colour follows the temperature (five seen bodies, in game, cold to hot: KI-A b28-1 2 106 K mustard tan, OW-N d6-7 C 1 136 K olive-brown, OW-N d6-29 3
+                // 266 K orange-red, IN-A b28-1 B 1 460 K dark brown-slate, HN-A b28-0 A 9 612 K near-black navy). A hypothesis from five points: Qiedea JC-U d3-1 A 7 (236 K) was dark navy.
+                if (detail.SurfaceTemperature > 0 && !StormRampKeep.Contains(detail.BodyName ?? ""))
+                {
+                    double[] rt = { 106, 136, 266, 460, 612 };
+                    int[][] rl = { new[] { 206, 160, 92 }, new[] { 126, 102, 56 }, new[] { 198, 88, 48 }, new[] { 74, 60, 58 }, new[] { 22, 26, 38 } };
+                    int[][] rd = { new[] { 120, 76, 42 }, new[] { 84, 66, 34 }, new[] { 132, 60, 40 }, new[] { 48, 40, 40 }, new[] { 14, 16, 24 } };
+                    double tt = Math.Max(rt[0], Math.Min(rt[4], detail.SurfaceTemperature));
+                    int ri = 0; while (ri < 3 && tt > rt[ri + 1]) ri++;
+                    double rf = (tt - rt[ri]) / (rt[ri + 1] - rt[ri]);
+                    Color RampCol(int[][] a) => rgb((int)(a[ri][0] + (a[ri + 1][0] - a[ri][0]) * rf), (int)(a[ri][1] + (a[ri + 1][1] - a[ri][1]) * rf), (int)(a[ri][2] + (a[ri + 1][2] - a[ri][2]) * rf));
+                    atmoLook.Surf0 = RampCol(rl); atmoLook.Surf1 = RampCol(rd);
+                    atmoLook.Haze = RampCol(rl); atmoLook.SurfContrast = 0.85;
+                }
             }
             ApplySeenAtmoLook(atmoLook, detail.BodyName);
             atmoLook.GroundShapes = iconCode is "HMC" or "RBD";
