@@ -285,6 +285,7 @@ namespace EliteBioRadar
                 look.Light = Tinted(look.Light, half); look.Dark = Tinted(look.Dark, half); look.Accent = Tinted(look.Accent, half); look.Bright = Tinted(look.Bright, half);
                 look.Pretinted = true;
             }
+            if (iconCode == "HMC") AddMutedHotMetal(look, detail, starK);
             ApplySeenLook(look, detail.BodyName);
             ApplyStarTint(look, starK);
             // (the old L-dwarf distance rule is replaced by the relative-flux rule below, which covers every star)
@@ -479,6 +480,26 @@ namespace EliteBioRadar
             "Qiedea BO-W a42-1 2", "Qiedea BO-W a42-1 6", "Qiedea BO-W a42-1 11", "Qiedea GL-V b22-2 B 4", "Qiedea YH-Y a41-0 1", "Qiedea YH-Y a41-0 2",
             "Qiedea TA-G b17-3 B 2", "Qiedea TA-G b17-3 B 4", "Qiedea TA-G b17-3 B 5", "Qiedea IG-R a45-0 2", "Qiedea IG-R a45-0 5", "Qiedea IG-R a45-0 6", "Qiedea IG-R a45-0 7",
         };
+
+        // 2026-12-19: hot airless high-metal bodies (500 K and up) are muted in game: one dull hue (tan, rust, grey-brown, olive-grey or maroon) with faint, ragged, low-contrast
+        // mottling and a big tone-on-tone ray crater, not vivid orange with strong patches (real: Eafots HN-A b28-0 A 1 to 8, M dwarf, 900 to 89,000 times the flux). Nothing in the scan
+        // picks the hue, so the name does. The colours are the game's own, so neither the star tint nor the distance dimming goes on top.
+        private static readonly HashSet<string> MetalKeep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Qiedea IY-N c8-1 A 2", "Qiedea NK-R c7-4 3", "Qiedea TA-U d4-50 AB 1", "Qiedea YM-Q d6-27 C 2" };   // RIGHT hot airless high-metal bodies that keep their look (filled from the LookHarness check)
+        private static void AddMutedHotMetal(LandableWorldLook l, BodyScanDetail detail, double starK)
+        {
+            if (detail.SurfaceTemperature < 500 || detail.SurfacePressure >= 1.0 || starK >= StarTintMinK || MetalKeep.Contains(detail.BodyName ?? "")) return;
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+            int hash = StableHash(detail.BodyName);
+            switch ((hash >> 6) % 5)
+            {
+                case 0: l.Light = rgb(218, 184, 134); l.Dark = rgb(168, 128, 88); l.Accent = rgb(190, 150, 110); l.Bright = rgb(224, 192, 146); l.Contrast = 0.45; break;   // tan
+                case 1: l.Light = rgb(164, 98, 70); l.Dark = rgb(132, 74, 52); l.Accent = rgb(122, 72, 54); l.Bright = rgb(176, 108, 80); l.Contrast = 0.25; break;       // rust
+                case 2: l.Light = rgb(150, 146, 140); l.Dark = rgb(84, 76, 72); l.Accent = rgb(98, 86, 80); l.Bright = rgb(178, 174, 168); l.Contrast = 0.55; break;      // grey-brown
+                case 3: l.Light = rgb(96, 96, 86); l.Dark = rgb(62, 64, 58); l.Accent = rgb(80, 78, 66); l.Bright = rgb(118, 118, 106); l.Contrast = 0.35; break;          // olive-grey
+                default: l.Light = rgb(108, 74, 66); l.Dark = rgb(74, 50, 46); l.Accent = rgb(90, 60, 54); l.Bright = rgb(124, 88, 80); l.Contrast = 0.30; break;         // dark maroon
+            }
+            l.RustAmt = 0.10; l.BrightAmt = 0.0; l.CraterAmt = 0.30; l.RayAmt = 0.45; l.HotAmt = 0.0; l.Pretinted = true; l.GameLit = true;
+        }
 
         private static LandableWorldLook GetLandableWorldLookCore(BodyScanDetail detail, string iconCode, double starK)
         {
