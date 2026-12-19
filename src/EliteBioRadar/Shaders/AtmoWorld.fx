@@ -37,6 +37,11 @@ float4 LandCol1     : register(c23);  // coast / dry highland (tan)
 float  GlintAmt     : register(c24);  // 0..1 sun glint on the ocean
 float  CloudScale   : register(c25);  // 1 = normal; above 1 = bigger, softer cloud masses (water worlds)
 float  GroundShapes : register(c26);  // 1 = break up the noise grid on the ground (rocky and high-metal bodies)
+float  RaggedAmt    : register(c27);  // 0..1 crisp, flaky cloud fragments in clusters instead of smooth streaks (thin-atmosphere high-metal worlds)
+float  SmudgeAmt    : register(c28);  // 0..1 large soft dark smudges with clumps of tiny dark specks (0 = none)
+float4 SmudgeCol    : register(c29);  // smudge tone
+float  RimAmt       : register(c30);  // limb glow strength, 1 = normal
+float  SmudgeJag    : register(c31);  // 0..1 crumbly, hard-edged smudge outlines instead of soft feathered ones (pastel decks)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -111,6 +116,19 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float3 col = lerp(surf, meanSurf, HazeAmt * 0.65);
     col = lerp(col, HazeCol.rgb * (0.88 + 0.22 * alb), HazeAmt * 0.88);
 
+    // ---------------- soft smudges (2026-12-19: Eafots OW-N d6-29 1, a cream world with big diffuse dark blue-grey smudges and crumbly specks inside them) ----------------
+    // Integer scales keep the wrap seamless. The smudge edges are wide and feathered; the specks only show inside the smudges.
+    float smN  = Tex(ps * 1.0 + Seed * 0.09 + 0.20).x * 0.55 + Tex(ps * 3.0 + 0.60).y * 0.45;
+    float jg = saturate(SmudgeJag);
+    float smJ = smN + (fine - 0.5) * 0.05 + (Tex(ps * 24.0 + 0.30).x - 0.5) * 0.22 * jg + (Tex(ps * 50.0 + 0.70).y - 0.5) * 0.10 * jg;
+    float smW = lerp(0.16, 0.02, jg);
+    float smC = lerp(0.58, 0.49, jg);
+    float smudge = smoothstep(smC - smW, smC + smW, smJ) * (1.0 - polar);
+    col = lerp(col, SmudgeCol.rgb, saturate(smudge * SmudgeAmt * 0.9));
+    float spN  = Tex(ps * 12.0 + 0.30).x * 0.6 + Tex(ps * 20.0 + 0.50).y * 0.4;
+    float spkM = smoothstep(0.60, 0.66, spN) * smoothstep(0.52, 0.68, smN) * (1.0 - polar);
+    col = lerp(col, SmudgeCol.rgb * 0.45, saturate(spkM * SmudgeAmt * 0.85 * step(0.85, SmudgeAmt) * step(jg, 0.001)));
+
     // ---------------- fine cracks (ice shell fractures) ----------------
     float cz  = Tex(ps * 4.0 + 0.27 + (mid - 0.5) * 0.4).z;
     float cz2 = Tex(ps * 9.0 + 0.60).x;
@@ -146,6 +164,14 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float cloud   = smoothstep(0.50, 0.88, streakA * 0.40 + puff * 0.60);
     // Heavier haze = smoother flow, fewer distinct puffs.
     cloud *= CloudAmt * (1.0 - 0.55 * HazeAmt) * (1.0 - polar);
+    // Ragged cloud (2026-12-19): crisp, flaky fragments that gather in regions, as on the thin-atmosphere high-metal worlds in game (Eafots HN-A b28-0 A 9, OW-N d6-29 3).
+    // CloudAmt sets the coverage; the fragments are cut hard-edged from three fine noise octaves.
+    float2 pr  = float2(pcB.x * 2.4 + warp.x * 0.9, pcB.y * 2.8 + warp.y * 0.8);
+    float rag  = Tex(pr + 0.13).x * 0.50 + Tex(pr * 2.0 + 0.41).y * 0.30 + Tex(pr * 4.0 + 0.77).z * 0.20;
+    float clus = smoothstep(0.34, 0.58, Tex(pcB * 1.0 + Seed * 0.05 + 0.30).z);
+    float thrR = 0.74 - CloudAmt * 0.45;
+    float ragged = smoothstep(thrR, thrR + 0.13, rag) * clus * (1.0 - polar);
+    cloud = lerp(cloud, ragged, RaggedAmt);
 
     // Cyclones: white spiral storms with a dark eye, riding the same wind.
     float cyc = 0.0, eye = 0.0;
@@ -174,7 +200,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     }
     cyc = saturate(cyc);
 
-    float3 cloudCol = CloudCol.rgb * (0.88 + 0.12 * Tex(pc * 5.0 + 0.6).x);
+    float3 cloudCol = CloudCol.rgb * (0.88 + 0.12 * Tex(pc * 5.0 + 0.6).x) * lerp(1.0, 0.78 + 0.30 * Tex(pr * 4.0 + 0.77).z, RaggedAmt);
     float cloudTotal = saturate(cloud + cyc);
     col = lerp(col, cloudCol, cloudTotal * 0.92);
     col *= 1.0 - saturate(eye) * 0.45;
@@ -192,8 +218,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     col += float3(0.82, 0.90, 1.0) * glint * (0.85 + 0.30 * fine);
 
     // Bright blue-white limb haze, stronger the denser the atmosphere.
-    float rimGlow = pow(1.0 - z, 2.4) * saturate(ndl * 0.8 + 0.45) * (0.45 + 0.55 * HazeAmt);
-    col += GlowCol.rgb * rimGlow;
+    float rimGlow = pow(1.0 - z, 2.4 + (RimAmt - 1.0) * 1.2) * saturate(ndl * 0.8 + 0.45) * (0.45 + 0.55 * HazeAmt);
+    col += GlowCol.rgb * rimGlow * RimAmt;
 
     // Glowing lava patches: emissive, so they survive the shading and show on the night side too.
     float hotN = Tex(ps * 2.2 + 0.2).x * 0.55 + Tex(ps * 7.0 + 0.5).y * 0.45;

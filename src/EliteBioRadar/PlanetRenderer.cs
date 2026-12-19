@@ -289,6 +289,7 @@ namespace EliteBioRadar
             ApplyStarTint(look, starK);
             // (the old L-dwarf distance rule is replaced by the relative-flux rule below, which covers every star)
             ApplyStarFlux(look, starK, starFlux);
+            if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
             return look;
         }
 
@@ -789,7 +790,9 @@ namespace EliteBioRadar
         // Icy bodies marked RIGHT in the verdict log whose picks must not be moved by later weight changes.
         private static readonly HashSet<string> IcyKeepLook = new HashSet<string> { "Qiedea PN-E b17-1 2", "Qiedea AL-W d2-5 6", "Qiedea IY-N c8-1 AB 1 a", "Qiedea GN-P c7-0 A 1", "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
         // Hot thick-atmosphere bodies marked right or close before the 2026-12-19 cloud-deck rule: they keep the older looks.
-        private static readonly HashSet<string> HotDeckKeep = new HashSet<string> { "Qiedea SA-U d4-21 1", "Qiedea TA-U d4-50 AB 3", "Soul Sector MX-U c2-16 A 2", "Soul Sector JM-W d1-80 2", "Eafots TC-M d7-32 A 3" };
+        private static readonly HashSet<string> PastelKeep = new HashSet<string> { "Eafots QD-S b31-3 D 1" };   // RIGHT or CLOSE cold thick-atmosphere bodies that keep their older looks
+        private static readonly HashSet<string> StormKeep = new HashSet<string> { "Qiedea UP-V d3-3 2", "Qiedea UP-V d3-5 B 2", "Qiedea UP-V d3-5 B 3", "Qiedea XP-H b16-1 B 5", "Scheau Phoe RT-O d7-0 AB 6" };   // RIGHT or CLOSE thin-atmosphere high-metal bodies that keep the old surface style
+        private static readonly HashSet<string> HotDeckKeep =new HashSet<string> { "Qiedea SA-U d4-21 1", "Qiedea TA-U d4-50 AB 3", "Soul Sector MX-U c2-16 A 2", "Soul Sector JM-W d1-80 2", "Eafots TC-M d7-32 A 3" };
         private static readonly HashSet<string> IcyConfirmedLegacy = new HashSet<string> { "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
 
         // Icy bodies marked RIGHT on a parametric look (verdict log, 2026-11-23): the three newer tones below never replace theirs.
@@ -1049,6 +1052,23 @@ namespace EliteBioRadar
             }
             Use(form, false);
             if (second >= 0 && second != form) Use(second, true);
+        }
+
+        // 2026-12-19: icy cracks, from Eafots KI-A b28-1 5 and 7 (dark ground: a net of thin smooth black cracks in zones) and IN-A b28-1 B 3 a (pale ice: long thin fractures with brown
+        // stains). Chosen by the ground tone the icy look already has: dark gets the network, warm brown a sparser one, pale the fractures, the middle band nothing.
+        // Mock-up settings the user picked: network 45%, width 85%, fractures and stains 100%.
+        private static readonly HashSet<string> CrackKeep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Qiedea IY-N c8-1 AB 1 a", "Qiedea PN-E b17-1 2", "Qiedea XP-H b16-1 A 3 a", "Hypoae Ain OF-W c15-7 3 c a" };   // RIGHT bodies that must keep their look (filled from the LookHarness check)
+        private static LandableWorldLook AddIcyCracks(LandableWorldLook l, BodyScanDetail detail, double starK)
+        {
+            if (CrackKeep.Contains(detail.BodyName ?? "") || (starK > 0 && starK < LowStarTintMaxK)) return l;   // ice lit by a brown dwarf has its own looks
+            double lum = 0.5 * ((l.Light.R * 0.30 + l.Light.G * 0.59 + l.Light.B * 0.11) + (l.Dark.R * 0.30 + l.Dark.G * 0.59 + l.Dark.B * 0.11));
+            bool warm = (l.Light.R + l.Dark.R) > (l.Light.B + l.Dark.B) + 30;
+            if (lum < 80) { l.CrackNet = 0.54; l.CrackCol = Color.FromRgb(8, 8, 10); }
+            else if (lum < 150 && warm) { l.CrackNet = 0.40; l.CrackCol = Color.FromRgb(14, 10, 8); }
+            else if (lum >= 190) { l.CrackLine = 1.0; l.Stain = 1.0; l.CrackCol = Color.FromRgb(58, 44, 40); l.StainCol = Color.FromRgb(104, 72, 64); }
+            else return l;
+            l.CrackWidth = 0.85;
+            return l;
         }
 
         private static LandableWorldLook GetIcyLandableLook(BodyScanDetail detail, int hash, double temp, double starK = 0)
@@ -1807,10 +1827,12 @@ namespace EliteBioRadar
                 && (detail.AtmosphereType ?? "").IndexOf("Silicate", StringComparison.OrdinalIgnoreCase) < 0 && !HotDeckKeep.Contains(detail.BodyName ?? ""))
             {
                 // Under 1000 K mostly the pale blue-grey veil colours (and rose-grey); from 1000 K up the oranges, ochres and the dark ones (from the scans seen so far; a weak trend, not a rule).
-                Color[] pal = { rgb(150, 170, 190), rgb(170, 104, 98), rgb(92, 46, 38), rgb(158, 66, 38), rgb(188, 158, 74), rgb(216, 198, 146), rgb(52, 36, 30), rgb(30, 25, 27), rgb(142, 114, 78) };
+                Color[] pal = { rgb(150, 170, 190), rgb(170, 104, 98), rgb(92, 46, 38), rgb(158, 66, 38), rgb(188, 158, 74), rgb(216, 198, 146), rgb(52, 36, 30), rgb(30, 25, 27), rgb(142, 114, 78), rgb(184, 192, 218) };
                 // 0 pale blue-grey (TC-M A 2), 1 dusty rose-grey (A 3), 2 dark red-brown (A 1), 3 brick red (A 4), 4 mustard (GE-A 5), 5 pale cream-ochre, 6 near-black brown (GE-A 7), 7 charcoal, 8 khaki-tan
-                int[] palLow = { 0, 0, 0, 0, 1, 1, 2, 8, 4, 6 }, palHigh = { 3, 3, 2, 4, 4, 5, 6, 7, 8, 0 };
+                int[] palLow = { 0, 0, 0, 9, 9, 1, 2, 8, 4, 6 }, palHigh = { 3, 3, 2, 4, 9, 5, 6, 7, 8, 9 };   // 9: pastel lilac-blue with faint rose smudges (Eafots OW-N d6-29 2, 763 K, 6.5 MPa)
                 int di = (detail.SurfaceTemperature < 1000 ? palLow : palHigh)[(hash >> 4) % 10];
+                // 2026-12-19: judged hot decks under 1000 K at 4 MPa or more were all pale blue (A 2, TC-M A 3, MX-U A 2, JM-W 2, SA-U 1); 5 bodies, so keep an eye on it
+                if (detail.SurfaceTemperature < 1000 && detail.SurfacePressure >= 4.0e6) di = 9;
                 Color deck = pal[di];
                 bool dark = di == 6 || di == 7;
                 Color Mul(Color c, double k) => Color.FromRgb((byte)Math.Clamp(c.R * k, 0, 255), (byte)Math.Clamp(c.G * k, 0, 255), (byte)Math.Clamp(c.B * k, 0, 255));
@@ -1821,6 +1843,41 @@ namespace EliteBioRadar
                 atmoLook.Glow = Lift(deck, 0.45);
                 atmoLook.CycloneAmt = 0; atmoLook.CapAmt = 0; atmoLook.FleckAmt = 0; atmoLook.CrackAmt = 0;
                 atmoLook.HotAmt = dark && detail.SurfaceTemperature >= 1300 ? 0.25 : 0;   // a few red sparks on the very hot dark ones (GE-A 6)
+                // 2026-12-19: the lighter decks of the 1-3 MPa band carry big soft dark blue-grey smudges with crumbly specks inside them (Eafots OW-N d6-29 1: cream, 790 K, 2.2 MPa).
+                if ((di == 5 || di == 4 || di == 8) && detail.SurfacePressure < 3.0e6) { atmoLook.SmudgeAmt = 0.9; atmoLook.Smudge = rgb(92, 90, 102); }
+                if (di == 9)   // the pastel deck: faint rose showing through, a pale blue limb
+                {
+                    atmoLook.HazeAmt = 0.72; atmoLook.Surf0 = rgb(206, 162, 170); atmoLook.Surf1 = rgb(180, 192, 220); atmoLook.SurfContrast = 0.7;
+                    atmoLook.Smudge = rgb(160, 172, 204); atmoLook.SmudgeAmt = 0.3; atmoLook.Glow = rgb(176, 196, 226); atmoLook.RimAmt = 1.4; atmoLook.Cloud = rgb(208, 216, 234);
+                }
+            }
+            // 2026-12-19: cold bodies under a thick atmosphere (under 400 K, 1 MPa and up) are a pastel cloud deck in game: lavender-grey with grey-blue blotches that have jagged crumbly edges
+            // and a tan limb (Eafots OW-N d6-29 5), pale blue with faint rose smudges (d6-29 2), smooth lilac-blue (d6-29 6), or the dark brown-grey deck (Eafots KI-A b28-1 1). Nothing in the
+            // scan picks which, so the name does. Methane-rich bodies keep their own looks (d6-29 7 was olive with dark lakes); bodies marked right keep theirs.
+            if (iconCode == "HMC" && !detail.Landable && !rocky && !icy && !rockyIce && detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 400 && detail.SurfacePressure >= 4.0e5
+                && denseVariant != 4 && (detail.AtmosphereType ?? "").IndexOf("Methane", StringComparison.OrdinalIgnoreCase) < 0 && !PastelKeep.Contains(detail.BodyName ?? ""))
+            {
+                switch ((hash >> 5) % 4)
+                {
+                    case 0:   // lavender-grey, cream patches, jagged grey-blue blotches, tan limb
+                        atmoLook.Haze = rgb(176, 184, 206); atmoLook.HazeAmt = 0.72; atmoLook.Surf0 = rgb(198, 184, 160); atmoLook.Surf1 = rgb(178, 186, 208); atmoLook.SurfContrast = 0.6;
+                        atmoLook.Smudge = rgb(132, 148, 184); atmoLook.SmudgeAmt = 0.95; atmoLook.SmudgeJag = 0.9; atmoLook.Glow = rgb(196, 176, 124); atmoLook.RimAmt = 1.5;
+                        atmoLook.Cloud = rgb(206, 212, 226); atmoLook.CloudAmt = 0.35; break;
+                    case 1:   // pale blue with faint rose smudges
+                        atmoLook.Haze = rgb(178, 190, 218); atmoLook.HazeAmt = 0.72; atmoLook.Surf0 = rgb(206, 160, 168); atmoLook.Surf1 = rgb(180, 192, 220); atmoLook.SurfContrast = 0.7;
+                        atmoLook.Smudge = rgb(160, 172, 204); atmoLook.SmudgeAmt = 0.3; atmoLook.SmudgeJag = 0; atmoLook.Glow = rgb(176, 196, 226); atmoLook.RimAmt = 1.4;
+                        atmoLook.Cloud = rgb(208, 216, 234); atmoLook.CloudAmt = 0.45; break;
+                    case 2:   // smooth lilac-blue, faint fine lines
+                        atmoLook.Haze = rgb(184, 192, 216); atmoLook.HazeAmt = 0.80; atmoLook.Surf0 = rgb(190, 184, 222); atmoLook.Surf1 = rgb(184, 192, 216); atmoLook.SurfContrast = 0.4;
+                        atmoLook.Smudge = rgb(164, 178, 206); atmoLook.SmudgeAmt = 0.4; atmoLook.SmudgeJag = 0; atmoLook.Glow = rgb(196, 188, 230); atmoLook.RimAmt = 1.4;
+                        atmoLook.Cloud = rgb(210, 216, 232); atmoLook.CloudAmt = 0.35; atmoLook.CrackAmt = 0.3; break;
+                    default:  // the dark brown-grey deck with a blue-grey limb
+                        atmoLook.Haze = rgb(88, 80, 80); atmoLook.HazeAmt = 0.86; atmoLook.Surf0 = rgb(70, 62, 62); atmoLook.Surf1 = rgb(100, 90, 88); atmoLook.SurfContrast = 0.5;
+                        atmoLook.Smudge = rgb(56, 50, 52); atmoLook.SmudgeAmt = 0.9; atmoLook.SmudgeJag = 0.2; atmoLook.Glow = rgb(112, 140, 156); atmoLook.RimAmt = 1.7;
+                        atmoLook.Cloud = rgb(112, 102, 100); atmoLook.CloudAmt = 0.3; break;
+                }
+                atmoLook.CycloneAmt = 0; atmoLook.CapAmt = 0; atmoLook.FleckAmt = 0; atmoLook.HotAmt = 0; atmoLook.RaggedAmt = 0;
+                atmoLook.LightDir = new System.Windows.Media.Media3D.Vector3D(-0.20, 0.20, 0.96);
             }
             if (rocky && haze <= 0.80 && denseVariant != 4 && denseVariant != 8)
             {
@@ -1951,6 +2008,22 @@ namespace EliteBioRadar
                     atmoLook.Cloud = rgb(140, 152, 188); atmoLook.CloudAmt = 0.12; atmoLook.CycloneAmt = 0.65; atmoLook.CrackAmt = 0.8; atmoLook.FleckAmt = 0.75;
                 }
                 if ((detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !icyKeep) atmoLook.CrackAmt = 0.75;   // long dark crevasses through the haze (SA-U d4-21 5)
+            }
+            // 2026-12-19: non-landable high-metal worlds under a thin or medium atmosphere (20-620 kPa) are a flat base colour with soft blotches, ragged white cloud fragments gathered in
+            // regions, compact cyclones with a small dark eye and a bright blue limb in game; the app drew dark ground with orange patches and white polar caps (Eafots OW-N d6-29 3,
+            // HN-A b28-0 A 9, OW-N d6-7 C 1, IN-A b28-1 B 1: "a render type we don't have"). The base colour is still the existing pick; only the surface style changes.
+            // Cloud cover stays low (the user's tuning: nothing like heavier cover is seen in game).
+            if (iconCode == "HMC" && !detail.Landable && !rocky && !icy && !rockyIce && !water && !elw && !amw && haze <= 0.80 && detail.SurfacePressure >= 20000 && !(detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 400 && detail.SurfacePressure >= 4.0e5 && (detail.AtmosphereType ?? "").IndexOf("Methane", StringComparison.OrdinalIgnoreCase) < 0 && !PastelKeep.Contains(detail.BodyName ?? ""))
+                && detail.SurfaceTemperature < 1130 && denseVariant != 4 && denseVariant != 8 && !marsCap && !StormKeep.Contains(detail.BodyName ?? ""))
+            {
+                atmoLook.RaggedAmt = 1.0;
+                atmoLook.CloudAmt = 0.36 + 0.18 * (((hash >> 8) % 100) / 100.0);
+                atmoLook.CycloneAmt = 0.55 + 0.35 * (((hash >> 10) % 100) / 100.0);
+                atmoLook.CapAmt = 0.0;
+                atmoLook.HazeAmt = Math.Min(atmoLook.HazeAmt, 0.03);
+                atmoLook.SurfContrast = Math.Min(atmoLook.SurfContrast, 0.5);
+                atmoLook.FleckAmt = Math.Max(atmoLook.FleckAmt, 0.12);
+                atmoLook.RimAmt = 2.0;
             }
             ApplySeenAtmoLook(atmoLook, detail.BodyName);
             atmoLook.GroundShapes = iconCode is "HMC" or "RBD";

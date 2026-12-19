@@ -39,6 +39,9 @@ float  LineAmt   : register(c23);  // 0..1 long thin fracture lines drawn in Col
 float  Flow      : register(c25);  // extra turn of the whole surface in radians, added to the slow Time spin (the descent drives it so the ground streams toward the viewer)
 float4 Crust     : register(c26);  // icy crust (2026-12-03): x = lineae (belts of fine near-parallel scratches, drawn in ColIce), y = coloured regions in ColRegion, z = smooth the cloudy mottle (0 = as before)
 float4 ColRegion : register(c27);  // icy crust: colour of the large regions (orange, salmon, tan)
+float4 CrackP    : register(c28);  // icy cracks (2026-12-19): x = crack network share (zones of thin smooth cracks), y = long straight fractures, z = width scale, w = brown stains along the fractures
+float4 ColCrack  : register(c29);  // colour of those cracks
+float4 ColStain  : register(c30);  // colour of the stains
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -51,6 +54,26 @@ float3 TexE(float2 p)
 float3 Tex(float2 p)
 {
     return tex2D(Noise, frac(p)).rgb;
+}
+
+// F2 - F1 distance of a wrapped cellular field (2026-12-19): 0 along the edges between cells, so thin smooth lines there are a polygonal crack network. period is the number of cells round the globe.
+float VorEdge(float2 p, float period)
+{
+    float2 ci = floor(p);
+    float d1 = 9.0, d2 = 9.0;
+    for (int j = -1; j <= 1; j++)
+    {
+        for (int i = -1; i <= 1; i++)
+        {
+            float2 c = ci + float2(i, j);
+            float2 cw = float2(fmod(c.x + period * 4.0, period), c.y);
+            float2 hh = frac(sin(float2(dot(cw, float2(127.1, 311.7)), dot(cw, float2(269.5, 183.3)))) * 43758.5453);
+            float2 dv = c + hh - p;
+            float dd = dot(dv, dv);
+            if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+        }
+    }
+    return sqrt(d2) - sqrt(d1);
 }
 
 float4 main(float2 uv : TEXCOORD0) : COLOR0
@@ -194,6 +217,35 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float iceN = (Tex(ps * 3.0 + 0.6).x - 0.5) * 0.8 + (Tex(ps * 9.0 + 0.1).y - 0.5) * 0.25;   // not faded toward the poles: that is where the frost must show, and its coarse noise is not what streaks
     float ice = smoothstep(0.0, 0.10, IceAmt * (0.45 + abs(Pt.y) * 0.95) - 0.55 + iceN - hl * 0.10) * step(0.001, IceAmt);
     base = lerp(base, ColIce.rgb * (0.92 + 0.10 * fine2), ice * 0.92);
+
+    // Icy cracks (2026-12-19, from Eafots KI-A b28-1 5 and 7 and IN-A b28-1 B 3 a): dark icy ground is crossed by a network of thin smooth black cracks that crowd into zones;
+    // pale ice by long, thin, nearly straight fractures with brown rubble stains along them. The network is the contour lines of two warped noise fields, drawn a constant
+    // width on screen (the distance to the contour is the field's distance from its level over its slope) so the edges are smooth at any size.
+    if (CrackP.x > 0.0 || CrackP.y > 0.0)
+    {
+        float zoneN = smoothstep(lerp(0.58, 0.14, saturate(CrackP.x)), lerp(0.58, 0.14, saturate(CrackP.x)) + 0.16, Tex(ps * 1.2 + Seed * 0.05 + 0.30).z);
+        float2 wpn = (float2(Tex(ps * 2.0 + 0.30).x, Tex(ps * 2.0 + 0.70).y) - 0.5) * 0.9;
+        float vA = VorEdge(ps * 6.0 + Seed * 0.7 + wpn, 12.0);
+        float vB = VorEdge(ps * 13.0 + Seed * 1.3 + wpn * 1.6 + 5.0, 26.0);
+        float netW = 0.04 * CrackP.z;
+        float net = max(smoothstep(netW, netW * 0.3, vA), smoothstep(netW * 1.2, netW * 0.35, vB) * 0.65 * zoneN) * zoneN * (1.0 - polar2) * step(0.001, CrackP.x);
+        float fr = 0.0, dminF = 9.0;
+        for (int fi = 0; fi < 12; fi++)
+        {
+            float3 hf = frac(sin(float3(Seed * 2.9 + fi * 11.3, Seed * 6.7 + fi * 5.9, Seed * 3.1 + fi * 17.1)) * float3(43758.5, 22578.1, 31415.9));
+            float3 NF = normalize(hf * 2.0 - 1.0 + 1e-3);
+            float dcf = abs(dot(Pr, NF) + (Tex(ps * 1.3 + fi * 0.33).x - 0.5) * 0.05 + (Tex(ps * 3.5 + fi * 0.17).y - 0.5) * 0.015);
+            float segf = smoothstep(0.30, 0.42, Tex(ps * 2.2 + float2(fi * 0.29, 0.5)).y);
+            float wf = 0.0075 * CrackP.z * (0.7 + 0.6 * Tex(ps * 2.0 + fi * 0.5).z);
+            fr = max(fr, smoothstep(wf, wf * 0.3, dcf) * segf);
+            dminF = min(dminF, lerp(9.0, dcf, step(0.3, segf)));
+        }
+        fr *= (1.0 - polar) * step(0.001, CrackP.y);
+        float sn = Tex(ps * 5.5 + 0.20 + Seed * 0.03).x * 0.62 + Tex(ps * 17.0 + 0.60).y * 0.28 + Tex(ps * 47.0 + 0.30).z * 0.10;
+        float stainM = smoothstep(0.575, 0.62, sn) * smoothstep(0.10, 0.015, dminF) * CrackP.w * (1.0 - polar2);
+        base = lerp(base, ColStain.rgb * (0.85 + 0.30 * fine2), saturate(stainM) * 0.85);
+        base = lerp(base, ColCrack.rgb, saturate(max(net, fr * CrackP.y)) * 0.88);
+    }
 
     // ---------------- craters ----------------
     float shade = 1.0;
