@@ -1085,9 +1085,14 @@ namespace EliteBioRadar
             if (CrackKeep.Contains(detail.BodyName ?? "") || (starK > 0 && starK < LowStarTintMaxK)) return l;   // ice lit by a brown dwarf has its own looks
             double lum = 0.5 * ((l.Light.R * 0.30 + l.Light.G * 0.59 + l.Light.B * 0.11) + (l.Dark.R * 0.30 + l.Dark.G * 0.59 + l.Dark.B * 0.11));
             bool warm = (l.Light.R + l.Dark.R) > (l.Light.B + l.Dark.B) + 30;
-            if (lum < 80) { l.CrackNet = 0.54; l.CrackCol = Color.FromRgb(8, 8, 10); }
+            if (lum < 80) { l.CrackNet = 0.54; l.CrackCol = Color.FromRgb(8, 8, 10); l.CraterAmt = Math.Max(l.CraterAmt, 0.5); l.RayAmt = Math.Max(l.RayAmt, 0.7); }   // dark ice: big pale ray craters (Eafots KI-A b28-1 4)
             else if (lum < 150 && warm) { l.CrackNet = 0.40; l.CrackCol = Color.FromRgb(14, 10, 8); }
-            else if (lum >= 190) { l.CrackLine = 1.0; l.Stain = 1.0; l.CrackCol = Color.FromRgb(58, 44, 40); l.StainCol = Color.FromRgb(104, 72, 64); }
+            else if (lum >= 190 && !(l.BrightAmt > 0.3 && Math.Max(l.Bright.R, Math.Max(l.Bright.G, l.Bright.B)) - Math.Min(l.Bright.R, Math.Min(l.Bright.G, l.Bright.B)) > 40)) { l.CrackLine = 1.0; l.Stain = 1.0; l.CrackCol = Color.FromRgb(58, 44, 40); l.StainCol = Color.FromRgb(104, 72, 64); }
+            else if (lum >= 190)   // pale ice with coloured (teal, salmon, tan) patches draws plain pale grey instead: the game showed none on with faint scratches and no coloured patches (Eafots GE-A c14-2 13 b)
+            {
+                l.Light = Color.FromRgb(204, 210, 212); l.Dark = Color.FromRgb(190, 198, 202); l.BrightAmt = 0; l.IceAmt = 0; l.RustAmt = Math.Min(l.RustAmt, 0.1);
+                l.CrackLine = 0.35; l.CrackCol = Color.FromRgb(150, 158, 162); l.CrackWidth = 0.85; return l;
+            }
             else return l;
             l.CrackWidth = 0.85;
             return l;
@@ -2026,8 +2031,8 @@ namespace EliteBioRadar
                 // blue-grey storms, more cracks and streaks. Bodies marked right before keep the old shell.
                 if (icyWhite && !IcyAtmoWhiteOld.Contains(detail.BodyName ?? ""))
                 {
-                    atmoLook.SurfContrast = 0.35; atmoLook.Surf0 = rgb(196, 208, 216); atmoLook.Surf1 = rgb(236, 242, 244);
-                    atmoLook.Cloud = rgb(140, 152, 188); atmoLook.CloudAmt = 0.12; atmoLook.CycloneAmt = 0.65; atmoLook.CrackAmt = 0.8; atmoLook.FleckAmt = 0.75;
+                    atmoLook.SurfContrast = 0.35; atmoLook.Surf0 = rgb(206, 208, 198); atmoLook.Surf1 = rgb(232, 234, 224); atmoLook.Haze = rgb(212, 214, 204); atmoLook.Glow = rgb(190, 160, 154);   // 2026-12-19: warm ivory, grey storms (KI-A b28-1 3, IN-A b28-1 B 3)
+                    atmoLook.Cloud = rgb(132, 134, 134); atmoLook.CloudAmt = 0.12; atmoLook.CycloneAmt = 0.65; atmoLook.CrackAmt = 0.8; atmoLook.FleckAmt = 0.75;
                 }
                 if ((detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !icyKeep) atmoLook.CrackAmt = 0.75;   // long dark crevasses through the haze (SA-U d4-21 5)
             }
