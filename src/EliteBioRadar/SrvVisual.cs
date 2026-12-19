@@ -8,7 +8,7 @@ namespace EliteBioRadar
     // seen from the front (white headlights, cyan-rimmed wheels, the two arms with their pods), growing as it comes. RECOVERED: it is seen from behind (red tail lights) and shrinks away into the bay
     // before the doors close. The SRV is always drawn in front of the bay and the floor line; the floor line is simply not drawn across its width while the two overlap.
     // Subject = the SRV's name (for example "SRV Scarab"), Detail = "DEPLOYED" or "RECOVERED". About 4.9 seconds.
-    public sealed class SrvVisual : AnimationVisual
+    public sealed partial class SrvVisual : AnimationVisual
     {
         private const double SceneW = 240, SceneH = 150, FadeOutAt = 4.3;
         private const double BayX = 80, BayY = 14, BayW = 80, BayH = 62, GroundY = BayY + BayH, CentreX = 120;
@@ -31,16 +31,19 @@ namespace EliteBioRadar
         private readonly ScaleTransform _outer = new(), _fit = new(), _srvS = new();   // reused every frame instead of new transforms
         private readonly TranslateTransform _shift = new(), _srvT = new();
 
-        protected override double Duration => FadeOutAt + 0.6;
+        protected override double Duration => (_nomad ? NFadeOut : FadeOutAt) + 0.6;
+        private bool _nomad;
 
         protected override void OnStart(string subject, string detail)
         {
             _deployed = !(detail ?? "").Contains("RECOVER", StringComparison.OrdinalIgnoreCase);
             _line2 = string.IsNullOrWhiteSpace(subject) ? "SRV" : subject.ToUpperInvariant();
+            _nomad = !_deployed && ((subject ?? "").Contains("NOMAD", StringComparison.OrdinalIgnoreCase) || (detail ?? "").Contains("NOMAD", StringComparison.OrdinalIgnoreCase));
         }
 
         protected override void Render(DrawingContext dc, double w, double h, double t)
         {
+            if (_nomad) { RenderNomadRecovery(dc, w, h, t); return; }
             var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, FadeOutAt);
             if (env <= 0) return;
             double a = Clamp01(t / 0.2) * fadeOut, k = Math.Min(1.25, (W - 40) / SceneW), px = (W - SceneW * k) / 2, py = (H - SceneH * k) / 2;
