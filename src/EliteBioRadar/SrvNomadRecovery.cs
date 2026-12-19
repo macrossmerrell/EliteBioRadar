@@ -5,10 +5,11 @@ using System.Windows.Media;
 namespace EliteBioRadar
 {
     // The Nomad being recovered (the journal's DockSRV, named "Nomad"): cyan guide frames light up toward the ship's underside, the docking platform hangs from the hull on its struts,
-    // the Nomad (seen from behind) flies in from the bottom centre and stops on the platform, then the struts draw it up into the hull and the hatch closes. About 6.4 seconds.
+    // the Nomad (seen from behind) flies in from the bottom centre and stops on the platform, then the struts draw it up into the hull and the hatch closes. The first 3.3 s are skipped (the scene opens with the Nomad on the platform), so about 4.4 seconds.
     public sealed partial class SrvVisual
     {
-        private const double NHull = 52, NPlatform = 112, NFadeOut = 6.0;
+        // The journal only reports the dock once the Nomad is already in the bay (about 15 s after the game takes over), so the scene opens at "on platform" and skips the fly-in.
+        private const double NHull = 52, NPlatform = 112, NFadeOut = 3.8, NSkip = 3.3;
 
         private static SolidColorBrush Rgb(uint rgb, byte a = 255) => (SolidColorBrush)Frozen(Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
         private static Pen Stroke(uint rgb, double w) => FrozenPen(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb), w);
@@ -63,6 +64,7 @@ namespace EliteBioRadar
             var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, NFadeOut);
             if (env <= 0) return;
             double a = Clamp01(t / 0.3) * fadeOut, k = Math.Min(1.25, (W - 40) / SceneW), px = (W - SceneW * k) / 2, py0 = (H - SceneH * k) / 2;
+            t += NSkip;
             dc.PushTransform(new ScaleTransform(u, u));
             dc.DrawRectangle(Level(Backdrops, BackdropOpacity * env), null, new Rect(-40, -40, W + 80, H + 80));
             if (a < 0.999) dc.PushOpacity(a);
@@ -103,9 +105,7 @@ namespace EliteBioRadar
             dc.DrawRectangle(NBay, null, new Rect(92, NHull - 2, 136, 5));
             if (hatch > 0) dc.DrawRectangle(NBay, null, new Rect(160 - 68 * hatch, NHull, 136 * hatch, 8));
 
-            double rec = Phase(t, 0.2, 0.3) * (1 - Phase(t, 3.2, 0.4));
-            if (rec > 0) NText(dc, "RECOVERING", 10, NAmberB, 16, rec * (0.7 + 0.3 * Math.Sin(t * 14)));
-            double cp = Phase(t, 3.3, 0.4) * (1 - Phase(t, 5.2, 0.3));
+            double cp = Clamp01((t - NSkip) / 0.3 + 0.4) * (1 - Phase(t, 5.2, 0.3));
             if (cp > 0) NText(dc, t < 3.9 ? "ON PLATFORM" : "HOISTING", 10, NCyanB, 16, cp);
             double pa = Phase(t, 5.4, 0.4);
             if (pa > 0)
