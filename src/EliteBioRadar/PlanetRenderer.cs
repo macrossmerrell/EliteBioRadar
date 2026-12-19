@@ -788,6 +788,8 @@ namespace EliteBioRadar
         // Icy bodies whose legacy look was marked "render looks right" in game: they keep it (Qiedea GN-P c7-0 B 8 and B 1).
         // Icy bodies marked RIGHT in the verdict log whose picks must not be moved by later weight changes.
         private static readonly HashSet<string> IcyKeepLook = new HashSet<string> { "Qiedea PN-E b17-1 2", "Qiedea AL-W d2-5 6", "Qiedea IY-N c8-1 AB 1 a", "Qiedea GN-P c7-0 A 1", "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
+        // Hot thick-atmosphere bodies marked right or close before the 2026-12-19 cloud-deck rule: they keep the older looks.
+        private static readonly HashSet<string> HotDeckKeep = new HashSet<string> { "Qiedea SA-U d4-21 1", "Qiedea TA-U d4-50 AB 3", "Soul Sector MX-U c2-16 A 2", "Soul Sector JM-W d1-80 2", "Eafots TC-M d7-32 A 3" };
         private static readonly HashSet<string> IcyConfirmedLegacy = new HashSet<string> { "Qiedea GN-P c7-0 B 8", "Qiedea GN-P c7-0 B 1" };
 
         // Icy bodies marked RIGHT on a parametric look (verdict log, 2026-11-23): the three newer tones below never replace theirs.
@@ -1433,6 +1435,10 @@ namespace EliteBioRadar
                 // two in three of the cold rocky ones with 10 kPa and more take it.
                 if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 260 && detail.SurfacePressure >= 10000 && (((hash >> 3) % 3) != 0 || detail.BodyName == "Qiedea NM-M c10-6 A 2 d a"))
                 { s0 = rgb(166, 118, 66); s1 = rgb(222, 180, 112); contrast = 0.6; rockyMars = true; }
+                // 2026-12-19: rocky bodies under a CO2 atmosphere of 30 kPa and more were a cool blue-grey with white blotches in game, where the app drew tan: Eafots TC-M d7-32 A 4 a
+                // (280 K, 55 kPa) and GE-A c14-2 6 a (539 K, 308 kPa), both tagged too warm; earlier too-warm tags on thick-atmosphere rocky bodies agree.
+                else if ((detail.AtmosphereType ?? "").Contains("CarbonDioxide", StringComparison.OrdinalIgnoreCase) && detail.SurfacePressure >= 30000 && detail.BodyName != "Qiedea GL-V b22-2 B 3 a")
+                { s0 = rgb(116, 128, 146); s1 = rgb(198, 208, 222); contrast = 0.6; }
             }
             else if (water)
             {
@@ -1600,7 +1606,7 @@ namespace EliteBioRadar
                 // Above 2500 K it takes a really thick atmosphere (about 500 MPa up: EB-X e1-0 13 at 1.94 GPa, GH-U d3-6 1 at 908 MPa) to make the cloud pale; UP-V d3-4 C 1 (CO2-rich with 71% silicates in
                 // the mix, but not a silicate-vapour atmosphere type) at 3058 K and 136 MPa was near-black with glowing red lava patches, so under that pressure the lava look applies.
                 bool veryThick = detail.SurfacePressure >= 5.0e8;
-                if (silicate || (detail.SurfaceTemperature >= 2500 && (veryThick || detail.SurfacePressure <= 0)) || (detail.SurfaceTemperature >= 1130 && detail.SurfaceTemperature < 2500 && detail.SurfacePressure >= 5.0e6 && !co2Thick)) denseVariant = 8;
+                if (silicate || (detail.SurfaceTemperature >= 2500 && (veryThick || detail.SurfacePressure <= 0)) || (detail.SurfaceTemperature >= 1130 && detail.SurfaceTemperature < 2000 && detail.SurfacePressure >= 5.0e6 && !co2Thick)) denseVariant = 8;   // 2026-12-19: pale up to 2000 K, not 2500: Eafots GE-A c14-2 6 (hot thick water, 2290 K, 3 GPa) was near-black with a few red sparks in game; RR-N d6-47 A 1 (2154 K) the same
                 else if (detail.SurfaceTemperature >= 2500) { denseVariant = 4; s0 = rgb(14, 14, 17); s1 = rgb(34, 33, 38); contrast = 0.8; }
                 // 2026-11-29: hot thick CO2 at 2000 K and up is a lava world too: Qiedea YM-Q d6-27 C 3 (2101 K, 485 MPa, silicate vapour geysers) was dark charcoal-brown with glowing red
                 // lava patches in game, where the app drew the pale sulphur-ochre cloud. A browner ground than the near-black lava look.
@@ -1723,6 +1729,7 @@ namespace EliteBioRadar
                 atmoLook.Cloud = rgb(120, 100, 82); atmoLook.CycloneAmt = 0.0; atmoLook.CloudAmt = 0.18; atmoLook.CapAmt = 0;
                 atmoLook.HazeAmt = 0.35;
                 atmoLook.HotAmt = Math.Clamp((detail.SurfaceTemperature - 1300.0) / 900.0, 0.45, 1.0);
+                if (detail.SurfaceTemperature >= 2000 && detail.SurfaceTemperature < 2500 && detail.SurfacePressure >= 5.0e6 && (detail.AtmosphereType ?? "").IndexOf("Carbon", StringComparison.OrdinalIgnoreCase) < 0) atmoLook.HotAmt = Math.Min(atmoLook.HotAmt, 0.3);   // 2026-12-19: GE-A c14-2 6 (hot thick water) showed only a few red sparks
             }
             else if (!icy && !rockyIce && denseVariant == 9)
             {
@@ -1791,6 +1798,29 @@ namespace EliteBioRadar
                 atmoLook.Haze = rgb(40, 44, 52); atmoLook.Glow = rgb(70, 88, 110);
                 atmoLook.Cloud = rgb(150, 158, 190); atmoLook.CycloneAmt = 0.0; atmoLook.CloudAmt = 0.15; atmoLook.CapAmt = 0;
                 atmoLook.HazeAmt = 0.8;
+            }
+            // 2026-12-19: hot thick atmospheres (600-2000 K, 1 MPa and up) are an opaque, smooth cloud deck in game, not patched ground seen through a veil: Eafots TC-M d7-32 A 1-A 4 and
+            // GE-A c14-2 5-7 (693 to 1352 K, 1.8 MPa to 1 GPa) were all marked wrong, "cloud cover missing". The deck colour is not set by anything in the scan (one system gave pale
+            // blue-grey, dusty rose, dark red-brown, brick red, mustard and two near-blacks), so the name picks it from those. Bodies marked right or close under the old rules keep them.
+            if (iconCode == "HMC" && !detail.Landable && !rocky && !icy && !rockyIce && denseVariant != 4 && denseVariant != 9
+                && detail.SurfaceTemperature >= 600 && detail.SurfaceTemperature < 2000 && detail.SurfacePressure >= 1.0e6
+                && (detail.AtmosphereType ?? "").IndexOf("Silicate", StringComparison.OrdinalIgnoreCase) < 0 && !HotDeckKeep.Contains(detail.BodyName ?? ""))
+            {
+                // Under 1000 K mostly the pale blue-grey veil colours (and rose-grey); from 1000 K up the oranges, ochres and the dark ones (from the scans seen so far; a weak trend, not a rule).
+                Color[] pal = { rgb(150, 170, 190), rgb(170, 104, 98), rgb(92, 46, 38), rgb(158, 66, 38), rgb(188, 158, 74), rgb(216, 198, 146), rgb(52, 36, 30), rgb(30, 25, 27), rgb(142, 114, 78) };
+                // 0 pale blue-grey (TC-M A 2), 1 dusty rose-grey (A 3), 2 dark red-brown (A 1), 3 brick red (A 4), 4 mustard (GE-A 5), 5 pale cream-ochre, 6 near-black brown (GE-A 7), 7 charcoal, 8 khaki-tan
+                int[] palLow = { 0, 0, 0, 0, 1, 1, 2, 8, 4, 6 }, palHigh = { 3, 3, 2, 4, 4, 5, 6, 7, 8, 0 };
+                int di = (detail.SurfaceTemperature < 1000 ? palLow : palHigh)[(hash >> 4) % 10];
+                Color deck = pal[di];
+                bool dark = di == 6 || di == 7;
+                Color Mul(Color c, double k) => Color.FromRgb((byte)Math.Clamp(c.R * k, 0, 255), (byte)Math.Clamp(c.G * k, 0, 255), (byte)Math.Clamp(c.B * k, 0, 255));
+                Color Lift(Color c, double t) => Color.FromRgb((byte)(c.R + (255 - c.R) * t), (byte)(c.G + (255 - c.G) * t), (byte)(c.B + (255 - c.B) * t));
+                atmoLook.Surf0 = Mul(deck, 0.80); atmoLook.Surf1 = Mul(deck, 1.14); atmoLook.SurfContrast = 0.7;
+                atmoLook.Haze = deck; atmoLook.HazeAmt = 0.88;
+                atmoLook.Cloud = Lift(deck, dark ? 0.10 : 0.16); atmoLook.CloudAmt = 0.45;
+                atmoLook.Glow = Lift(deck, 0.45);
+                atmoLook.CycloneAmt = 0; atmoLook.CapAmt = 0; atmoLook.FleckAmt = 0; atmoLook.CrackAmt = 0;
+                atmoLook.HotAmt = dark && detail.SurfaceTemperature >= 1300 ? 0.25 : 0;   // a few red sparks on the very hot dark ones (GE-A 6)
             }
             if (rocky && haze <= 0.80 && denseVariant != 4 && denseVariant != 8)
             {
