@@ -1436,6 +1436,7 @@ namespace EliteBioRadar
                     Health = obj.Value<double?>("Health") ?? 0,
                     GuiFocus      = (int)(obj.Value<long?>("GuiFocus") ?? -1),
                 };
+                NomadLive.Altitude = status.HasPosition ? status.Altitude : 0;
 
                 // GuiFocus 9 is our best-effort read of "FSS scanner has focus" — not
                 // independently confirmed against a real capture the way IsGliding was.
@@ -5203,6 +5204,13 @@ namespace EliteBioRadar
                 Log.Write($"Embark to {boarded}: {obj.ToString(Newtonsoft.Json.Formatting.None)}");
                 if (boarded == "NOMAD") NomadPlace = BuildNomadPlace(obj.Value<string>("Body") ?? CurrentBody, obj.Value<string>("StarSystem") ?? StarSystem);
                 PlayerEmbarked?.Invoke(boarded);
+            }
+            // The Nomad dropping out of the ship (the journal's LaunchVessel); live only.
+            if (!backfill && evt == "LaunchVessel" && NomadTracker.IsNomadType(obj.Value<string>("VesselType")) && obj.Value<bool?>("PlayerControlled") != false)
+            {
+                NomadPlace = BuildNomadPlace(CurrentBody, StarSystem);
+                Log.Write($"Nomad launched: {obj.ToString(Newtonsoft.Json.Formatting.None)}");
+                PlayerEmbarked?.Invoke("NOMADLAUNCH");
             }
 
             switch (evt)

@@ -211,7 +211,7 @@ namespace EliteBioRadar
         public static readonly AnimationDef Srv =
             new("srv", "SRV deployed / recovered", "Surface", AnimationSurfaces.Both, 0.85, "SRV Scarab", "DEPLOYED", PreviewCycle: new[] { "DEPLOYED", "RECOVERED", "RECOVERED NOMAD" });
         public static readonly AnimationDef Embark =
-            new("embark", "Board a vehicle", "Surface", AnimationSurfaces.Both, 0.85, "", "SHIP", PreviewCycle: new[] { "SHIP", "SRV", "NOMAD" });
+            new("embark", "Board a vehicle", "Surface", AnimationSurfaces.Both, 0.85, "", "SHIP", PreviewCycle: new[] { "SHIP", "SRV", "NOMAD", "NOMADLAUNCH" });
         public static readonly AnimationDef AnalysisMode =
             new("analysis-mode", "Analysis mode", "HUD", AnimationSurfaces.Main, 0.85, "", "");
         public static readonly AnimationDef Arrival =

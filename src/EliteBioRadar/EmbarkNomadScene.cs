@@ -77,7 +77,8 @@ namespace EliteBioRadar
 
         private void RenderNomad(DrawingContext dc, double w, double h, double t)
         {
-            var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, SrvFadeOut);
+            double tb = _launch ? 10 : t;
+            var (fadeOut, env, u, W, H) = LayoutScene(w, h, t, _launch ? 6.0 : SrvFadeOut);
             if (env <= 0) return;
             double a = Clamp01(t / 0.3) * fadeOut, k = Math.Min(1.25, (W - 40) / SceneW), px = (W - SceneW * k) / 2, py = (H - SceneH * k) / 2;
             dc.PushTransform(new ScaleTransform(u, u));
@@ -88,10 +89,13 @@ namespace EliteBioRadar
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, 320, 200)));
 
             // Horizon, bobbing as the craft settles.
-            double bob = Math.Sin(t * 9) * 4 * Math.Max(0, 1 - Phase(t, 0.2, 1.8)) * Clamp01(t / 0.2), hy = 104 + bob;
+            double bob = _launch ? 0 : Math.Sin(t * 9) * 4 * Math.Max(0, 1 - Phase(t, 0.2, 1.8)) * Clamp01(t / 0.2), hy = 104 + bob;
+            double rel = Phase(t, 2.9, 0.9), dsc = Phase(t, 2.9, 2.3);
+            if (_launch) hy = 104 - EaseOut(Phase(t, 3.3, 1.6)) * 34;
             dc.DrawRectangle(NSky, null, new Rect(0, 0, 320, hy));
             dc.DrawRectangle(NGround, null, new Rect(0, hy, 320, 200 - hy));
             dc.PushTransform(new TranslateTransform(0, hy)); dc.DrawGeometry(NRise, null, NRiseShape); dc.Pop();
+            if (_launch) DrawLaunchView(dc, t, hy, rel);
 
             // Canopy arms in from both sides (the right one is the left mirrored), dash up from below.
             double o = 1 - EaseOut(Phase(t, 0.05, 0.9));
@@ -104,7 +108,7 @@ namespace EliteBioRadar
             dc.PushTransform(new TranslateTransform(0, o * 70)); dc.DrawGeometry(NDashBack, NEdge, NDashShape); dc.Pop();
 
             // Heading tape and the two pitch ladders.
-            double b = Phase(t, 0.8, 0.7);
+            double b = Phase(tb, 0.8, 0.7);
             if (b > 0)
             {
                 dc.PushOpacity(b);
@@ -113,14 +117,16 @@ namespace EliteBioRadar
                 for (int i = 0; i < 4; i++)
                 {
                     double y = hy - 22 + i * 13; string v = (5 - i * 5).ToString();
+                    if (y < 70 || y > 130) continue;
                     dc.DrawLine(NBlueLine, new Point(141, y), new Point(147, y)); dc.DrawLine(NBlueLine, new Point(173, y), new Point(179, y));
                     NText_(dc, v, 6, NText, 138, y, 1, TextAlignment.Right); NText_(dc, v, 6, NText, 182, y, 1, TextAlignment.Left);
                 }
-                dc.DrawRectangle(NHeading, null, new Rect(152, 54, 16, 8));
-                NText_(dc, "298", 6, NWhiteText, 160, 58, 1, TextAlignment.Center);
+                if (!_launch || (dsc > 0 && NomadLive.Altitude > 0)) dc.DrawRectangle(NHeading, null, new Rect(_launch ? 140 : 152, 54, _launch ? 40 : 16, 8));
+                if (!_launch) NText_(dc, "298", 6, NWhiteText, 160, 58, 1, TextAlignment.Center);
+                else if (dsc > 0 && NomadLive.Altitude > 0) NText_(dc, "ALT " + NomadLive.AltitudeText(), 6, NWhiteText, 160, 58, 1, TextAlignment.Center);
                 dc.Pop();
             }
-            double br = Phase(t, 1.2, 0.5);
+            double br = Phase(tb, 1.2, 0.5);
             if (br > 0)
             {
                 dc.PushOpacity(br);
@@ -139,7 +145,7 @@ namespace EliteBioRadar
             dc.DrawGeometry(NFrame, NEdge, NHood);
             for (int m = 0; m < 4; m++)
             {
-                double x = 100 + m * 40, on = Phase(t, 1.5 + m * 0.35, 0.3);
+                double x = 100 + m * 40, on = Phase(tb, 1.5 + m * 0.35, 0.3);
                 dc.DrawRectangle(NScreenBox, null, new Rect(x - 19, 6, 38, 29));
                 dc.DrawRectangle(on > 0 ? NScreenOn : NScreenOff, null, new Rect(x - 13, 9, 26, 20));
                 if (on > 0)
@@ -160,7 +166,7 @@ namespace EliteBioRadar
             dc.Pop();
 
             // The three dash consoles.
-            double dd = Phase(t, 2.4, 0.5), p = EaseOut(Phase(t, 2.7, 1.2));
+            double dd = Phase(tb, 2.4, 0.5), p = EaseOut(Phase(tb, 2.7, 1.2));
             dc.PushTransform(new TranslateTransform(0, o * 70));
             dc.DrawRectangle(NStrut, null, new Rect(128, 170, 12, 5)); dc.DrawRectangle(NStrut, null, new Rect(180, 170, 12, 5));
             foreach (double x in new[] { 115.0, 205.0 })
@@ -182,7 +188,7 @@ namespace EliteBioRadar
                 dc.DrawEllipse(null, NBlueLine, new Point(205, 162), 15, 8);
                 dc.DrawEllipse(null, NBlueHalo, new Point(205, 162), 18, 10);
                 dc.Pop();
-                double wire = Phase(t, 2.8, 1.4);
+                double wire = Phase(tb, 2.8, 1.4);
                 if (wire > 0)
                 {
                     dc.PushOpacity(wire);
@@ -198,20 +204,20 @@ namespace EliteBioRadar
             dc.Pop();
 
             // Lower left: where we are, left aligned.
-            double li = Phase(t, 3.0, 0.5);
+            double li = Phase(tb, 3.0, 0.5);
             if (li > 0)
             {
                 dc.PushOpacity(li); dc.DrawRectangle(NPanel, null, new Rect(4, 147, 90, 46)); dc.DrawLine(NBlueLine, new Point(10, 160), new Point(88, 160)); dc.Pop();
                 var parts = _place.Split('|');
                 string body = parts[0].ToUpperInvariant(), system = parts.Length > 1 ? parts[1].ToUpperInvariant() : "";
                 PanelLine(dc, body.Length > 0 ? body : "SURFACE", 154, NText, li);
-                if (system.Length > 0) PanelLine(dc, system, 167, NWhiteText, Phase(t, 3.35, 0.3));
-                PanelLine(dc, "NOMAD", 176, NWhiteText, Phase(t, 3.6, 0.3));
-                PanelLine(dc, "ON SURFACE", 185, NWhiteText, Phase(t, 3.85, 0.3));
+                if (system.Length > 0) PanelLine(dc, system, 167, NWhiteText, Phase(tb, 3.35, 0.3));
+                PanelLine(dc, "NOMAD", 176, NWhiteText, Phase(tb, 3.6, 0.3));
+                PanelLine(dc, _launch ? (t < 2.9 ? "IN SHIP BAY" : "LEAVING SHIP") : "ON SURFACE", 185, _launch && t >= 2.9 ? AmberBrush : NWhiteText, Phase(tb, 3.85, 0.3));
             }
 
             // Lower right: power pips on the left; icons, fuel and landing gear to their right.
-            double pb = Phase(t, 3.2, 1.2);
+            double pb = Phase(tb, 3.2, 1.2);
             if (pb > 0)
             {
                 double pa0 = Math.Min(1, pb * 2);
@@ -225,7 +231,7 @@ namespace EliteBioRadar
                     NText_(dc, names[i], 5, NDim, x, 189, pa0, TextAlignment.Center);
                 }
             }
-            double ic = Phase(t, 3.5, 0.6);
+            double ic = Phase(tb, 3.5, 0.6);
             if (ic > 0)
             {
                 dc.PushOpacity(ic);
@@ -234,13 +240,13 @@ namespace EliteBioRadar
                 dc.DrawLine(NBlueThin, new Point(264, 163), new Point(312, 163));
                 dc.Pop();
             }
-            double fu = Phase(t, 3.6, 0.8);
+            double fu = Phase(tb, 3.6, 0.8);
             if (fu > 0)
             {
                 NText_(dc, "FUEL", 5.5, NText, 265, 170, fu, TextAlignment.Left); NText_(dc, "0.33/h", 5.5, NText, 312, 170, fu, TextAlignment.Right);
                 dc.PushOpacity(fu); dc.DrawLine(NFuel, new Point(264, 175), new Point(264 + 48 * fu, 175)); dc.DrawLine(NBlueThin, new Point(264, 178), new Point(312, 178)); dc.Pop();
             }
-            double c = Phase(t, 4.0, 0.3);
+            double c = Phase(tb, 4.0, 0.3);
             if (c > 0)
             {
                 dc.PushOpacity(c); dc.DrawRectangle(NGear, null, new Rect(265, 182.5, 4, 4)); dc.Pop();
@@ -248,8 +254,9 @@ namespace EliteBioRadar
             }
 
             // BOOTING UP while it comes alive, then the plate.
-            NText_(dc, "BOOTING UP", 10.5, AmberBrush, 160, 46, Phase(t, 0.3, 0.3) * (1 - Phase(t, 4.8, 0.3)), TextAlignment.Center);
-            double pa = Phase(t, 5.0, 0.4);
+            if (_launch) LaunchOverlay(dc, t, rel);
+            else NText_(dc, "BOOTING UP", 10.5, AmberBrush, 160, 46, Phase(t, 0.3, 0.3) * (1 - Phase(t, 4.8, 0.3)), TextAlignment.Center);
+            double pa = _launch ? 0 : Phase(t, 5.0, 0.4);
             if (pa > 0)
             {
                 dc.PushOpacity(pa); dc.DrawRectangle(NPlate, NPlateEdge, new Rect(70, 78, 180, 42)); dc.Pop();
