@@ -45,6 +45,10 @@ float4 ColStain  : register(c30);  // colour of the stains
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
+static float FPX = 0.0;   // on-screen size of one pixel in the ps (longitude/latitude) units, set in main
+// 2026-12-20: how well a noise read at frequency F is resolved at this render size (1 = fully, 0 = finer than a pixel). The 256 px noise texture read at 9, 17 or 41 times its size is
+// finer than a pixel on a 440 px disc and aliased into a pixel-level jitter ("ground mesh over-done"); such reads now fade to their mean when the disc is small and keep their detail when it is large.
+float Res(float F) { return 1.0 - smoothstep(0.5, 2.0, F * FPX * 16.0); }
 
 float3 TexE(float2 p)
 {
@@ -93,6 +97,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float spin = Time * 0.006 + Flow;
     float lonW = atan2(Pt.x, Pt.z) - spin;
     float2 ps = float2(lonW / PI, lat / PI * 2.0);
+    FPX = max(length(ddx(ps)), length(ddy(ps))); if (FPX > 0.1) FPX = 0.0;   // 0 across the longitude seam
     float polar = smoothstep(1.20, 1.45, abs(lat));       // hide the lat/lon pinch at the poles
     float polar2 = smoothstep(1.05, 1.42, abs(lat)) * 0.85;   // fade the fine detail out toward the pole, where the mapping streaks into a star: later and not fully, so the top is not a flat smooth cap
 
@@ -106,8 +111,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float2 pw = ps + warp * 0.55 * (1.0 - polar) * shapes;
     float big   = TexE(pw * 0.8 * Mottle + Seed * 0.13).x;
     float mid   = lerp(TexE(pw * 2.2 * Mottle + 0.31).y, 0.5, polar2);
-    float fine  = lerp(Tex(ps * 9.0 + 0.7).z, 0.5, polar2);
-    float fine2 = lerp(Tex(ps * 17.0 + 0.2).x, 0.5, polar2);
+    float fine  = lerp(lerp(0.5, Tex(ps * 9.0 + 0.7).z, Res(9.0)), 0.5, polar2);
+    float fine2 = lerp(lerp(0.5, Tex(ps * 17.0 + 0.2).x, Res(17.0)), 0.5, polar2);
     float reg   = lerp(big * 0.6 + mid * 0.4, 0.5, polar);
 
     // Sharp-edged highlands vs basins, with ragged edges: the game's patches break up into fine fingers and islands (fine noise nudges the threshold).
@@ -136,7 +141,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float rust = smoothstep(0.915, 0.975, ridge) * RustAmt * (1.0 - hl * 0.4) * (1.0 - polar2);
     // 2026-12-03: the game's accent marks are clusters of fine sharp grains, not smooth strokes: the streaks break up into grains, and a ragged cluster of
     // grains surrounds them (real: Eafots QD-S b31-1 1 a and 1 d, b31-3 C 1). Tagged "patches" on nearly every verdict pair.
-    float grain = Tex(ps * 41.0 + 0.27).x;
+    float grain = lerp(0.5, Tex(ps * 41.0 + 0.27).x, Res(41.0));
     float rhalo = smoothstep(0.80, 0.93, ridge) * RustAmt * (1.0 - hl * 0.4) * (1.0 - polar2);
     rust = max(rust * lerp(0.55, 1.0, step(0.40, grain)), rhalo * step(0.66, grain) * 0.9);
     base = lerp(base, ColAccent.rgb, rust * 0.60);
@@ -181,7 +186,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // a speckled fringe of grains, as the game's patches do.
     float bpE = bp + (fine - 0.5) * 0.10 + (fine2 - 0.5) * 0.08 + (grain - 0.5) * 0.06;
     float bcore = smoothstep(bthr, bthr + lerp(0.02, lerp(0.02, 0.14, smoothstep(0.4, 0.65, Tex(ps * 2.0 + 0.6).z)), shapes), bpE);
-    float bfringe = smoothstep(bthr - 0.07, bthr, bpE) * step(0.60, Tex(ps * 29.0 + 0.53).y);
+    float bfringe = smoothstep(bthr - 0.07, bthr, bpE) * step(0.60, lerp(0.5, Tex(ps * 29.0 + 0.53).y, Res(29.0)));
     float bmask = max(bcore, bfringe * 0.85) * step(0.001, BrightAmt) * (0.55 + 0.45 * hl) * (1.0 - polar2);
     base = lerp(base, ColBright.rgb * (0.90 + 0.10 * fine2), bmask * 0.90);
 
