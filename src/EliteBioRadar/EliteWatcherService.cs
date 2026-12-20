@@ -892,8 +892,13 @@ namespace EliteBioRadar
             var r = LightingForCore(d, all, primary);
             // A T Tauri star lights its bodies pink-mauve in game (Eafots EM-D b26-1, 2051 K, ice a pale lilac-pink); the look code reads this flag.
             d.LitByTts = !d.IsStar && r.tempK > 0 && r.tempK < 3500 && all.Concat(primary != null ? new[] { primary } : Array.Empty<BodyScanDetail>()).Any(x => x.IsStar && string.Equals(x.StarType, "TTS", StringComparison.OrdinalIgnoreCase) && Math.Abs(x.SurfaceTemperature - r.tempK) < 0.5);
+            // The journal's luminosity makes a T Tauri star hundreds of times brighter than the game draws it: its inner bodies are lit normally but the outer ones go dark
+            // (Eafots EM-D b26-1, relative flux 264 / 45 / 17.6 for A 5 / A 7 / A 8, drawn at about 0.5 / 0.3 / 0.07 of the app's brightness), so its flux counts for a 500th.
+            if (d.LitByTts && !(d.PlanetClass ?? "").Contains("gas giant", StringComparison.OrdinalIgnoreCase)) r = (r.tempK, r.distM, r.flux / TtsFluxDivisor, r.lum);
             return r;
         }
+
+        private const double TtsFluxDivisor = 500.0;
 
         private static (double tempK, double distM, double flux, double lum) LightingForCore(BodyScanDetail d, List<BodyScanDetail> all, BodyScanDetail? primary)
         {
