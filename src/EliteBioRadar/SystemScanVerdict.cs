@@ -18,7 +18,8 @@ namespace EliteBioRadar
         // Where the pairs are saved: a "Wrong" folder inside the Planets folder the screenshots already go to, or beside the app if that folder does not exist.
         private static string VerdictFolder()
         {
-            string planets = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive", "Pictures", "Claude", "Planets");
+            // 2026-12-20: moved out of OneDrive so the shots no longer sync there (the developer's own folder; anyone else falls back to beside the app).
+            string planets = System.IO.Path.Combine(@"C:\Elite Bio Radar Repository", "Claude", "Planets");
             string root = Directory.Exists(planets) ? planets : AppContext.BaseDirectory;
             string dir = System.IO.Path.Combine(root, "Wrong");
             Directory.CreateDirectory(dir);
