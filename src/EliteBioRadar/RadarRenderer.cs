@@ -36,7 +36,8 @@ namespace EliteBioRadar
                          double scaleMetres, string? activeGenus = null, bool radarAnimation = true,
                          List<ScannedGeoSite>? geoSites = null,
                          AnchorPoint? shipAnchor = null, AnchorPoint? srvAnchor = null,
-                         bool shipDepartureCrossed = false, double shipDepartureThresholdMetres = 1975)
+                         bool shipDepartureCrossed = false, double shipDepartureThresholdMetres = 1975,
+                         bool inNomad = false)
         {
             _canvas.Children.Clear();
 
@@ -151,7 +152,7 @@ namespace EliteBioRadar
             {
                 if (shipAnchor != null)
                 {
-                    if (status.OnFoot || status.InSRV)   // the ship can leave while the commander walks or drives away
+                    if (status.OnFoot || (status.InSRV && !inNomad))   // the Nomad flies far from the ship, so no ring there; the ship can leave while the commander walks or drives away
                         DrawShipDepartureRing(shipAnchor, status, cx, cy, r, pixelsPerMetre,
                             shipDepartureCrossed, shipDepartureThresholdMetres);
                     if (!shipDepartureCrossed)

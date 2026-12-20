@@ -581,7 +581,8 @@ namespace EliteBioRadar
             _renderer.Draw(status, organisms, _scaleMetres, _activeGenus, _radarAnimation, geoSnapForRadar,
                 _watcher?.ShipAnchor, _watcher?.SrvAnchor,
                 _watcher?.ShipDepartureCrossed ?? false,
-                _watcher?.ShipDepartureThresholdMetres ?? 1975);
+                _watcher?.ShipDepartureThresholdMetres ?? 1975,
+                _watcher?.InNomad ?? false);
 
             UpdatePotentialPayout();
             UpdateEarningsDisplay();

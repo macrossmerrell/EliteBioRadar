@@ -537,6 +537,7 @@ namespace EliteBioRadar
         public AnchorPoint? ShipAnchor              { get; private set; }
         public AnchorPoint? SrvAnchor               { get; private set; }
         public bool         ShipDepartureCrossed    { get; private set; }
+        public bool         InNomad                 { get; private set; }   // in the Nomad now (reported as an SRV by Status.json); the departure ring stays off then
         public double       ShipDepartureThresholdMetres { get; set; } = 1975;
         public const double ShipDepartureRevealMarginMetres = 300;
         private EliteStatus? _prevStatus;
@@ -5196,6 +5197,11 @@ namespace EliteBioRadar
                 Log.Write($"Docking: {stage} at {station}");
                 DockingResponse?.Invoke(station, stage);
             }
+
+            // Whether the commander is in the Nomad right now (the game reports it as an SRV, so the radar needs this to tell them apart).
+            if (evt == "Embark") InNomad = obj.Value<bool?>("Nomad") == true;
+            else if (evt == "Disembark" || evt == "LaunchSRV") InNomad = false;
+            else if (evt == "LaunchVessel" && NomadTracker.IsNomadType(obj.Value<string>("VesselType")) && obj.Value<bool?>("PlayerControlled") != false) InNomad = true;
 
             // The Embark animation, with the vehicle boarded (the full event is logged once so the Nomad's wording can be checked).
             if (!backfill && evt == "Embark")
