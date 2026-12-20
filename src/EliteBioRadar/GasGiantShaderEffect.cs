@@ -12,6 +12,7 @@ namespace EliteBioRadar
     {
         public Color C0, C1, C2, C3, Band4, Glow;
         public double BandCount, Turb, StormAmt, BigStorm, Contrast, Tilt, Pitch, Seed;
+        public double Soft;   // 0..1: softer, broader streaks (see GasGiant.fx)
     }
 
     // GPU gas giant surface (Shaders\GasGiant.fx, compiled to GasGiant.ps). Applied to a plain
@@ -54,6 +55,7 @@ namespace EliteBioRadar
         public static readonly DependencyProperty BigStormProperty  = Reg("BigStorm", 15, 0.0);
         public static readonly DependencyProperty TiltProperty      = Reg("Tilt", 16, 0.0);
         public static readonly DependencyProperty PitchProperty     = Reg("Pitch", 17, 0.0);
+        public static readonly DependencyProperty SoftProperty      = Reg("Soft", 18, 0.0);
 
         public double Time { get => (double)GetValue(TimeProperty); set => SetValue(TimeProperty, value); }
 
@@ -68,7 +70,7 @@ namespace EliteBioRadar
             {
                 TimeProperty, SeedProperty, CenterProperty, RadiusProperty, Col0Property, Col1Property,
                 Col2Property, Col3Property, Col4Property, GlowColProperty, BandCountProperty, TurbProperty,
-                StormAmtProperty, LightDirProperty, ContrastProperty, BigStormProperty, TiltProperty, PitchProperty,
+                StormAmtProperty, LightDirProperty, ContrastProperty, BigStormProperty, TiltProperty, PitchProperty, SoftProperty,
             })
                 UpdateShaderValue(p);
         }
@@ -93,6 +95,7 @@ namespace EliteBioRadar
             e.SetValue(BigStormProperty, look.BigStorm);
             e.SetValue(TiltProperty, look.Tilt);
             e.SetValue(PitchProperty, look.Pitch);
+            e.SetValue(SoftProperty, look.Soft);
             return e;
         }
 

@@ -29,6 +29,7 @@ float  Contrast  : register(c14); // 0..1.2 band contrast (cloudless classes are
 float  BigStorm  : register(c15); // 0 = none, 1 = one large swirling Great-Red-Spot style storm
 float  Tilt      : register(c16); // radians; real giants' bands run visibly diagonal
 float  Pitch     : register(c17); // radians about the horizontal axis; ~1.4 = viewed nearly pole-on
+float  Soft      : register(c18); // 0..1 softer, broader streaks (the fine noise sampled at a lower frequency so it stops aliasing into dots and stripes)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -79,8 +80,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // Swirls concentrate where the wind shear is strongest (band edges).
     float shear   = pow(abs(cos(bandArg)), 2.0);
-    float3 nB     = Tex(float2(u * 6.0, v * 24.0) + 0.37);
-    float swirl   = (nB.y - 0.5) * shear * Turb * 0.045;   // was 0.10: dragged the streaks into long strings
+    float3 nB     = Tex(float2(u * 6.0, v * lerp(24.0, 5.0, Soft)) + 0.37);
+    float swirl   = (nB.y - 0.5) * shear * Turb * 0.045 * lerp(1.0, 0.25, Soft);   // was 0.10: dragged the streaks into long strings
 
     // Each belt/zone gets its own random brightness, with a fairly sharp edge between them
     // (real giants have distinct dark belts next to pale zones, not a smooth sine ramp).
@@ -89,11 +90,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float bf  = frac(bandIdx);
     float r0 = frac(sin((bid - 1.0) * 12.9898 + Seed) * 43758.5453);
     float r1 = frac(sin(bid * 12.9898 + Seed) * 43758.5453);
-    float bandRnd = lerp(r0, r1, smoothstep(0.0, 0.12, bf));
+    float bandRnd = lerp(r0, r1, smoothstep(0.0, lerp(0.12, 0.55, Soft), bf));
 
     // East-west sheared streaks (low horizontal frequency, moderate vertical) and blotches.
-    float3 nC = Tex(float2((u + swirl) * 2.5, v * 12.0) + 0.71);
-    float3 nD = Tex(float2((u + swirl * 2.0) * 1.5, v * 10.0) + 0.13);
+    float3 nC = Tex(float2((u + swirl) * 2.5, v * lerp(12.0, 3.5, Soft)) + 0.71);
+    float3 nD = Tex(float2((u + swirl * 2.0) * 1.5, v * lerp(10.0, 4.0, Soft)) + 0.13);
     float streak  = nC.z;
     float blotch  = nD.x;
 
@@ -109,7 +110,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float3 col = lerp(lowRamp, highRamp, smoothstep(0.30, 0.70, t));
 
     // Dark streaks between bands.
-    float darkMask = saturate((nC.y - 0.60) * 2.5) * 0.45 * Contrast * shear;
+    float darkMask = saturate((nC.y - 0.60) * 2.5) * 0.45 * Contrast * shear * lerp(1.0, 0.6, Soft);
     col = lerp(col, Col4.rgb, darkMask);
 
     // Storm ovals: each rides the wind speed of its own latitude.

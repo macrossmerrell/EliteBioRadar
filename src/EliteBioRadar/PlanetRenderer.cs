@@ -2177,11 +2177,18 @@ namespace EliteBioRadar
                         look.C3 = rgb(0x9c, 0xb0, 0xe2); look.Band4 = rgb(0x10, 0x18, 0x58); look.Glow = rgb(0x50, 0x6a, 0xc0);
                         look.BandCount = 16; look.Turb = 0.5; look.StormAmt = 0.1; look.Contrast = 0.55;
                     }
+                    else if (detail.SurfaceTemperature >= 60 && detail.SurfaceTemperature < 70 && !darkOliveSeen)
+                    {   // dark navy with soft, low-contrast streaks and no storms (real: Eafots FX-B b27-1 1, 64 K, 2026-12-20; the pale wispy blue below 60 K stays as it was)
+                        look.C0 = rgb(0x06, 0x08, 0x24); look.C1 = rgb(0x0e, 0x12, 0x4a); look.C2 = rgb(0x1c, 0x26, 0x76);
+                        look.C3 = rgb(0x24, 0x30, 0x8c); look.Band4 = rgb(0x04, 0x05, 0x1a); look.Glow = rgb(0x1c, 0x26, 0x70);
+                        look.BandCount = 13; look.Turb = 0.9; look.StormAmt = 0.0; look.Contrast = 0.5; look.Soft = 1.0;
+                    }
                     else if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && !darkOliveSeen && (detail.BodyName == "Hypoae Ain OF-W c15-7 4" || ((hash >> 14) % 5) == 0))
-                    {   // pale grey-cream with dark navy-indigo belts and many small white and dark oval storms (real: Hypoae Ain OF-W c15-7 4, 76 K, 2026-12-06; one in five of the cold ones)
-                        look.C0 = rgb(0x1e, 0x1c, 0x4a); look.C1 = rgb(0x5a, 0x58, 0x78); look.C2 = rgb(0xb4, 0xb2, 0xae);
-                        look.C3 = rgb(0xd2, 0xd0, 0xc8); look.Band4 = rgb(0x16, 0x14, 0x3a); look.Glow = rgb(0xc8, 0xc6, 0xc0);
-                        look.BandCount = 12; look.Turb = 1.2; look.StormAmt = 1.0; look.Contrast = 1.2;
+                    {   // cold sepia: soft tan bands with dark brown belts and a few small pale ovals (real: Eafots EC-C b27-0 A 9, 92 K, 2026-12-20; this slot was a lilac-navy look
+                        // from Hypoae Ain OF-W c15-7 4 that drew wrong on that body and on A 9). Soft = the fine streak noise is sampled low so it stops aliasing into dots and stripes.
+                        look.C0 = rgb(0x4a, 0x3e, 0x32); look.C1 = rgb(0x96, 0x8a, 0x70); look.C2 = rgb(0xcc, 0xbc, 0x96);
+                        look.C3 = rgb(0xe2, 0xd8, 0xbc); look.Band4 = rgb(0x38, 0x2e, 0x26); look.Glow = rgb(0xc8, 0xb8, 0x98);
+                        look.BandCount = 11; look.Turb = 1.0; look.StormAmt = 0.3; look.Contrast = 0.9; look.Soft = 1.0;
                     }
                     else                     if (((hash >> 12) % 3) == 0 && !darkOliveSeen)
                     {   // dark red-brown belts between cream zones, many tiny oval storms (real: RR-N d6-47 B 5)
