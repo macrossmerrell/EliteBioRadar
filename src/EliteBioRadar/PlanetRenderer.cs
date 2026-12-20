@@ -195,6 +195,12 @@ namespace EliteBioRadar
         // Atmosphere worlds around an L dwarf are lit red too (real: the thick-atmosphere icy bodies B 1 and B 2 of the L1 dwarf B in Qiedea DL-N c7-0 were rose-pink).
         public static void ApplyAtmoStarTint(AtmoWorldLook l, double starK)
         {
+            // The warm ivory ice shell came from M and K dwarf systems (CLOSE under stars up to 4300 K); under hot stars it was WRONG and the cool grey-white shell with cyclones matched
+            // (real: Eafots QR-N d6-5 5, G star 6002 K; Qiedea SA-U d4-21 4 a, 5837 K), so from 5000 K up the same shell is drawn cool grey-white (cyclones, cracks and flecks as before).
+            if (starK >= 5000 && l.Surf0 == Color.FromRgb(206, 208, 198) && l.Surf1 == Color.FromRgb(232, 234, 224))
+            {
+                l.Surf0 = Color.FromRgb(196, 204, 206); l.Surf1 = Color.FromRgb(226, 232, 234); l.Haze = Color.FromRgb(206, 216, 220); l.Glow = Color.FromRgb(132, 150, 190);
+            }
             if (!(starK > 0 && starK < LowStarTintMaxK)) return;
             var k = StarLightTint(starK);
             l.Surf0 = Tinted(l.Surf0, k); l.Surf1 = Tinted(l.Surf1, k); l.Haze = Tinted(l.Haze, k); l.Cloud = Tinted(l.Cloud, k); l.Cap = Tinted(l.Cap, k); l.Glow = Tinted(l.Glow, k);
@@ -897,10 +903,11 @@ namespace EliteBioRadar
                     l.Bright = Roll(22, 100) < 60 ? rgb(132, 166, 204) : rgb(128, 178, 176); l.BrightAmt = 0.7; l.Lineae = 0.3; l.Ice = rgb(96, 120, 150); break;
                 case 6: // grey crust with pale patches, sometimes an orange region (b31-2 13 b, b31-3 ABCD 1 a and e)
                     {
-                        bool dk = Roll(22, 100) < 50;
+                        int tone = Roll(22, 100); bool dk = tone < 12, pale = tone >= 12 && tone < 50;   // the dark grey was WRONG on 9 of 11 bodies (QR-N d6-5 5 a, EC-C A 9 d: pale in game; A 8 c: tan), so most of its share is pale ice now
                         l.Light = dk ? rgb(112, 112, 114) : rgb(168, 168, 170); l.Dark = dk ? rgb(84, 84, 86) : rgb(138, 138, 140); l.Contrast = 0.5; l.Smooth = 0.4;
                         l.Bright = rgb(206, 208, 210); l.BrightAmt = 0.6; l.Ice = rgb(50, 46, 46); l.Lineae = 0.4 * R(20); l.CraterAmt = 0.3 + 0.4 * R(6);
-                        if (Roll(25, 100) < 45) { l.Region = rgb(214, 120, 86); l.RegionAmt = 0.75; l.Lineae = 0.6; }
+                        if (pale) { l.Light = rgb(234, 234, 232); l.Dark = rgb(212, 214, 216); l.Contrast = 0.3; l.Smooth = 0.7; l.Bright = rgb(222, 224, 226); l.BrightAmt = 0.4; l.Lineae = 0.1 * R(20); l.CraterAmt = 0.1 + 0.2 * R(6); }
+                        else if (Roll(25, 100) < 45) { l.Region = rgb(214, 120, 86); l.RegionAmt = 0.75; l.Lineae = 0.6; }
                     }
                     break;
                 default: // dark maroon or rust-brown with tan patches (b31-2 12 b, 4)
