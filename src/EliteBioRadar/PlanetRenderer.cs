@@ -291,6 +291,8 @@ namespace EliteBioRadar
             l.Surf0 = Tinted(l.Surf0, TtsTint); l.Surf1 = Tinted(l.Surf1, TtsTint); l.Haze = Tinted(l.Haze, TtsTint); l.Cloud = Tinted(l.Cloud, TtsTint); l.Cap = Tinted(l.Cap, TtsTint);
         }
 
+        private const double PatchSoft = 0.7;
+
         // The look for a landable-world body, tinted by the colour of its star when the star is hot (see StarLightTint).
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
@@ -303,6 +305,13 @@ namespace EliteBioRadar
                 (double, double, double) half = (0.5, 0.5, 0.5);
                 look.Light = Tinted(look.Light, half); look.Dark = Tinted(look.Dark, half); look.Accent = Tinted(look.Accent, half); look.Bright = Tinted(look.Bright, half);
                 look.Pretinted = true;
+            }
+            // 2026-12-20: the app's rocky and high-metal ground varies about twice as much as the game's at the patch scale and finer (16 bodies: 0.094 against 0.044), and the user
+            // marked "patches", "surface detail" and the grey patchwork on dozens of them. Contrast goes to PatchSoft of its value and the pale and rust patches to half-way back to full.
+            // Done on purpose although it moves bodies marked RIGHT: set PatchSoft to 1.0 to revert.
+            if (iconCode is "HMC" or "RBD" && detail.Landable)
+            {
+                look.Contrast *= PatchSoft; look.BrightAmt *= 0.5 + 0.5 * PatchSoft; look.RustAmt *= 0.5 + 0.5 * PatchSoft;
             }
             if (iconCode == "HMC") AddMutedHotMetal(look, detail, starK);
             ApplySeenLook(look, detail.BodyName);
