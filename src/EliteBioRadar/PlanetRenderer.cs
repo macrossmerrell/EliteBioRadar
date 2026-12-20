@@ -209,10 +209,14 @@ namespace EliteBioRadar
         // Atmosphere worlds are dimmed by the same relative-flux rule as the landable worlds, with a lower floor: Qiedea DL-N c7-0 B 8 (a neon-rich icy world
         // 7 AU from the L1 dwarf B, 315 AU from the M0 primary A) was almost black in game, with only a faint sliver lit on the A side, while the app drew it
         // fully lit. (Two stars lighting it from opposite sides is not modelled: one light, from the star that gives the most.)
+        // 2026-12-20, from 183 game / app pairs: the atmosphere worlds the app draws are a median 1.32 times brighter than the game's (56 bodies). Surface, haze, cloud and cap colours
+        // are dimmed to AtmoDim of that; the limb glow is left alone (it was already too faint). Done on purpose although it moves the 25 RIGHT atmosphere bodies (user, 2026-12-20): revert AtmoDim to 1.0 if it makes things worse.
+        private const double AtmoDim = 0.8;
         public static void ApplyAtmoStarFlux(AtmoWorldLook l, double flux)
         {
-            if (flux <= 0) return;
-            double k = Math.Clamp(Math.Sqrt(flux), 0.12, 1.0);
+            double k = flux > 0 ? Math.Clamp(Math.Sqrt(flux), 0.12, 1.0) : 1.0;
+            (double, double, double) d = (AtmoDim, AtmoDim, AtmoDim);
+            l.Surf0 = Tinted(l.Surf0, d); l.Surf1 = Tinted(l.Surf1, d); l.Haze = Tinted(l.Haze, d); l.Cloud = Tinted(l.Cloud, d); l.Cap = Tinted(l.Cap, d);
             if (k >= 0.999) return;
             (double, double, double) m = (k, k, k);
             l.Surf0 = Tinted(l.Surf0, m); l.Surf1 = Tinted(l.Surf1, m); l.Haze = Tinted(l.Haze, m); l.Cloud = Tinted(l.Cloud, m); l.Cap = Tinted(l.Cap, m); l.Glow = Tinted(l.Glow, m);
