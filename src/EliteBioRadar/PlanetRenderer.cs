@@ -1108,7 +1108,7 @@ namespace EliteBioRadar
             bool warm = (l.Light.R + l.Dark.R) > (l.Light.B + l.Dark.B) + 30;
             if (lum < 80) { l.CrackNet = 0.54; l.CrackCol = Color.FromRgb(8, 8, 10); l.CraterAmt = Math.Max(l.CraterAmt, 0.5); l.RayAmt = Math.Max(l.RayAmt, 0.7); }   // dark ice: big pale ray craters (Eafots KI-A b28-1 4)
             else if (lum < 150 && warm) { l.CrackNet = 0.40; l.CrackCol = Color.FromRgb(14, 10, 8); }
-            else if (lum >= 190 && !(l.BrightAmt > 0.3 && Math.Max(l.Bright.R, Math.Max(l.Bright.G, l.Bright.B)) - Math.Min(l.Bright.R, Math.Min(l.Bright.G, l.Bright.B)) > 40)) { l.CrackLine = 1.0; l.Stain = 1.0; l.CrackCol = Color.FromRgb(58, 44, 40); l.StainCol = Color.FromRgb(104, 72, 64); }
+            else if (lum >= 190 && !(l.BrightAmt > 0.3 && Math.Max(l.Bright.R, Math.Max(l.Bright.G, l.Bright.B)) - Math.Min(l.Bright.R, Math.Min(l.Bright.G, l.Bright.B)) > 40)) { l.CrackLine = 0.6; l.Stain = 0.5; l.CrackCol = Color.FromRgb(58, 44, 40); l.StainCol = Color.FromRgb(104, 72, 64); }
             else if (lum >= 190)   // pale ice with coloured (teal, salmon, tan) patches draws plain pale grey instead: the game showed none on with faint scratches and no coloured patches (Eafots GE-A c14-2 13 b)
             {
                 l.Light = Color.FromRgb(204, 210, 212); l.Dark = Color.FromRgb(190, 198, 202); l.BrightAmt = 0; l.IceAmt = 0; l.RustAmt = Math.Min(l.RustAmt, 0.1);
