@@ -889,6 +889,14 @@ namespace EliteBioRadar
         // regression harness (tools/LookHarness) lights bodies exactly as the app does.
         internal static (double tempK, double distM, double flux, double lum) LightingFor(BodyScanDetail d, List<BodyScanDetail> all, BodyScanDetail? primary)
         {
+            var r = LightingForCore(d, all, primary);
+            // A T Tauri star lights its bodies pink-mauve in game (Eafots EM-D b26-1, 2051 K, ice a pale lilac-pink); the look code reads this flag.
+            d.LitByTts = !d.IsStar && r.tempK > 0 && r.tempK < 3500 && all.Concat(primary != null ? new[] { primary } : Array.Empty<BodyScanDetail>()).Any(x => x.IsStar && string.Equals(x.StarType, "TTS", StringComparison.OrdinalIgnoreCase) && Math.Abs(x.SurfaceTemperature - r.tempK) < 0.5);
+            return r;
+        }
+
+        private static (double tempK, double distM, double flux, double lum) LightingForCore(BodyScanDetail d, List<BodyScanDetail> all, BodyScanDetail? primary)
+        {
             if (d.IsStar) return (d.SurfaceTemperature, 0, 0, 0);
             try
             {

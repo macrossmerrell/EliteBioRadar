@@ -252,6 +252,7 @@ namespace EliteBioRadar
     {
         public string BodyName { get; set; } = "";
         public bool   IsStar   { get; set; }
+        public bool   LitByTts { get; set; }   // set by LightingFor: the star that lights this body is a T Tauri star (they tint pink-mauve in game)
         public bool   IsBelt   { get; set; } // asteroid belt cluster (BodyName contains "Belt Cluster") — no StarType/PlanetClass
         // From the Scan event's own BodyID/Parents[0] — real parent-child hierarchy straight
         // from the game, no guessing. ParentBodyID is -1 when there's no immediate parent

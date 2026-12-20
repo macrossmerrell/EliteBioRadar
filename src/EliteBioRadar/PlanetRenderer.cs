@@ -278,6 +278,15 @@ namespace EliteBioRadar
             if (l.RegionAmt > 0) l.Region = Tinted(l.Region, k);
         }
 
+        // T Tauri light: pale ice reads lilac-pink and dark ground dark mauve under a TTS star in game (real: Eafots EM-D b26-1 A 4, 2051 K, pale pink ice with blue veins; A 3 dark mauve),
+        // where the same temperature on an ordinary M dwarf gives plain white. So the star type, not just the temperature, picks the tint. One system so far (Eafots PT-Y b28-0 is the next to check).
+        private static readonly (double r, double g, double b) TtsTint = (0.88, 0.70, 0.84);
+        public static void ApplyAtmoTtsLight(AtmoWorldLook l, BodyScanDetail d, double starK)
+        {
+            if (!d.LitByTts || starK < LowStarTintMaxK) return;
+            l.Surf0 = Tinted(l.Surf0, TtsTint); l.Surf1 = Tinted(l.Surf1, TtsTint); l.Haze = Tinted(l.Haze, TtsTint); l.Cloud = Tinted(l.Cloud, TtsTint); l.Cap = Tinted(l.Cap, TtsTint);
+        }
+
         // The look for a landable-world body, tinted by the colour of its star when the star is hot (see StarLightTint).
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
@@ -294,6 +303,11 @@ namespace EliteBioRadar
             if (iconCode == "HMC") AddMutedHotMetal(look, detail, starK);
             ApplySeenLook(look, detail.BodyName);
             ApplyStarTint(look, starK);
+            if (detail.LitByTts && starK >= LowStarTintMaxK && !look.GameLit)
+            {
+                look.Light = Tinted(look.Light, TtsTint); look.Dark = Tinted(look.Dark, TtsTint); look.Accent = Tinted(look.Accent, TtsTint); look.Bright = Tinted(look.Bright, TtsTint); look.Ice = Tinted(look.Ice, TtsTint);
+                if (look.RegionAmt > 0) look.Region = Tinted(look.Region, TtsTint);
+            }
             // (the old L-dwarf distance rule is replaced by the relative-flux rule below, which covers every star)
             ApplyStarFlux(look, starK, starFlux);
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn

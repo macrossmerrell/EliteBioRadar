@@ -139,6 +139,7 @@ static class Harness
             {
                 var a = PlanetRenderer.GetAtmoWorldLook(d, ic);
                 PlanetRenderer.ApplyAtmoStarTint(a, starK);
+                PlanetRenderer.ApplyAtmoTtsLight(a, d, starK);
                 PlanetRenderer.ApplyAtmoStarFlux(a, flux);
                 return $"atmo {light} {Dump(a)}";
             }

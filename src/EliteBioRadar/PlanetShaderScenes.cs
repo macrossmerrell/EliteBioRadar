@@ -86,6 +86,7 @@ namespace EliteBioRadar
                     {
                         var atmoLook = PlanetRenderer.GetAtmoWorldLook(d, iconCode);
                         PlanetRenderer.ApplyAtmoStarTint(atmoLook, starK);
+                        PlanetRenderer.ApplyAtmoTtsLight(atmoLook, d, starK);
                         PlanetRenderer.ApplyAtmoStarFlux(atmoLook, starFlux);
                         var e = AtmoWorldShaderEffect.Create(atmoLook, centre, radius);
                         Clock(e, AtmoWorldShaderEffect.TimeProperty);
