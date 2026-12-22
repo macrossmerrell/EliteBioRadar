@@ -186,7 +186,10 @@ namespace EliteBioRadar
                 case "Touchdown": _shipApproaching = false; Raise("touchdown", "Ship Landed", ShipEventTone.Move); break;
                 case "LaunchVessel": _vesselLaunchedAt = DateTime.UtcNow; Raise("srv.launch", $"{obj.Value<string>("VesselType_Localised") ?? "Vessel"} Launched", ShipEventTone.Move, 10.0); break;
                 case "LaunchSRV": Raise("srv.launch", "SRV Deployed", ShipEventTone.Move, 10.0); break;
-                case "DockSRV":   Raise("srv.dock", "SRV Docked", ShipEventTone.Move); break;
+                case "DockSRV":
+                    bool nomad = NomadTracker.IsNomadType(obj.Value<string>("SRVType")) || (obj.Value<string>("SRVType_Localised") ?? "").Contains("Nomad", StringComparison.OrdinalIgnoreCase);
+                    Raise("srv.dock", nomad ? "Nomad Docked" : "SRV Docked", ShipEventTone.Move);
+                    break;
                 case "Embark":
                     if (obj.Value<bool?>("Nomad") == true) Raise("board.nomad", "Boarding Nomad", ShipEventTone.Move);
                     else if (obj.Value<bool?>("SRV") == true) Raise("board.srv", "Boarding SRV", ShipEventTone.Move);

@@ -424,7 +424,7 @@ namespace EliteBioRadar
                 var attachedStars = new List<BodyScanDetail>();
                 foreach (var s in stars)
                 {
-                    bool hasOwnChildren = bodies.Any(b => !b.IsStar && RootStarBodyId(b, byId) == s.BodyID);
+                    bool hasOwnChildren = bodies.Any(b => (!b.IsStar || IsSubStar(b, byId)) && RootStarBodyId(b, byId) == s.BodyID);
                     if (IsSubStar(s, byId) || (OrbitsAnotherStar(s) && !hasOwnChildren)) attachedStars.Add(s); else rootStars.Add(s);
                 }
 
@@ -573,11 +573,10 @@ namespace EliteBioRadar
         {
             var current = body;
             int guard = 0;
-            while ((IsSatellite(current, byId) || IsSubStar(current, byId)) && guard++ < 12)
-            {
-                if (!byId.TryGetValue(current.ParentBodyID, out var parent)) break;
+            // A sub-star is where the walk stops (it sits among the numbered bodies of the star it orbits), unless that "star" is itself a sub-star.
+            while (guard++ < 12 && byId.TryGetValue(current.ParentBodyID, out var parent)
+                && (IsSatellite(current, byId) || (IsSubStar(current, byId) && IsSubStar(parent, byId))))
                 current = parent;
-            }
             return current.ParentBodyID;
         }
 
@@ -649,6 +648,12 @@ namespace EliteBioRadar
             var choice = ShowTripImportDialog();
             if (choice == null) return;
             var (from, to) = choice.Value;
+
+            // Past trips already hold their own scans: importing back over them counts those in this trip as well.
+            var past = TripTracker.History;
+            if (past.Count > 0 && (from == null || from.Value.Date.ToUniversalTime() < past.Max(t => t.EndUtc)) &&
+                MessageBox.Show(this, "That range reaches back into a past trip, so its scans would be counted in this trip too. Import anyway?",
+                    "Import Trip Data", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
             _tripImporting = true;
             try

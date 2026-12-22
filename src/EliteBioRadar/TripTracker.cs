@@ -45,16 +45,28 @@ namespace EliteBioRadar
             lock (_lock)
             {
                 if (_loaded) return _data;
+                // Until the file has been read, nothing is saved: writing over it would lose the trip and every past trip.
                 try
                 {
                     if (File.Exists(_path))
                     {
                         var json = File.ReadAllText(_path);
-                        _data = JsonConvert.DeserializeObject<TripData>(json) ?? new TripData();
+                        TripData? read = null;
+                        try { read = JsonConvert.DeserializeObject<TripData>(json); }
+                        catch (JsonException ex)
+                        {
+                            var copy = $"{_path}.damaged-{DateTime.UtcNow:yyyyMMddHHmmss}";
+                            File.Copy(_path, copy);
+                            Log.Write($"TripTracker.Load: unreadable trip file kept as {Path.GetFileName(copy)} - {ex.Message}");
+                        }
+                        read ??= new TripData();
+                        read.History ??= new();
+                        foreach (var kv in _data.BodyValues) read.BodyValues[kv.Key] = kv.Value;   // scanned while the file could not be read
+                        _data = read;
                     }
+                    _loaded = true;
                 }
                 catch (Exception ex) { Log.Write($"TripTracker.Load error: {ex.Message}"); }
-                _loaded = true;
                 return _data;
             }
         }
@@ -99,11 +111,11 @@ namespace EliteBioRadar
             Load();
             lock (_lock)
             {
+                if (!_loaded) { Log.Write("TripTracker: new trip not started, the trip file could not be read"); return; }
                 var history = _data.History;
                 if (_data.BodyValues.Count > 0 || DateTime.UtcNow - _data.TripStartUtc > TimeSpan.FromHours(1))
                     history.Add(new PastTrip { StartUtc = _data.TripStartUtc, EndUtc = DateTime.UtcNow, ScanTotal = _data.BodyValues.Values.Sum(), Bodies = _data.BodyValues.Count });
                 _data = new TripData { TripStartUtc = DateTime.UtcNow, History = history };
-                _loaded = true;
                 Save();
                 Log.Write("TripTracker: new trip started");
             }
@@ -111,6 +123,7 @@ namespace EliteBioRadar
 
         private static void Save()
         {
+            if (!_loaded) return;
             try
             {
                 var json = JsonConvert.SerializeObject(_data, Formatting.Indented);

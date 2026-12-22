@@ -17,12 +17,14 @@ namespace EliteBioRadar
         private static Dictionary<string, (int Look, double Crater)>? _confirmed;
         private static HashSet<string>? _judged;   // every body with any verdict: those are never leaned, what was seen on them outranks a guess
         private static readonly ConcurrentDictionary<string, (int Look, double Crater)> _drawn = new(StringComparer.OrdinalIgnoreCase);
-        private static string _path = System.IO.Path.Combine(AppContext.BaseDirectory, "LookConfirmed.log");
+        private static readonly ConcurrentDictionary<string, (int Family, double Crater)> _leaned = new(StringComparer.OrdinalIgnoreCase);   // the lean last handed out
+        private static Dictionary<string, (int Family, double Crater)>? _held;   // LookLeaned.log: the lean a body was drawn with when marked wrong or close
+        private static string _path =System.IO.Path.Combine(AppContext.BaseDirectory, "LookConfirmed.log");
 
         public static string Path
         {
             get => _path;
-            set { lock (Gate) { _path = value; _confirmed = null; _judged = null; } }
+            set { lock (Gate) { _path = value; _confirmed = null; _judged = null; _held = null; } }
         }
 
         // The colour family of each high-metal look: 0 warm, 1 grey or pale, 2 dark, 3 olive or mixed.
@@ -43,13 +45,16 @@ namespace EliteBioRadar
         public static (int Family, double Crater)? Siblings(string? bodyName)
         {
             string? key = SystemKey(bodyName);
-            if (key == null || IsJudged(bodyName!)) return null;
+            if (key == null) return null;
             lock (Gate)
             {
+                // A judged body keeps the lean it had when it was judged, so a verdict never changes what is drawn.
+                if (LoadHeld().TryGetValue(bodyName!, out var held)) return held;
+                if (IsJudged(bodyName!)) return null;
                 var sib = Load().Where(p => string.Equals(SystemKey(p.Key), key, StringComparison.OrdinalIgnoreCase) && !string.Equals(p.Key, bodyName, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => p.Value).ToList();
                 if (sib.Count == 0) return null;
-                return (sib.GroupBy(v => Family(v.Look)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key, sib.Average(v => v.Crater));
+                return _leaned[bodyName!] = (sib.GroupBy(v => Family(v.Look)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key, sib.Average(v => v.Crater));
             }
         }
 
@@ -79,12 +84,22 @@ namespace EliteBioRadar
             }
         }
 
-        // A verdict was given: the body is no longer leaned, and one marked right keeps the look it is drawn with.
+        // A verdict was given: one marked right keeps the look it is drawn with; otherwise it keeps any lean it is drawn with.
         public static void Verdict(string bodyName, string verdict)
         {
             if (verdict == "RIGHT") Confirm(bodyName);
+            else if (_leaned.TryGetValue(bodyName, out var lean))
+                lock (Gate)
+                {
+                    if (LoadHeld().TryAdd(bodyName, lean))
+                        File.AppendAllText(HeldPath, string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2:0.###}\r\n", bodyName, lean.Family, lean.Crater));
+                }
             lock (Gate) _judged?.Add(bodyName);
         }
+
+        private static string HeldPath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_path)!, "LookLeaned.log");
+
+        private static Dictionary<string, (int Family, double Crater)> LoadHeld() => _held ??= ReadTable(HeldPath);
 
         // Does nothing for a body this picker never drew.
         private static void Confirm(string bodyName)
@@ -104,22 +119,24 @@ namespace EliteBioRadar
             return m.Success ? m.Groups[1].Value : null;
         }
 
-        private static Dictionary<string, (int Look, double Crater)> Load()
+        private static Dictionary<string, (int Look, double Crater)> Load() => _confirmed ??= ReadTable(_path);
+
+        // Each line: name, number, crater amount.
+        private static Dictionary<string, (int, double)> ReadTable(string path)
         {
-            if (_confirmed != null) return _confirmed;
             var d = new Dictionary<string, (int, double)>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                if (File.Exists(_path))
-                    foreach (var line in File.ReadAllLines(_path))
+                if (File.Exists(path))
+                    foreach (var line in File.ReadAllLines(path))
                     {
                         var p = line.Split('\t');
                         if (p.Length >= 3 && int.TryParse(p[1], out int look) && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double crater))
                             d[p[0]] = (look, crater);
                     }
             }
-            catch (Exception ex) { Log.Error("LookConfirmed read", ex); }
-            return _confirmed = d;
+            catch (Exception ex) { Log.Error("Look table read", ex); }
+            return d;
         }
     }
 }

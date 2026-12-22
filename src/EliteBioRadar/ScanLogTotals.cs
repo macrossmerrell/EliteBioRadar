@@ -13,41 +13,43 @@ namespace EliteBioRadar
         private TotalsHistory? _totals;
         private bool _totalsReading;
 
+        // The journals are read again each time the tab is opened; the last figures stay on screen meanwhile.
         private async void RenderTotals()
         {
             if (_totalsReading) return;
+            _totalsReading = true;
             if (_totals == null)
             {
-                _totalsReading = true;
                 totalsStack.Children.Clear();
                 totalsStack.Children.Add(TotalsText("Reading journals…", Color(0x4c, 0x73, 0x73), 12));
-                try
-                {
-                    var dir = EliteWatcherService.GetJournalDirectory();
-                    _totals = await Task.Run(() => TotalsHistory.Read(dir));
-                }
-                catch (Exception ex)
-                {
-                    Log.Write($"Totals: {ex.Message}");
-                    _totals = new TotalsHistory();
-                }
-                _totalsReading = false;
             }
+            else DrawTotals(_totals);
+            try
+            {
+                var dir = EliteWatcherService.GetJournalDirectory();
+                _totals = await Task.Run(() => TotalsHistory.Read(dir));
+            }
+            catch (Exception ex) { Log.Write($"Totals: {ex.Message}"); }
+            _totalsReading = false;
+            DrawTotals(_totals ??= new TotalsHistory());
+        }
 
+        private void DrawTotals(TotalsHistory totals)
+        {
             var head = Color(0x00, 0xe5, 0xff); var dim = Color(0x4c, 0x73, 0x73); var text = Color(0x88, 0xbb, 0xbb);
             var scanInk = Color(0xf2, 0xb8, 0x4b); var bioInk = Color(0x7d, 0xff, 0xb0); var sum = Color(0xcf, 0xea, 0xea);
             var since = TripTracker.TripStartUtc;
-            double tripScans = TripTracker.TripTotal, lifeScans = _totals.Bodies.Sum(b => b.Value);
-            long tripBio = _totals.Species.Where(s => s.At >= since).Sum(s => s.Value), lifeBio = _totals.Species.Sum(s => s.Value);
+            double tripScans = TripTracker.TripTotal, lifeScans = totals.Bodies.Sum(b => b.Value);
+            long tripBio = totals.Species.Where(s => s.At >= since).Sum(s => s.Value), lifeBio = totals.Species.Sum(s => s.Value);
             static string Money(double v) => PayoutData.FormatCredits((long)v);
 
             totalsStack.Children.Clear();
             var grid = TotalsGrid();
             TotalsRow(grid, ("", dim, 11), ("THIS TRIP", head, 12), ("LIFETIME", head, 12));
             TotalsRow(grid, ("System scans", text, 13), (Money(tripScans), scanInk, 17), (Money(lifeScans), scanInk, 17));
-            TotalsRow(grid, ("   bodies", dim, 12), (TripTracker.TripBodyCount.ToString("N0"), text, 12), (_totals.Bodies.Count.ToString("N0"), text, 12));
+            TotalsRow(grid, ("   bodies", dim, 12), (TripTracker.TripBodyCount.ToString("N0"), text, 12), (totals.Bodies.Count.ToString("N0"), text, 12));
             TotalsRow(grid, ("Biology", text, 13), (Money(tripBio), bioInk, 17), (Money(lifeBio), bioInk, 17));
-            TotalsRow(grid, ("   species", dim, 12), (_totals.Species.Count(s => s.At >= since).ToString("N0"), text, 12), (_totals.Species.Count.ToString("N0"), text, 12));
+            TotalsRow(grid, ("   species", dim, 12), (totals.Species.Count(s => s.At >= since).ToString("N0"), text, 12), (totals.Species.Count.ToString("N0"), text, 12));
             totalsStack.Children.Add(grid);
 
             var total = TotalsGrid();
@@ -61,7 +63,7 @@ namespace EliteBioRadar
             var list = TotalsGrid();
             foreach (var trip in past.OrderByDescending(t => t.EndUtc))
             {
-                long bio = _totals.Species.Where(s => s.At >= trip.StartUtc && s.At < trip.EndUtc).Sum(s => s.Value);
+                long bio = totals.Species.Where(s => s.At >= trip.StartUtc && s.At < trip.EndUtc).Sum(s => s.Value);
                 TotalsRow(list, ($"{trip.StartUtc.ToLocalTime():d MMM yy} – {trip.EndUtc.ToLocalTime():d MMM yy}", text, 12),
                     ($"scans {Money(trip.ScanTotal)}", scanInk, 12), ($"bio {Money(bio)}", bioInk, 12));
             }

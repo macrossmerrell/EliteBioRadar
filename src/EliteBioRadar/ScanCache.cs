@@ -707,7 +707,12 @@ namespace EliteBioRadar
                 _savePending = false;
                 json = JsonConvert.SerializeObject(_mem, Formatting.Indented);
             }
-            lock (_fileLock) { try { AtomicFile.WriteAllText(_path, json); } catch (Exception ex) { Log.Write($"ScanCache.Flush error: {ex.Message}"); } }
+            lock (_fileLock)
+            {
+                try { AtomicFile.WriteAllText(_path, json); return; }
+                catch (Exception ex) { Log.Write($"ScanCache.Flush error: {ex.Message}"); }
+            }
+            lock (_lock) { _savePending = true; _saveTimer?.Change(5000, System.Threading.Timeout.Infinite); }   // still unsaved: try again shortly
         }
 
         private static Dictionary<string, CachedBodyData> ReadFromDisk()

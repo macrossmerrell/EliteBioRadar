@@ -18,9 +18,21 @@ namespace EliteBioRadar
         public static void WriteAllText(string path, string contents)
         {
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, contents);
-            if (File.Exists(path)) File.Replace(tmp, path, null);
-            else File.Move(tmp, path);
+            // Another program (a virus scanner, a backup) can hold the file for a moment, so a failed write is tried again before giving up.
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.WriteAllText(tmp, contents);
+                    if (File.Exists(path)) File.Replace(tmp, path, null);
+                    else File.Move(tmp, path);
+                    return;
+                }
+                catch (System.Exception ex) when (attempt < 5 && ex is IOException or System.UnauthorizedAccessException)
+                {
+                    System.Threading.Thread.Sleep(40 * attempt);
+                }
+            }
         }
     }
 }
