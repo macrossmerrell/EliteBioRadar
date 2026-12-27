@@ -575,7 +575,10 @@ namespace EliteBioRadar
                 if (request.Def.OnTop && _visuals.TryGetValue(request.Def.Id, out var tv))
                 {
                     // Plays on top of whatever is playing, apart from the queue's own callback.
+                    // Restarted while still playing: the first play will never raise Finished, so it is reported done here, else the router's count never reaches zero.
+                    _topDone.Remove(tv, out var replaced);
                     _topDone[tv] = done;
+                    replaced?.Invoke();
                     System.Windows.Controls.Panel.SetZIndex(tv, 100);
                     Log.Write($"Animation '{request.Def.Id}' playing on top in the Elite Bio Radar window: {request.Subject}");
                     tv.BackdropOpacity = request.Def.BackdropOpacity;

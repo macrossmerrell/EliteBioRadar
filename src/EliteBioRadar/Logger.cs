@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace EliteBioRadar
 {
     // Two files beside the app:
-    //   EliteBioRadar.log  the running diary, cleared at every start (MainWindow).
+    //   EliteBioRadar.log  the running diary, started afresh at every start (MainWindow); the run before is kept as EliteBioRadar.previous.log.
     //   Errors.log         errors only, KEPT across restarts, so a crash or a silent failure can still be read after the app is restarted.
     //                      Capped at 1 MB: the full file rolls over to Errors.old.log. Every session starts with a header line (version, time).
     // Anything written with Log.Error goes to both with its full stack trace (first time per place; repeats are counted, not re-dumped).
@@ -100,7 +100,9 @@ namespace EliteBioRadar
 
         public static void Clear()
         {
-            try { File.Delete(_path); } catch { /* a locked log just keeps its old lines */ }
+            // The last run's diary is kept as one .previous.log (replaced each start), so a restart does not wipe what led to it.
+            try { if (File.Exists(_path)) File.Move(_path, Path.ChangeExtension(_path, ".previous.log"), true); }
+            catch { /* a locked log just keeps its old lines */ }
         }
     }
 }

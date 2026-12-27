@@ -258,12 +258,32 @@ namespace EliteBioRadar
     {
         private const double MaxWaitSeconds = 10;
 
+        // Longer than any animation can rightly run (the longest, a jump the game never reports the end of, gives up well inside this).
+        private const double StuckSeconds = 240;
+
         private sealed class Lane
         {
             public IAnimationSurface Surface = null!;
             public readonly Queue<AnimationRequest> Queue = new();
             public bool Busy;
             public int TopBusy;   // on-top animations playing: the queue waits for them
+            public DateTime BusySince, TopSince;
+            public string Playing = "", PlayingTop = "";
+            public int Generation;   // moves on when a stuck lane is released, so a late "done" from before is ignored
+        }
+
+        // A "done" that never came must not silence every later animation until the app is restarted.
+        private static void ReleaseIfStuck(Lane lane)
+        {
+            var now = DateTime.UtcNow;
+            bool queued = lane.Busy && (now - lane.BusySince).TotalSeconds > StuckSeconds;
+            bool top = lane.TopBusy > 0 && (now - lane.TopSince).TotalSeconds > StuckSeconds;
+            if (!queued && !top) return;
+            Log.Write($"Animation queue on {lane.Surface.Kind} failed to finish: released after {StuckSeconds:0} s " +
+                      $"(queued '{(lane.Busy ? lane.Playing : "-")}', on top '{(lane.TopBusy > 0 ? lane.PlayingTop : "-")}' x{lane.TopBusy})");
+            lane.Generation++;
+            lane.Busy = false;
+            lane.TopBusy = 0;
         }
 
         private static readonly Dictionary<AnimationSurfaces, Lane> _lanes = new();
@@ -293,8 +313,12 @@ namespace EliteBioRadar
                 {
                     if (!kv.Value.Surface.IsAvailable) continue;
                     var lane = kv.Value;
+                    ReleaseIfStuck(lane);
+                    if (lane.TopBusy == 0) lane.TopSince = DateTime.UtcNow;
                     lane.TopBusy++;
-                    try { lane.Surface.Play(request, () => { lane.TopBusy = Math.Max(0, lane.TopBusy - 1); Pump(lane); }); }
+                    lane.PlayingTop = request.Def.Id;
+                    int generation = lane.Generation;
+                    try { lane.Surface.Play(request, () => { if (generation != lane.Generation) return; lane.TopBusy = Math.Max(0, lane.TopBusy - 1); Pump(lane); }); }
                     catch (Exception ex) { Log.Write($"Animation '{request.Def.Id}' failed to play on {kv.Key}: {ex.GetType().Name}: {ex.Message}"); lane.TopBusy = Math.Max(0, lane.TopBusy - 1); }
                     continue;
                 }
@@ -316,6 +340,7 @@ namespace EliteBioRadar
 
         private static void Pump(Lane lane)
         {
+            ReleaseIfStuck(lane);
             if (lane.Busy || lane.TopBusy > 0) return;
             while (lane.Queue.Count > 0)
             {
@@ -331,7 +356,10 @@ namespace EliteBioRadar
                     continue;
                 }
                 lane.Busy = true;
-                try { lane.Surface.Play(req, () => { lane.Busy = false; Pump(lane); }); }
+                lane.BusySince = DateTime.UtcNow;
+                lane.Playing = req.Def.Id;
+                int generation = lane.Generation;
+                try { lane.Surface.Play(req, () => { if (generation != lane.Generation) return; lane.Busy = false; Pump(lane); }); }
                 catch (Exception ex)
                 {
                     // A visual that fails while starting must not leave the lane waiting for a Finished that never comes.
