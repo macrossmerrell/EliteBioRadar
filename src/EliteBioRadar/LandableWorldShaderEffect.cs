@@ -13,6 +13,7 @@ namespace EliteBioRadar
         public double Contrast, CraterAmt, RayAmt, RustAmt, BrightAmt, IceAmt, HotAmt, AtmGlow, Tilt, Pitch, Mottle, Seed, SpecAmt, LineAmt, LineFine;
         // Icy crust (2026-12-03): belts of fine near-parallel scratches in Ice, large regions in Region, and how much of the cloudy mottle to smooth away.
         public double Lineae, RegionAmt, Smooth;
+        public double CrackStyle, Haze;   // 2026-12-27: which way icy cracks are drawn (0 = old arcs), and the argon veil
         internal bool PatchShapes;   // warped, mixed-size surface patches: rocky and high-metal bodies
         public Color Region = Color.FromRgb(232, 150, 110);
         // Icy cracks (2026-12-19): CrackNet = share of thin smooth crack-network zones (dark ground), CrackLine = long straight fractures (pale ice), CrackWidth scale (0 = 1), Stain = brown stains along the fractures.
@@ -75,6 +76,8 @@ namespace EliteBioRadar
         public static readonly DependencyProperty CrackPProperty    = Reg("CrackP", 28, new Point4D(0, 0, 1, 0));
         public static readonly DependencyProperty ColCrackProperty  = Reg("ColCrack", 29, new Point4D(0.04, 0.04, 0.05, 1));
         public static readonly DependencyProperty ColStainProperty  = Reg("ColStain", 30, new Point4D(0.4, 0.28, 0.25, 1));
+        public static readonly DependencyProperty CrackStyleProperty = Reg("CrackStyle", 31, 0.0);
+        public static readonly DependencyProperty HazeProperty      = Reg("Haze", 32, 0.0);
 
         public LandableWorldShaderEffect()
         {
@@ -90,7 +93,7 @@ namespace EliteBioRadar
                 ColAccentProperty, ColBrightProperty, ColIceProperty, ColHotProperty, ContrastProperty,
                 CraterAmtProperty, RayAmtProperty, RustAmtProperty, BrightAmtProperty, IceAmtProperty,
                 HotAmtProperty, AtmGlowProperty, TiltProperty, PitchProperty, LightDirProperty, MottleProperty, SpecAmtProperty, LineAmtProperty, LineFineProperty, FlowProperty,
-                CrustProperty, ColRegionProperty, CrackPProperty, ColCrackProperty, ColStainProperty,
+                CrustProperty, ColRegionProperty, CrackPProperty, ColCrackProperty, ColStainProperty, CrackStyleProperty, HazeProperty,
             })
                 UpdateShaderValue(p);
         }
@@ -128,6 +131,8 @@ namespace EliteBioRadar
             e.SetValue(CrackPProperty, new Point4D(look.CrackNet, look.CrackLine, look.CrackWidth > 0 ? look.CrackWidth : 1.0, look.Stain));
             e.SetValue(ColCrackProperty, C(look.CrackCol));
             e.SetValue(ColStainProperty, C(look.StainCol));
+            e.SetValue(CrackStyleProperty, look.CrackStyle);
+            e.SetValue(HazeProperty, look.Haze);
             return e;
         }
     }

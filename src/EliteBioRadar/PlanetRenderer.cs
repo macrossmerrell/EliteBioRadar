@@ -293,6 +293,23 @@ namespace EliteBioRadar
 
         private const double PatchSoft = 0.7;
 
+        // 2026-12-27, from the user's verdict batch. Bodies marked RIGHT before the change keep the look they were marked with.
+        private const string NewLooksFrom = "2026-12-27T21:00";
+        private static void AddCrackStyleAndHaze(LandableWorldLook l, BodyScanDetail detail, string iconCode)
+        {
+            if (ConfirmedLooks.RightBefore(detail.BodyName, NewLooksFrom)) return;
+            // Icy cracks: the three styles the user picked, one per body by name (nothing in the scan says which a planet has).
+            if (iconCode is "ICY" or "RIB" && (l.LineAmt > 0 || l.CrackLine > 0))
+            {
+                l.CrackStyle = 1 + Mix(StableHash(detail.BodyName + "#cracks")) % 3;
+                if (l.CrackStyle == 3) { l.RayAmt = Math.Max(l.RayAmt, 0.75); l.CraterAmt = Math.Max(l.CraterAmt, 0.4); }
+            }
+            // Argon air greys rocky, high-metal and rocky-ice ground from space, more as it thickens (seen at 0.4 to 3.5 kPa).
+            if (iconCode is "HMC" or "RBD" or "RIB" && detail.Landable && detail.SurfacePressure > 0
+                && string.Equals(detail.AtmosphereType, "Argon", StringComparison.OrdinalIgnoreCase))
+                l.Haze = Math.Clamp(0.75 + 0.15 * Math.Log10(detail.SurfacePressure / 400.0), 0.5, 0.9);
+        }
+
         // The look for a landable-world body, tinted by the colour of its star when the star is hot (see StarLightTint).
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
@@ -324,6 +341,7 @@ namespace EliteBioRadar
             // (the old L-dwarf distance rule is replaced by the relative-flux rule below, which covers every star)
             ApplyStarFlux(look, starK, starFlux);
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
+            AddCrackStyleAndHaze(look, detail, iconCode);
             return look;
         }
 

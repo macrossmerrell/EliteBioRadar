@@ -42,6 +42,8 @@ float4 ColRegion : register(c27);  // icy crust: colour of the large regions (or
 float4 CrackP    : register(c28);  // icy cracks (2026-12-19): x = crack network share (zones of thin smooth cracks), y = long straight fractures, z = width scale, w = brown stains along the fractures
 float4 ColCrack  : register(c29);  // colour of those cracks
 float4 ColStain  : register(c30);  // colour of the stains
+float  CrackStyle : register(c31); // icy cracks drawn as: 0 = the old long arcs, 1 = clusters of short wandering cracks, 2 = fine network with a few long curves, 3 = clusters (with pale ray craters)
+float  Haze       : register(c32); // 0..1 argon veil: the ground is seen through a flat grey-teal haze, as from space in game (2026-12-27)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -49,6 +51,10 @@ static float FPX = 0.0;   // on-screen size of one pixel in the ps (longitude/la
 // 2026-12-20: how well a noise read at frequency F is resolved at this render size (1 = fully, 0 = finer than a pixel). The 256 px noise texture read at 9, 17 or 41 times its size is
 // finer than a pixel on a 440 px disc and aliased into a pixel-level jitter ("ground mesh over-done"); such reads now fade to their mean when the disc is small and keep their detail when it is large.
 float Res(float F) { return 1.0 - smoothstep(0.5, 2.0, F * FPX * 16.0); }
+
+// ps.x runs -1..1 round the globe, so a noise read repeats cleanly only if it is stretched by a multiple of 0.5 east to west; any other value leaves a
+// vertical line down the longitude where the two ends meet (seen 2026-12-27). Only the east-west stretch is rounded; north-south keeps k.
+float2 Wrap(float k) { return float2(max(1.0, round(k * 2.0)) * 0.5, k); }
 
 float3 TexE(float2 p)
 {
@@ -109,8 +115,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float2 warp = float2(TexE(ps + Seed * 0.07).x, TexE(ps + float2(0.5, 0.3) + Seed * 0.11).y) - 0.5;
     warp += (float2(Tex(ps * 4.0 + 0.2).y, Tex(ps * 4.0 + 0.8).z) - 0.5) * 0.28;
     float2 pw = ps + warp * 0.55 * (1.0 - polar) * shapes;
-    float big   = TexE(pw * 0.8 * Mottle + Seed * 0.13).x;
-    float mid   = lerp(TexE(pw * 2.2 * Mottle + 0.31).y, 0.5, polar2);
+    float big   = TexE(pw * Wrap(0.8 * Mottle) + Seed * 0.13).x;
+    float mid   = lerp(TexE(pw * Wrap(2.2 * Mottle) + 0.31).y, 0.5, polar2);
     float fine  = lerp(lerp(0.5, Tex(ps * 9.0 + 0.7).z, Res(9.0)), 0.5, polar2);
     float fine2 = lerp(lerp(0.5, Tex(ps * 17.0 + 0.2).x, Res(17.0)), 0.5, polar2);
     float reg   = lerp(big * 0.6 + mid * 0.4, 0.5, polar);
@@ -135,7 +141,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     base = lerp(base, third * (0.9 + 0.2 * mid), smoothstep(0.52, 0.60, lg + (fine - 0.5) * 0.10) * 0.65 * (1.0 - polar2) * shapes * saturate(Contrast * 1.6 - 0.4) * lerp(0.35, 1.0, saturate(RustAmt * 2.0)));
 
     // Rust streaks: contour lines of a warped field.
-    float rz = Tex(ps * 3.0 * Mottle + float2(0.5, 0.1) + (mid - 0.5) * 0.6).z;
+    float rz = Tex(ps * Wrap(3.0 * Mottle) + float2(0.5, 0.1) + (mid - 0.5) * 0.6).z;
     float ridge = 1.0 - abs(rz * 2.0 - 1.0);
     // (was smoothstep(0.86, 0.96) at 0.85 strength: on pale and white looks the contour lines read as a layer of black pepper over the whole disc; now thinner, fewer and softer)
     float rust = smoothstep(0.915, 0.975, ridge) * RustAmt * (1.0 - hl * 0.4) * (1.0 - polar2);
@@ -150,17 +156,18 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // segments and varying in width, drawn in ColIce. Rotates with the planet.
     float3 Pr = float3(Pt.x * cos(spin) - Pt.z * sin(spin), Pt.y, Pt.x * sin(spin) + Pt.z * cos(spin));   // turns the same way as the terrain (lonW above)
     float lines = 0.0;
+    if (CrackStyle < 0.5)
     for (int ci = 0; ci < 7; ci++)
     {
         float3 hn = frac(sin(float3(Seed * 3.7 + ci * 12.9, Seed * 8.1 + ci * 7.3, Seed * 1.3 + ci * 21.7))
                          * float3(43758.5, 22578.1, 31415.9));
         float3 N = normalize(hn * 2.0 - 1.0 + 1e-3);
-        float wob = (Tex(ps * 1.6 + ci * 0.37).x - 0.5) * 0.12 + (Tex(ps * 4.5 + ci * 0.19).y - 0.5) * 0.02;
+        float wob = (Tex(ps * Wrap(1.6) + ci * 0.37).x - 0.5) * 0.12 + (Tex(ps * 4.5 + ci * 0.19).y - 0.5) * 0.02;
         // LineFine: thin, wandering, broken cracks (many fine fractures) instead of a few bold near-straight arcs.
-        wob += LineFine * ((Tex(ps * 3.1 + ci * 0.43).z - 0.5) * 0.20 + (Tex(ps * 9.0 + ci * 0.27).x - 0.5) * 0.05);
+        wob += LineFine * ((Tex(ps * Wrap(3.1) + ci * 0.43).z - 0.5) * 0.20 + (Tex(ps * 9.0 + ci * 0.27).x - 0.5) * 0.05);
         float dcirc = abs(dot(Pr, N) + wob);
         float w = (0.014 + 0.012 * Tex(ps * 2.0 + ci * 0.51).z) * lerp(1.0, 0.30, LineFine);
-        float seg = smoothstep(0.40, 0.62, Tex(ps * 2.2 + float2(ci * 0.31, 0.7)).y);
+        float seg = smoothstep(0.40, 0.62, Tex(ps * Wrap(2.2) + float2(ci * 0.31, 0.7)).y);
         seg = lerp(seg, smoothstep(0.46, 0.60, Tex(ps * 5.0 + float2(ci * 0.31, 0.7)).y), LineFine);
         lines += smoothstep(w, w * 0.35, dcirc) * seg;
     }
@@ -170,17 +177,49 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         {
             float3 hn2 = frac(sin(float3(Seed * 5.3 + cj * 9.1, Seed * 2.9 + cj * 17.3, Seed * 7.7 + cj * 3.9)) * float3(43758.5, 22578.1, 31415.9));
             float3 N2 = normalize(hn2 * 2.0 - 1.0 + 1e-3);
-            float wob2 = (Tex(ps * 3.7 + cj * 0.29).x - 0.5) * 0.26 + (Tex(ps * 10.0 + cj * 0.13).y - 0.5) * 0.06;
+            float wob2 = (Tex(ps * Wrap(3.7) + cj * 0.29).x - 0.5) * 0.26 + (Tex(ps * 10.0 + cj * 0.13).y - 0.5) * 0.06;
             float d2 = abs(dot(Pr, N2) + wob2);
             float w2 = 0.0042 + 0.0028 * Tex(ps * 3.0 + cj * 0.47).z;
             float seg2 = smoothstep(0.50, 0.62, Tex(ps * 6.0 + float2(cj * 0.37, 0.2)).y);
             lines += smoothstep(w2, w2 * 0.35, d2) * seg2 * 0.85;
         }
     }
+    // Crack styles (2026-12-27, the user: our straight arcs make star patterns, the game's cracks are short, wandering and clustered). One of the three per icy body.
+    if (CrackStyle > 0.5 && (LineAmt > 0.0 || CrackP.y > 0.0))
+    {
+        float2 w1 = (float2(Tex(ps * 3.0 + Seed * 0.03).x, Tex(ps * 3.0 + 0.37).y) - 0.5) * 1.3 + (float2(Tex(ps * 11.0 + 0.6).z, Tex(ps * 11.0 + 0.15).x) - 0.5) * 0.45;
+        float found = 0.0;
+        if (CrackStyle > 1.5 && CrackStyle < 2.5)
+        {
+            float v1 = VorEdge(ps * 7.0 + Seed * 0.7 + w1, 14.0);
+            float v2 = VorEdge(ps * 15.0 + Seed * 1.3 + w1 * 1.7 + 5.0, 30.0);
+            float zn = smoothstep(0.36, 0.58, Tex(ps * Wrap(1.3) + Seed * 0.11).z);
+            found = max(smoothstep(0.050, 0.012, v1), smoothstep(0.060, 0.015, v2) * 0.7) * zn;
+            float longC = 0.0;
+            for (int lc = 0; lc < 4; lc++)
+            {
+                float3 hc = frac(sin(float3(Seed * 6.1 + lc * 12.9, Seed * 3.3 + lc * 7.3, Seed * 9.7 + lc * 21.7)) * float3(43758.5, 22578.1, 31415.9));
+                float dc = abs(dot(Pr, normalize(hc * 2.0 - 1.0 + 1e-3)) + (Tex(ps * 2.0 + lc * 0.37).x - 0.5) * 0.38 + (Tex(ps * 7.0 + lc * 0.19).y - 0.5) * 0.07);
+                longC = max(longC, smoothstep(0.0075, 0.002, dc) * smoothstep(0.40, 0.58, Tex(ps * 4.0 + float2(lc * 0.31, 0.7)).y));
+            }
+            found = max(found, longC);
+        }
+        else
+        {
+            float v1 = VorEdge(ps * 9.0 + Seed * 0.7 + w1, 18.0);
+            float v2 = VorEdge(ps * 16.0 + Seed * 1.9 + w1 * 1.5 + 3.0, 32.0);
+            float zn = smoothstep(0.47, 0.60, Tex(ps * Wrap(2.3) + Seed * 0.11).z);              // the groups
+            float s1 = smoothstep(0.42, 0.56, Tex(ps * 8.0 + 0.21).y);                           // short lengths, not whole cells
+            float s2 = smoothstep(0.46, 0.58, Tex(ps * 13.0 + 0.67).x);
+            found = max(smoothstep(0.075, 0.018, v1) * s1, smoothstep(0.080, 0.022, v2) * s2 * 0.8) * zn;
+        }
+        float3 lineCol = (LineAmt > 0.0) ? ColIce.rgb : ColCrack.rgb;
+        base = lerp(base, lineCol, saturate(found) * (1.0 - polar2) * 0.88);
+    }
     base = lerp(base, ColIce.rgb, saturate(lines) * LineAmt * (1.0 - polar) * 0.92);
 
     // Pale regolith patches, concentrated in the lighter ground.
-    float bp = Tex(pw * 1.6 * Mottle + 0.9).x * 0.6 + Tex(pw * 5.5 + 0.4).y * 0.4;
+    float bp = Tex(pw * Wrap(1.6 * Mottle) + 0.9).x * 0.6 + Tex(pw * 5.5 + 0.4).y * 0.4;
     float bthr = 0.78 - 0.20 * BrightAmt + (TexE(ps + 0.15 + Seed * 0.09).x - 0.5) * 0.45 * shapes;
     // Sharp, ragged edges (was a soft 0.07 ramp on two smooth fields: round blobs): fine noise roughens the outline, and just outside it the patch breaks into
     // a speckled fringe of grains, as the game's patches do.
@@ -195,7 +234,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float rmask = 0.0;
     if (Crust.y > 0.0)
     {
-        float rf = Tex(ps * 0.7 * Mottle + 0.15 + Seed * 0.07).y * 0.72 + Tex(ps * 3.2 + 0.8).x * 0.20 + (grain - 0.5) * 0.10;
+        float rf = Tex(ps * Wrap(0.7 * Mottle) + 0.15 + Seed * 0.07).y * 0.72 + Tex(ps * Wrap(3.2) + 0.8).x * 0.20 + (grain - 0.5) * 0.10;
         rmask = smoothstep(0.56, 0.64, rf) * (1.0 - polar2);
         base = lerp(base, ColRegion.rgb * (0.86 + 0.20 * fine), rmask * Crust.y * 0.88);
     }
@@ -206,12 +245,12 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         {
             float3 hl3 = frac(sin(float3(Seed * 4.1 + li * 15.7, Seed * 6.3 + li * 5.9, Seed * 2.2 + li * 19.3)) * float3(43758.5, 22578.1, 31415.9));
             float3 NL = normalize(hl3 * 2.0 - 1.0 + 1e-3);
-            float dl = dot(Pr, NL) + (Tex(ps * 1.3 + li * 0.41).x - 0.5) * 0.10;
+            float dl = dot(Pr, NL) + (Tex(ps * Wrap(1.3) + li * 0.41).x - 0.5) * 0.10;
             float belt = smoothstep(0.30, 0.08, abs(dl));                                  // each family fills a belt round its great circle
             float sl = dl * 46.0 + (Tex(ps * 3.5 + li * 0.23).y - 0.5) * 1.6;              // near-parallel scratches, wandering a little so they converge and split
             float idl = floor(sl);
             float keep = step(0.52, frac(sin(idl * 12.989 + li * 78.233 + Seed) * 43758.5));   // only some of the stripes are scratches
-            float segl = smoothstep(0.42, 0.55, Tex(ps * 2.6 + float2(idl * 0.173, li * 0.31)).z);   // broken into lengths
+            float segl = smoothstep(0.42, 0.55, Tex(ps * Wrap(2.6) + float2(idl * 0.173, li * 0.31)).z);   // broken into lengths
             lin += smoothstep(0.16, 0.05, abs(frac(sl) - 0.5)) * keep * segl * belt;
         }
         lin = saturate(lin * (0.75 + 0.6 * rmask)) * (1.0 - polar);
@@ -228,19 +267,20 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // width on screen (the distance to the contour is the field's distance from its level over its slope) so the edges are smooth at any size.
     if (CrackP.x > 0.0 || CrackP.y > 0.0)
     {
-        float zoneN = smoothstep(lerp(0.58, 0.14, saturate(CrackP.x)), lerp(0.58, 0.14, saturate(CrackP.x)) + 0.16, Tex(ps * 1.2 + Seed * 0.05 + 0.30).z);
+        float zoneN = smoothstep(lerp(0.58, 0.14, saturate(CrackP.x)), lerp(0.58, 0.14, saturate(CrackP.x)) + 0.16, Tex(ps * Wrap(1.2) + Seed * 0.05 + 0.30).z);
         float2 wpn = (float2(Tex(ps * 2.0 + 0.30).x, Tex(ps * 2.0 + 0.70).y) - 0.5) * 0.9;
         float vA = VorEdge(ps * 6.0 + Seed * 0.7 + wpn, 12.0);
         float vB = VorEdge(ps * 13.0 + Seed * 1.3 + wpn * 1.6 + 5.0, 26.0);
         float netW = 0.04 * CrackP.z;
         float net = max(smoothstep(netW, netW * 0.3, vA), smoothstep(netW * 1.2, netW * 0.35, vB) * 0.65 * zoneN) * zoneN * (1.0 - polar2) * step(0.001, CrackP.x);
         float fr = 0.0, dminF = 9.0;
+        if (CrackStyle < 0.5)
         for (int fi = 0; fi < 12; fi++)
         {
             float3 hf = frac(sin(float3(Seed * 2.9 + fi * 11.3, Seed * 6.7 + fi * 5.9, Seed * 3.1 + fi * 17.1)) * float3(43758.5, 22578.1, 31415.9));
             float3 NF = normalize(hf * 2.0 - 1.0 + 1e-3);
-            float dcf = abs(dot(Pr, NF) + (Tex(ps * 1.3 + fi * 0.33).x - 0.5) * 0.05 + (Tex(ps * 3.5 + fi * 0.17).y - 0.5) * 0.015);
-            float segf = smoothstep(0.30, 0.42, Tex(ps * 2.2 + float2(fi * 0.29, 0.5)).y);
+            float dcf = abs(dot(Pr, NF) + (Tex(ps * Wrap(1.3) + fi * 0.33).x - 0.5) * 0.05 + (Tex(ps * 3.5 + fi * 0.17).y - 0.5) * 0.015);
+            float segf = smoothstep(0.30, 0.42, Tex(ps * Wrap(2.2) + float2(fi * 0.29, 0.5)).y);
             float wf = 0.0075 * CrackP.z * (0.7 + 0.6 * Tex(ps * 2.0 + fi * 0.5).z);
             fr = max(fr, smoothstep(wf, wf * 0.3, dcf) * segf);
             dminF = min(dminF, lerp(9.0, dcf, step(0.3, segf)));
@@ -343,6 +383,15 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // (2026-12-04: on the icy crust this bump shading was the grey cloud over the white; Smooth takes most of it away)
     base *= 1.0 + relief * (0.10 + 0.20 * saturate(Contrast)) * (1.0 - polar2) * (1.0 - soft * 0.85);
 
+    // Argon haze (2026-12-27, real: Scheau Phoe GH-O c9-3 A 1 and c9-5 6, QU-A b20-2 1): from space the ground is a flat grey-teal, its pale patches mint, more so toward the limb.
+    if (Haze > 0.0)
+    {
+        float lum = dot(base, float3(0.333, 0.333, 0.333));
+        float3 veil = lerp(float3(0.204, 0.263, 0.282), float3(0.361, 0.478, 0.494), smoothstep(0.31, 0.67, lum));
+        veil = lerp(veil, float3(0.180, 0.212, 0.251), smoothstep(0.45, 0.65, TexE(ps * 1.5 + 0.63).y) * 0.7);
+        base = lerp(base, veil, saturate(Haze + 0.25 * (1.0 - z)));
+    }
+
     // ---------------- lighting ----------------
     float ndl  = dot(P, normalize(LightDir));
     float lit  = lerp(0.05, 1.0, smoothstep(-0.18, 0.72, ndl));
@@ -362,15 +411,15 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // Faint haze rim for bodies with a trace atmosphere.
     // (12-02: the game shows the air from space as a clear pale-blue band round the limb; the old rim was gain 1.25 on pow 3 and the halo 0.95 falling off at 24, so it all but vanished. Now a wider, stronger rim and halo; AtmGlow still sets the amount per body.)
-    static const float3 AtmCol = float3(0.30, 0.58, 0.76);
-    float rimGlow = pow(1.0 - z, 2.2) * AtmGlow * saturate(ndl * 0.8 + 0.4);
+    float3 AtmCol = lerp(float3(0.30, 0.58, 0.76), float3(0.31, 0.47, 0.53), step(0.001, Haze));
+    float rimGlow = pow(1.0 - z, 2.2) * AtmGlow * (Haze > 0.0 ? 0.7 : 1.0) * saturate(ndl * 0.8 + 0.4);
     col += AtmCol * rimGlow * 2.4;
 
     float2 dirOut = q / max(r, 1e-3);
     float side = saturate(dot(float2(dirOut.x, -dirOut.y), normalize(LightDir.xy + 1e-4)) * 0.5 + 0.6);
     // A crisp ring hugging the limb (about 3 to 4 per cent of the radius, as in game) over a faint wider haze; nearly even all round, a little brighter on the lit side.
     float dr = max(r - 1.0, 0.0);
-    float halo = min(0.85, AtmGlow * (2.6 * exp(-dr * 30.0) + 0.5 * exp(-dr * 8.0)) * (0.60 + 0.40 * side));
+    float halo = min(0.85, AtmGlow * (Haze > 0.0 ? 0.7 : 1.0) * (2.6 * exp(-dr * 30.0) + 0.5 * exp(-dr * 8.0)) * (0.60 + 0.40 * side));
 
     float edge = 1.0 - smoothstep(0.985, 1.0, r);
     float3 rgb = saturate(col) * edge + AtmCol * halo * (1.0 - edge);

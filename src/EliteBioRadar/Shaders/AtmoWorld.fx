@@ -51,6 +51,9 @@ float3 Tex(float2 p)
     return tex2D(Noise, frac(p)).rgb;
 }
 
+// ps.x runs -1..1 round the globe: only an east-west stretch that is a multiple of 0.5 wraps without a vertical line (see LandableWorld.fx).
+float2 Wrap(float k) { return float2(max(1.0, round(k * 2.0)) * 0.5, k); }
+
 float4 main(float2 uv : TEXCOORD0) : COLOR0
 {
     float2 q = (uv - Center) / Radius;
@@ -69,8 +72,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // ---------------- surface (rotates slowly) ----------------
     float2 ps = float2((lon - Time * 0.010) / PI, lat / PI * 2.0);
-    float big  = Tex(ps * 0.9 + Seed * 0.13).x;
-    float mid  = Tex(ps * 2.3 + 0.31).y;
+    float big  = Tex(ps * Wrap(0.9) + Seed * 0.13).x;
+    float mid  = Tex(ps * Wrap(2.3) + 0.31).y;
     float fine = Tex(ps * 3.0 + 0.7).z;   // was 7.0: that sampled ~8 texels per screen pixel, so the finest noise octaves aliased into faint stripes
     // Lattice-breaking (2026-12-13): the plain octaves showed the noise grid as soft square blocks. Each is now the average of an upright and a
     // turned sample (integer scales keep the wrap seamless) read through a warp, so the ground flows. Faded out under thick haze, which hides the grid;
@@ -89,7 +92,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     alb = lerp(alb, 0.5, polar);
 
     float3 surf = lerp(Surf0.rgb, Surf1.rgb, alb);
-    float basin = smoothstep(0.62, 0.34, Tex(ps * 1.4 + 0.77 + Seed * 0.05).z);
+    float basin = smoothstep(0.62, 0.34, Tex(ps * Wrap(1.4) + 0.77 + Seed * 0.05).z);
     surf = lerp(surf, Surf0.rgb * 0.70, basin * 0.50 * SurfContrast);
     surf *= 0.94 + 0.12 * fine;
 
@@ -137,7 +140,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     // ---------------- dark fleck clusters ----------------
     float2 wps = ps + (float2(mid, big) - 0.5) * 0.45;      // warp so the flecks do not line up with the texture tiling
-    float fMask = smoothstep(0.42, 0.62, Tex(wps * 1.8 + 0.45).z);
+    float fMask = smoothstep(0.42, 0.62, Tex(wps * Wrap(1.8) + 0.45).z);
     float fDot  = smoothstep(0.72, 0.86, Tex(wps * 9.0 + 0.12).x * 0.55 + Tex(wps * 17.0 + 0.80).y * 0.45);
     col = lerp(col, Surf0.rgb * 0.40, saturate(fMask * fDot * FleckAmt * 3.0) * (1.0 - polar) * (1.0 - HazeAmt));
 
@@ -222,7 +225,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     col += GlowCol.rgb * rimGlow * RimAmt;
 
     // Glowing lava patches: emissive, so they survive the shading and show on the night side too.
-    float hotN = Tex(ps * 2.2 + 0.2).x * 0.55 + Tex(ps * 7.0 + 0.5).y * 0.45;
+    float hotN = Tex(ps * Wrap(2.2) + 0.2).x * 0.55 + Tex(ps * 7.0 + 0.5).y * 0.45;
     float hotM = smoothstep(0.74, 0.86, hotN) * HotAmt * (1.0 - polar);
     col += float3(1.0, 0.16, 0.07) * hotM * (0.65 + 0.35 * sin(Time * 0.9 + fine * 20.0)) * (0.6 + 0.4 * Tex(ps * 14.0).z);
 
