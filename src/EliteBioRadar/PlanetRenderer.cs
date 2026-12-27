@@ -293,6 +293,38 @@ namespace EliteBioRadar
 
         private const double PatchSoft = 0.7;
 
+        // 2026-12-27, from the 54 icy bodies with a game shot: the less light a body gets, the more often it is dark (every one of the 10 below 0.3 of full light,
+        // about 4 in 10 up to 2, 2 in 9 up to 10, 1 in 10 above), and the light ones read about 180 where the app drew about 235. Which body of a band is dark does
+        // not show in the scan, so the name picks. Dark colours are the game's own (grey, slate, plum, brown), so no further tint or dimming goes on them.
+        private const string DarkIceFrom = "2026-12-27T20:30";
+        private static void AddDarkIce(LandableWorldLook l, BodyScanDetail detail, double starK, double flux)
+        {
+            if (l.GameLit || (starK > 0 && starK < LowStarTintMaxK) || ConfirmedLooks.RightBefore(detail.BodyName, DarkIceFrom)) return;
+            double lum = (l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0;
+            if (lum < 100) return;   // already a dark look
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+            uint h = (uint)Mix(StableHash(detail.BodyName + "#dark"));
+            int share = flux <= 0 ? 30 : flux < 0.3 ? 100 : flux < 2 ? 40 : flux < 10 ? 22 : 10;
+            if (h % 100 >= share)
+            {
+                if (lum < 150) return;
+                (double, double, double) m = (0.8, 0.8, 0.8);
+                l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Accent = Tinted(l.Accent, m); l.Bright = Tinted(l.Bright, m); l.Ice = Tinted(l.Ice, m);
+                if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
+                return;
+            }
+            int tone = (int)((h >> 8) % 20);
+            (l.Light, l.Dark, l.Bright) = tone < 7 ? (rgb(74, 73, 74), rgb(42, 41, 43), rgb(130, 130, 132))      // neutral charcoal
+                                        : tone < 11 ? (rgb(70, 80, 90), rgb(42, 49, 58), rgb(122, 134, 146))    // slate blue
+                                        : tone < 17 ? (rgb(82, 66, 72), rgb(50, 39, 46), rgb(136, 116, 122))    // plum
+                                        : (rgb(88, 74, 62), rgb(54, 45, 38), rgb(142, 126, 110));               // brown
+            if (flux > 0 && flux < 0.3) { (double, double, double) m = (0.7, 0.7, 0.7); l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Bright = Tinted(l.Bright, m); }
+            l.Accent = Tinted(l.Dark, (0.65, 0.65, 0.65)); l.Ice = l.Accent; l.CrackCol = Color.FromRgb(14, 13, 14); l.StainCol = l.Accent; l.Region = l.Bright; l.RegionAmt = 0;
+            l.Contrast = 0.55; l.Smooth = 0.3; l.RustAmt = 0.25; l.BrightAmt = 0.4; l.Lineae *= 0.4; l.SpecAmt = Math.Min(l.SpecAmt, 0.25);
+            if ((h >> 16) % 3 == 0) { l.RayAmt = Math.Max(l.RayAmt, 0.75); l.CraterAmt = Math.Max(l.CraterAmt, 0.4); }   // pale ray craters show up well on several of the dark ones
+            l.GameLit = true;
+        }
+
         // 2026-12-27, from the user's verdict batch. Bodies marked RIGHT before the change keep the look they were marked with.
         private const string NewLooksFrom = "2026-12-27T21:00";
         private static void AddCrackStyleAndHaze(LandableWorldLook l, BodyScanDetail detail, string iconCode)
@@ -342,6 +374,7 @@ namespace EliteBioRadar
             ApplyStarFlux(look, starK, starFlux);
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
             AddCrackStyleAndHaze(look, detail, iconCode);
+            if (iconCode == "ICY") AddDarkIce(look, detail, starK, starFlux);
             return look;
         }
 
