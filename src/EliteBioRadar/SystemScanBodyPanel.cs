@@ -404,9 +404,10 @@ namespace EliteBioRadar
             DockPanel.SetDock(bad, Dock.Right); foot.Children.Add(bad);
             DockPanel.SetDock(needs, Dock.Right); foot.Children.Add(needs);
             DockPanel.SetDock(good, Dock.Right); foot.Children.Add(good);
-            DockPanel.SetDock(undo, Dock.Right); foot.Children.Add(undo);
             foot.Children.Add(new Border());
             s.Children.Add(foot);
+            undo.HorizontalAlignment = HorizontalAlignment.Right; undo.Margin = new Thickness(0, 6, 0, 0);   // its own line: the footer row has no room for a fifth button
+            s.Children.Add(undo);
         }
 
         private UIElement BioLine(string name, int dots, string status, bool done, long payout, bool unknown = false)
