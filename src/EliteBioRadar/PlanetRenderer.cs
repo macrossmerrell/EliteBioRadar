@@ -297,17 +297,30 @@ namespace EliteBioRadar
         // about 4 in 10 up to 2, 2 in 9 up to 10, 1 in 10 above), and the light ones read about 180 where the app drew about 235. Which body of a band is dark does
         // not show in the scan, so the name picks. Dark colours are the game's own (grey, slate, plum, brown), so no further tint or dimming goes on them.
         private const string DarkIceFrom = "2026-12-27T20:30";
+        // 2026-12-28, measured on 82 icy game shots: what makes one dark is an atmosphere together with weak light (under 0.75 of full), not weak light alone. Airless icy bodies
+        // were light in 20 of 23 shots, so most of the dark looks the picker gives them are lifted too.
+        private const string IceAirRuleFrom = "2026-12-29T00:00";
         private static void AddDarkIce(LandableWorldLook l, BodyScanDetail detail, double starK, double flux)
         {
-            if (l.GameLit || (starK > 0 && starK < LowStarTintMaxK) || ConfirmedLooks.RightBefore(detail.BodyName, DarkIceFrom)) return;
+            if (l.GameLit || (starK > 0 && starK < LowStarTintMaxK) || ConfirmedLooks.RightBefore(detail.BodyName, IceAirRuleFrom)) return;
             double lum = (l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0;
-            if (lum < 100) return;   // already a dark look
+            bool air = !string.IsNullOrEmpty(detail.AtmosphereType) && !detail.AtmosphereType.Equals("None", StringComparison.OrdinalIgnoreCase);
             Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
             uint h = (uint)Mix(StableHash(detail.BodyName + "#dark"));
-            int share = flux <= 0 ? 30 : flux < 0.3 ? 100 : flux < 2 ? 40 : flux < 10 ? 22 : 10;
-            if (h % 100 >= share)
+            int share = !air ? 10 : flux > 0 && flux < 0.75 ? 90 : 12;
+            bool dark = h % 100 < share;
+            if (lum < 100)
+            {   // already a dark look: kept, except on an airless body not picked to be dark
+                if (air || dark) return;
+                double up = Math.Min(3.2, 170.0 / Math.Max(lum, 1));
+                (double, double, double) k = (up, up, up);
+                l.Light = Tinted(l.Light, k); l.Dark = Tinted(l.Dark, k); l.Accent = Tinted(l.Accent, k); l.Bright = Tinted(l.Bright, k); l.Ice = Tinted(l.Ice, k); l.StainCol = Tinted(l.StainCol, k);
+                if (l.RegionAmt > 0) l.Region = Tinted(l.Region, k);
+                return;
+            }
+            if (!dark)
             {
-                if (lum < 150) return;
+                if (!air || lum < 150) return;
                 (double, double, double) m = (0.8, 0.8, 0.8);
                 l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Accent = Tinted(l.Accent, m); l.Bright = Tinted(l.Bright, m); l.Ice = Tinted(l.Ice, m);
                 if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
@@ -1530,6 +1543,14 @@ namespace EliteBioRadar
         //  - ice caps appear on a minority of bodies, bigger on the very cold ones
         public static AtmoWorldLook GetAtmoWorldLook(BodyScanDetail detail, string iconCode = "HMC")
         {
+            var look = PickAtmoWorldLook(detail, iconCode);
+            // Water, Earth-like and thickly hazed worlds keep their smooth cloud (the game shots the new style came from were dry ground under thin air), and so does a body marked right before it.
+            if (look.LandAmt > 0 || look.GlintAmt > 0 || look.HazeAmt >= 0.7 || ConfirmedLooks.RightBefore(detail.BodyName, "2026-12-29T00:00")) look.CloudStyle = 0;
+            return look;
+        }
+
+        private static AtmoWorldLook PickAtmoWorldLook(BodyScanDetail detail, string iconCode)
+        {
             int hash = StableHash(detail.BodyName);
             Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
 
@@ -2120,6 +2141,13 @@ namespace EliteBioRadar
                     atmoLook.Cloud = rgb(132, 134, 134); atmoLook.CloudAmt = 0.12; atmoLook.CycloneAmt = 0.65; atmoLook.CrackAmt = 0.8; atmoLook.FleckAmt = 0.75;
                 }
                 if ((detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !icyKeep) atmoLook.CrackAmt = 0.75;   // long dark crevasses through the haze (SA-U d4-21 5)
+                // 2026-12-28: under methane the shell is pale blue-grey with a teal limb and big blue-grey storms, not warm ivory (Scheau Phoe IR-Q b11-1 4 c, d, e and 5 b).
+                if (icyWhite && (detail.AtmosphereType ?? "").Contains("Methane", StringComparison.OrdinalIgnoreCase) && !IcyAtmoWhiteOld.Contains(detail.BodyName ?? "")
+                    && !ConfirmedLooks.RightBefore(detail.BodyName, IceAirRuleFrom))
+                {
+                    atmoLook.Surf0 = rgb(178, 196, 206); atmoLook.Surf1 = rgb(208, 222, 230); atmoLook.Haze = rgb(176, 196, 208); atmoLook.Glow = rgb(120, 172, 180);
+                    atmoLook.Cloud = rgb(106, 124, 152); atmoLook.CycloneAmt = 0.9; atmoLook.FleckAmt = 0.4;
+                }
             }
             // 2026-12-19: non-landable high-metal worlds under a thin or medium atmosphere (20-620 kPa) are a flat base colour with soft blotches, ragged white cloud fragments gathered in
             // regions, compact cyclones with a small dark eye and a bright blue limb in game; the app drew dark ground with orange patches and white polar caps (Eafots OW-N d6-29 3,
@@ -2262,8 +2290,8 @@ namespace EliteBioRadar
                         look.C3 = rgb(0x9c, 0xb0, 0xe2); look.Band4 = rgb(0x10, 0x18, 0x58); look.Glow = rgb(0x50, 0x6a, 0xc0);
                         look.BandCount = 16; look.Turb = 0.5; look.StormAmt = 0.1; look.Contrast = 0.55;
                     }
-                    else if (detail.SurfaceTemperature >= 60 && detail.SurfaceTemperature < 70 && !darkOliveSeen)
-                    {   // dark navy with soft, low-contrast streaks and no storms (real: Eafots FX-B b27-1 1, 64 K, 2026-12-20; the pale wispy blue below 60 K stays as it was)
+                    else if (detail.SurfaceTemperature >= 60 && detail.SurfaceTemperature < 75 && !darkOliveSeen)
+                    {   // dark navy with soft, low-contrast streaks and no storms (real: Eafots FX-B b27-1 1, 64 K, and Scheau Phoe IR-Q b11-1 5, 71 K; the pale wispy blue below 60 K stays as it was)
                         look.C0 = rgb(0x06, 0x08, 0x24); look.C1 = rgb(0x0e, 0x12, 0x4a); look.C2 = rgb(0x1c, 0x26, 0x76);
                         look.C3 = rgb(0x24, 0x30, 0x8c); look.Band4 = rgb(0x04, 0x05, 0x1a); look.Glow = rgb(0x1c, 0x26, 0x70);
                         look.BandCount = 13; look.Turb = 0.9; look.StormAmt = 0.0; look.Contrast = 0.5; look.Soft = 1.0;

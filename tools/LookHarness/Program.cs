@@ -34,6 +34,8 @@ static class Harness
 
         switch (args.FirstOrDefault())
         {
+            case "render" when args.Count >= 3:
+                return RenderBodies(journals, args[1], args.Skip(2));
             case "snapshot" when args.Count >= 2:
                 return Snapshot(verdicts, journals, OutFile(args[1]));
             case "diff" when args.Count >= 3:
@@ -59,18 +61,9 @@ static class Harness
 
     // ------------------------------------------------------------------ snapshot
 
-    static int Snapshot(string verdictsPath, string journalDir, string outPath)
+    // latest Scan of every body, grouped by system (all bodies are kept: the lighting needs the stars)
+    static (Dictionary<string, Dictionary<string, BodyScanDetail>>, Dictionary<string, string>, int) ReadScans(string journalDir)
     {
-        if (!File.Exists(verdictsPath)) { Console.Error.WriteLine("No verdict log at " + verdictsPath); return 1; }
-        // first verdict per body (the buttons lock after one)
-        var verdict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in File.ReadAllLines(verdictsPath))
-        {
-            var p = line.Split('\t');
-            if (p.Length >= 4 && !verdict.ContainsKey(p[1])) verdict[p[1]] = p[3].Trim();
-        }
-
-        // latest Scan of every body, grouped by system (all bodies are kept: the lighting needs the stars)
         var bySystem = new Dictionary<string, Dictionary<string, BodyScanDetail>>(StringComparer.OrdinalIgnoreCase);
         var systemOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         int files = 0;
@@ -91,6 +84,38 @@ static class Harness
                 systemOf[name] = sys;
             }
         }
+
+        return (bySystem, systemOf, files);
+    }
+
+    static int RenderBodies(string journalDir, string folder, IEnumerable<string> names)
+    {
+        var (bySystem, systemOf, _) = ReadScans(journalDir);
+        var list = new List<(BodyScanDetail, string, double, double, double)>();
+        foreach (var name in names)
+        {
+            if (!systemOf.TryGetValue(name, out var sys)) { Console.Error.WriteLine("no scan for " + name); continue; }
+            var all = bySystem[sys].Values.ToList();
+            var d = bySystem[sys][name];
+            var primary = all.Where(x => x.IsStar).OrderBy(x => x.DistanceFromArrivalLS).ThenBy(x => x.BodyID).FirstOrDefault();
+            var ls = EliteWatcherService.LightingFor(d, all, primary);
+            if (MainWindow.MapPlanetClassToIconCode(d.PlanetClass) is { } ic) list.Add((d, ic, ls.tempK, ls.distM, EliteWatcherService.RelativeFlux(ls)));
+        }
+        return Render.Run(folder, list);
+    }
+
+    static int Snapshot(string verdictsPath, string journalDir, string outPath)
+    {
+        if (!File.Exists(verdictsPath)) { Console.Error.WriteLine("No verdict log at " + verdictsPath); return 1; }
+        // first verdict per body (the buttons lock after one)
+        var verdict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in File.ReadAllLines(verdictsPath))
+        {
+            var p = line.Split('\t');
+            if (p.Length >= 4 && !verdict.ContainsKey(p[1])) verdict[p[1]] = p[3].Trim();
+        }
+
+        var (bySystem, systemOf, files) = ReadScans(journalDir);
 
         var lines = new List<string>();
         int missing = 0;

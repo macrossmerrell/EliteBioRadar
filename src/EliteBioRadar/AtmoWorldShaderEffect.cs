@@ -10,7 +10,7 @@ namespace EliteBioRadar
     public sealed class AtmoWorldLook
     {
         public Color Surf0, Surf1, Haze, Cloud, Cap, Glow;
-        public double HazeAmt, SurfContrast, CycloneAmt, CloudAmt, CapAmt, Tilt, Pitch, Seed, CrackAmt, FleckAmt, HotAmt, LandAmt, GlintAmt, CloudScale, RaggedAmt, SmudgeAmt, RimAmt, SmudgeJag;   // RaggedAmt: crisp flaky cloud fragments; SmudgeAmt: big soft dark smudges; RimAmt 0 = the default 1; CloudScale 0 = the default 1 (above 1 = bigger, softer cloud masses);
+        public double HazeAmt, SurfContrast, CycloneAmt, CloudAmt, CapAmt, Tilt, Pitch, Seed, CrackAmt, FleckAmt, HotAmt, LandAmt, GlintAmt, CloudScale, RaggedAmt, SmudgeAmt, RimAmt, SmudgeJag, CloudStyle = 1;   // RaggedAmt: crisp flaky cloud fragments; SmudgeAmt: big soft dark smudges; RimAmt 0 = the default 1; CloudScale 0 = the default 1 (above 1 = bigger, softer cloud masses);
         internal bool GroundShapes;   // flowing ground without the noise grid: rocky and high-metal bodies
         public Color Land0, Land1, Smudge;
         public Vector3D LightDir = new Vector3D(-0.55, 0.55, 0.63);   // view space; more frontal = less terminator
@@ -67,6 +67,7 @@ namespace EliteBioRadar
         public static readonly DependencyProperty SmudgeColProperty    = Reg("SmudgeCol", 29, new Point4D(0.3, 0.3, 0.35, 1));
         public static readonly DependencyProperty RimAmtProperty       = Reg("RimAmt", 30, 1.0);
         public static readonly DependencyProperty SmudgeJagProperty    = Reg("SmudgeJag", 31, 0.0);
+        public static readonly DependencyProperty CloudStyleProperty   = Reg("CloudStyle", 32, 1.0);
 
         public AtmoWorldShaderEffect()
         {
@@ -80,7 +81,7 @@ namespace EliteBioRadar
                 HazeColProperty, CloudColProperty, CapColProperty, GlowColProperty, HazeAmtProperty,
                 SurfContrastProperty, CycloneAmtProperty, CloudAmtProperty, CapAmtProperty, TiltProperty,
                 PitchProperty, LightDirProperty, CrackAmtProperty, FleckAmtProperty, HotAmtProperty,
-                LandAmtProperty, Land0Property, Land1Property, GlintAmtProperty, CloudScaleProperty, GroundShapesProperty, RaggedAmtProperty, SmudgeAmtProperty, SmudgeColProperty, RimAmtProperty, SmudgeJagProperty,
+                LandAmtProperty, Land0Property, Land1Property, GlintAmtProperty, CloudScaleProperty, GroundShapesProperty, RaggedAmtProperty, SmudgeAmtProperty, SmudgeColProperty, RimAmtProperty, SmudgeJagProperty, CloudStyleProperty,
             })
                 UpdateShaderValue(p);
         }
@@ -118,6 +119,7 @@ namespace EliteBioRadar
             e.SetValue(RaggedAmtProperty, look.RaggedAmt);
             e.SetValue(SmudgeAmtProperty, look.SmudgeAmt);
             e.SetValue(SmudgeJagProperty, look.SmudgeJag);
+            e.SetValue(CloudStyleProperty, look.CloudStyle);
             e.SetValue(SmudgeColProperty, C(look.Smudge));
             e.SetValue(RimAmtProperty, look.RimAmt > 0 ? look.RimAmt : 1.0);
             return e;

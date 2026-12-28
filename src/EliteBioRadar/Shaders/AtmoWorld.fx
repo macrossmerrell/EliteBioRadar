@@ -42,6 +42,7 @@ float  SmudgeAmt    : register(c28);  // 0..1 large soft dark smudges with clump
 float4 SmudgeCol    : register(c29);  // smudge tone
 float  RimAmt       : register(c30);  // limb glow strength, 1 = normal
 float  SmudgeJag    : register(c31);  // 0..1 crumbly, hard-edged smudge outlines instead of soft feathered ones (pastel decks)
+float  CloudStyle : register(c32);    // 1 = broken puffy cloud and lumpy storms as in game shots (2026-12-28); 0 = the earlier smooth clouds and spiral storms
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -53,6 +54,21 @@ float3 Tex(float2 p)
 
 // ps.x runs -1..1 round the globe: only an east-west stretch that is a multiple of 0.5 wraps without a vertical line (see LandableWorld.fx).
 float2 Wrap(float k) { return float2(max(1.0, round(k * 2.0)) * 0.5, k); }
+
+// Broken cloud (2026-12-28, from the user's surface shots): clusters drawn out into slanting streaks, each broken into small puffs, with stray puffs round them.
+// Every x scale times pc.x (-1..1 round the globe) and the slant are whole numbers of noise tiles, so there is no seam.
+float PuffCloud(float2 pc, float thr)
+{
+    float2 wv = float2(Tex(pc + Seed * 0.07).x, Tex(pc + float2(0.5, 0.3)).y) - 0.5;
+    float2 w = pc + wv * 0.18;
+    float m  = Tex(float2(w.x * 1.5, w.y * 2.2 + w.x) + Seed * 0.13).x;
+    // Puffs a few pixels across; the thicker the cluster, the more of them there are, until they run together.
+    float dens = smoothstep(thr - 0.06, thr + 0.22, m);
+    float2 f = pc + wv * 0.05;   // the small puffs are only nudged: warped as much as the clusters they were dragged into ribbons
+    float puffs = Tex(f * float2(6.0, 7.0) + 0.3).y * 0.6 + Tex(f * float2(11.0, 12.0) + 0.4).x * 0.4;
+    float cl = smoothstep(0.66 - 0.26 * dens, 0.78 - 0.24 * dens, puffs) * smoothstep(thr - 0.20, thr - 0.02, m);
+    return saturate(cl * (0.70 + 0.45 * dens));
+}
 
 float4 main(float2 uv : TEXCOORD0) : COLOR0
 {
@@ -175,6 +191,14 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float thrR = 0.74 - CloudAmt * 0.45;
     float ragged = smoothstep(thrR, thrR + 0.13, rag) * clus * (1.0 - polar);
     cloud = lerp(cloud, ragged, RaggedAmt);
+    // The newer broken cloud. A second sample towards the light gives each puff a lit edge and throws a small shadow on the ground.
+    float thrP = lerp(0.72, 0.50, saturate(CloudAmt));
+    float puffy = PuffCloud(pc, thrP);
+    float toward = PuffCloud(pc + float2(-0.006, 0.010), thrP);
+    float cover = saturate(CloudAmt * 1.8) * (1.0 - 0.35 * HazeAmt) * (1.0 - polar);
+    cloud = lerp(cloud, puffy * cover, CloudStyle);
+    float shade = saturate(toward - puffy) * cover * CloudStyle;
+    float relief = (puffy - toward) * cover * CloudStyle;
 
     // Cyclones: white spiral storms with a dark eye, riding the same wind.
     float cyc = 0.0, eye = 0.0;
@@ -184,7 +208,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
                         * float3(43758.5, 22578.1, 31415.9));
         float exists = step(1.0 - 1.05 * CycloneAmt, frac(h.z * 7.3 + 0.17));
         float sLat = (h.x - 0.5) * 1.5;
-        float size = 0.075 + h.z * 0.075;   // modest storms; the earlier 0.12-0.24 made a lone storm look like a planet-sized eye
+        float size = (0.075 + h.z * 0.075) * (1.0 + 0.35 * CloudStyle);   // modest storms; the earlier 0.12-0.24 made a lone storm look like a planet-sized eye
         float d = (lon - (Time * 0.020 + 0.09 * sin(sLat * 4.0 + Seed * 3.0) * sin(Time * 0.05))) - (float(i) + 0.6 * h.y) / 12.0 * TAU;   // spread around the globe
         d = (frac(d / TAU + 0.5) - 0.5) * TAU;
         float dx = d * cos(sLat) / size;
@@ -198,13 +222,27 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         float cs = cos(twist), sn = sin(twist);
         float wisp = Tex(float2(dx * cs - dy * sn, dx * sn + dy * cs) * 0.8 + i * 0.37 + Seed).x;
         float body = smoothstep(1.55, 0.25, rr) * (0.50 + 0.50 * saturate(spiral * 0.6 + wisp * 0.55));
+        float eyeHere = smoothstep(0.22, 0.0, rr);
+        // The newer storm: a soft dense core with a small eye, its edge breaking into puffs, turned a little rather than wound into arms.
+        float tw = rr * 1.3 * hemi;
+        float2 sq = float2(dx * cos(tw) - dy * sin(tw), dx * sin(tw) + dy * cos(tw));
+        float lump = Tex(float2(dx, dy) * 0.16 + i * 0.37 + Seed).x - 0.5;
+        float grain = Tex(sq * 0.42 + i * 0.61).y * 0.6 + Tex(sq * 0.80 + i * 0.23).z * 0.4;
+        float rl = rr * 0.80 + lump * 1.3;
+        float core = smoothstep(1.05, 0.25, rl);
+        float frill = smoothstep(1.65, 0.80, rl) * smoothstep(0.42, 0.62, grain) * smoothstep(2.0, 1.4, rr);
+        float lumpy = max(core * (0.72 + 0.45 * grain), frill * 0.85) * smoothstep(2.1, 1.5, rr);
+        body = lerp(body, saturate(lumpy), CloudStyle);
+        eyeHere = lerp(eyeHere, smoothstep(0.16, 0.05, rr + lump * 0.15), CloudStyle);
         cyc += body * exists;
-        eye += smoothstep(0.22, 0.0, rr) * exists;
+        eye += eyeHere * exists;
     }
     cyc = saturate(cyc);
 
     float3 cloudCol = CloudCol.rgb * (0.88 + 0.12 * Tex(pc * 5.0 + 0.6).x) * lerp(1.0, 0.78 + 0.30 * Tex(pr * 4.0 + 0.77).z, RaggedAmt);
     float cloudTotal = saturate(cloud + cyc);
+    col *= 1.0 - shade * 0.22;
+    cloudCol *= 1.0 + relief * 0.16;
     col = lerp(col, cloudCol, cloudTotal * 0.92);
     col *= 1.0 - saturate(eye) * 0.45;
 

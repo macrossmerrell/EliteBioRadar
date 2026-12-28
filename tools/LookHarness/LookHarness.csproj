@@ -17,6 +17,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- the shaders load by pack URI from the running program, so render needs its own copies -->
+    <Resource Include="..\..\src\EliteBioRadar\Shaders\*.ps" Link="Shaders\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\EliteBioRadar\EliteBioRadar.csproj" />
   </ItemGroup>
 
