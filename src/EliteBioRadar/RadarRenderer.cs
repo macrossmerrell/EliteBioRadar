@@ -155,7 +155,7 @@ namespace EliteBioRadar
                     if (status.OnFoot || (status.InSRV && !inNomad))   // the Nomad flies far from the ship, so no ring there; the ship can leave while the commander walks or drives away
                         DrawShipDepartureRing(shipAnchor, status, cx, cy, r, pixelsPerMetre,
                             shipDepartureCrossed, shipDepartureThresholdMetres);
-                    if (!shipDepartureCrossed)
+                    if (!shipDepartureCrossed && !(status.InSRV && inNomad))   // the Nomad lands and takes off on its own, so the dot would not mark the ship
                         DrawAnchorDot(shipAnchor, status, cx, cy, r, pixelsPerMetre, ColShip, "SHIP");
                 }
                 if (srvAnchor != null)
