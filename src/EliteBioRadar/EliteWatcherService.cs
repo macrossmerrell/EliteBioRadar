@@ -4860,7 +4860,7 @@ namespace EliteBioRadar
                 {
                     if (_catchUpPending is { } pend) { _catchUpPending = null; CatchUpEvent?.Invoke(pend); }
                     string sMode = (obj.Value<string>("GameMode") ?? "").ToUpperInvariant(), sGroup = Clean(obj.Value<string>("Group") ?? "").ToUpperInvariant();
-                    string sShip = Clean(ShipDisplayName(obj)).ToUpperInvariant(), sIdent = Clean(obj.Value<string>("ShipIdent") ?? "").ToUpperInvariant();
+                    string sShip = Clean(ShipDisplayName(obj)).ToUpperInvariant(), sIdent = Clean(ShipIdentLookup.Uncensor(_journalDir, CurrentShipId, obj.Value<string>("ShipIdent") ?? "")).ToUpperInvariant();
                     string sCmdr = Clean(obj.Value<string>("Commander") ?? "");
                     if (sCmdr.Length > 0)
                         SessionEvent?.Invoke($"START|CMDR {sCmdr}|{(sShip + " " + sIdent).Trim()}{(sMode == "GROUP" && sGroup.Length > 0 ? "  " + sGroup : "")}|{sMode}|{obj.Value<long?>("Credits") ?? 0}|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}|{sGroup}");
