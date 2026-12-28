@@ -120,6 +120,30 @@ namespace EliteBioRadar
             lock (Gate) _judged?.Add(bodyName);
         }
 
+        // Takes back every verdict on a body: its lines go from the verdict log, the confirmed looks and the held leans.
+        public static void Undo(string bodyName)
+        {
+            lock (Gate)
+            {
+                string dir = System.IO.Path.GetDirectoryName(_path)!;
+                RemoveLines(System.IO.Path.Combine(dir, "LookVerdicts.log"), bodyName, 1);
+                RemoveLines(_path, bodyName, 0);
+                RemoveLines(HeldPath, bodyName, 0);
+                _confirmed = null; _held = null; _judged = null; _rightAt = null;   // read again when next needed
+            }
+        }
+
+        // Written beside the file first and then moved over it, so a failure part way leaves the log as it was.
+        private static void RemoveLines(string file, string bodyName, int nameColumn)
+        {
+            if (!File.Exists(file)) return;
+            var lines = File.ReadAllLines(file);
+            var kept = lines.Where(l => { var p = l.Split('\t'); return p.Length <= nameColumn || !string.Equals(p[nameColumn], bodyName, StringComparison.OrdinalIgnoreCase); }).ToArray();
+            if (kept.Length == lines.Length) return;
+            File.WriteAllLines(file + ".tmp", kept);
+            File.Move(file + ".tmp", file, overwrite: true);
+        }
+
         private static string HeldPath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_path)!, "LookLeaned.log");
 
         private static Dictionary<string, (int Family, double Crater)> LoadHeld() => _held ??= ReadTable(HeldPath);

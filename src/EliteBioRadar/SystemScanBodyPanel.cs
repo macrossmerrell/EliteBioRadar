@@ -362,6 +362,23 @@ namespace EliteBioRadar
             DockPanel.SetDock(copy, Dock.Left); foot.Children.Add(copy);
             var bad = FootBtn("looks wrong ✗"); var good = FootBtn("render looks right ✓"); var needs = FootBtn("needs work ~");
             needs.ToolTip = "On the right track (colour or style is right) but something needs retuning: saves the pair like 'looks wrong', logged as CLOSE so near misses show separately";
+            var undo = FootBtn("undo ↶");
+            undo.ToolTip = "Takes back the verdict on this body so it can be marked again. Screenshots already saved are kept.";
+            undo.Visibility = Visibility.Collapsed;
+            var goodText = good.Content; var badText = bad.Content; var needsText = needs.Content;
+            undo.Click += (_, __) =>
+            {
+                try
+                {
+                    ConfirmedLooks.Undo(b.BodyName);
+                    Verdicts().Remove(b.BodyName);
+                    WriteVerdictSummary();
+                    good.Content = goodText; bad.Content = badText; needs.Content = needsText;
+                    good.IsEnabled = bad.IsEnabled = needs.IsEnabled = true;
+                    undo.Content = "undo ↶"; undo.Visibility = Visibility.Collapsed;
+                }
+                catch (Exception ex) { Log.Error("Look verdict undo", ex); undo.Content = "could not undo ✗"; }
+            };
             void Verdict(string v, Button self, string extra = "")
             {
                 try
@@ -371,7 +388,7 @@ namespace EliteBioRadar
                     Verdicts()[b.BodyName] = v;
                     ConfirmedLooks.Verdict(b.BodyName, v);
                     WriteVerdictSummary();
-                    good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false; self.Content = "noted ✓";
+                    good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false; self.Content = "noted ✓"; undo.Visibility = Visibility.Visible;
                 }
                 catch (Exception ex) { Log.Error("Look verdict write", ex); self.Content = "could not save ✗"; }
             }
@@ -379,6 +396,7 @@ namespace EliteBioRadar
             {
                 good.IsEnabled = bad.IsEnabled = needs.IsEnabled = false;
                 (given == "RIGHT" ? good : given == "CLOSE" ? needs : bad).Content = "noted ✓";
+                undo.Visibility = Visibility.Visible;
             }
             good.Click += (_, __) => Verdict("RIGHT", good);
             bad.Click += (_, __) => { string appPath = AppRenderPath(b); Verdict("WRONG", bad, appPath); ShowPasteWindow(b, appPath, false); };
@@ -386,6 +404,7 @@ namespace EliteBioRadar
             DockPanel.SetDock(bad, Dock.Right); foot.Children.Add(bad);
             DockPanel.SetDock(needs, Dock.Right); foot.Children.Add(needs);
             DockPanel.SetDock(good, Dock.Right); foot.Children.Add(good);
+            DockPanel.SetDock(undo, Dock.Right); foot.Children.Add(undo);
             foot.Children.Add(new Border());
             s.Children.Add(foot);
         }
