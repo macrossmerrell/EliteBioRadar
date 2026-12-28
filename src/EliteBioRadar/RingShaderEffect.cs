@@ -57,7 +57,7 @@ namespace EliteBioRadar
         // Per ring class: how solid the band is, how deep its gaps/ringlets are, how grainy it looks.
         private static (double dens, double contrast, double grain) ClassLook(string ringClass) => ringClass switch
         {
-            "eRingClass_Icy"       => (0.97, 0.80, 0.30),
+            "eRingClass_Icy"       => (0.82, 0.80, 0.30),   // the planet shows through icy rings in game
             "eRingClass_Rocky"     => (0.88, 0.70, 0.85),
             "eRingClass_MetalRich" => (0.92, 0.55, 0.60),
             "eRingClass_Metalic"   => (0.92, 0.55, 0.60),

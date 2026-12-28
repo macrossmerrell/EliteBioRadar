@@ -98,6 +98,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     col = (c0 * a0 + c1 * a1 + c2 * a2) / max(a0 + a1 + a2, 1e-4);
     grain = (Col0.a * a0 + Col1.a * a1 + Col2.a * a2) / max(a0 + a1 + a2, 1e-4);
 
+    // Bluish (icy) rings carry a few grey-tan ringlet bands among the blue, as the game's do.
+    float bluish = step(col.r * 1.15, col.b);
+    float warm = smoothstep(0.54, 0.70, VN(rpx / max(PlanetR, 1.0) * 7.0 + Seed * 31.0));
+    col = lerp(col, dot(col, float3(0.30, 0.59, 0.11)) * float3(1.10, 1.00, 0.88), warm * bluish * 0.8);
+
     // Fine particulate grain.
     float gr = Tex(float2(u * 0.021 + 0.3, v * 0.021 + 0.7)).z;
     col *= 1.0 + (gr - 0.5) * 0.55 * grain;

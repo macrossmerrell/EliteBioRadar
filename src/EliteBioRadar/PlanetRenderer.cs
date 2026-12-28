@@ -2286,19 +2286,19 @@ namespace EliteBioRadar
                         look.C0 = rgb(0x3b, 0x2e, 0x24); look.C1 = rgb(0x7a, 0x6c, 0x58); look.C2 = rgb(0xb5, 0xa8, 0x8e);
                         look.C3 = rgb(0xd8, 0xcf, 0xb8); look.Band4 = rgb(0x1e, 0x16, 0x10); look.Glow = rgb(0xc8, 0xb8, 0x98);
                         if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && detail.BodyName != "Qiedea ER-U d3-7 6" && !darkOliveSeen)
-                        {   // the cold ones were a dark grey-tan with little colour (real: Qiedea UP-V d3-5 BC 1, 103 K)
-                            look.C0 = rgb(0x3c, 0x38, 0x32); look.C1 = rgb(0x6e, 0x68, 0x5e); look.C2 = rgb(0xa0, 0x98, 0x8a); look.C3 = rgb(0xbe, 0xb8, 0xaa); look.Band4 = rgb(0x26, 0x22, 0x1e); look.Glow = rgb(0xb0, 0xa8, 0x98);
+                        {   // the cold ones are a soft khaki-tan (real: Scheau Phoe DN-V b22-2 1, 100 K, 2026-12-27; the grey-tan used before drew WRONG)
+                            look.C0 = rgb(0x6e, 0x5c, 0x42); look.C1 = rgb(0x90, 0x7e, 0x5c); look.C2 = rgb(0xae, 0x9c, 0x74); look.C3 = rgb(0xbc, 0xac, 0x86); look.Band4 = rgb(0x54, 0x44, 0x30); look.Glow = rgb(0xb4, 0xa4, 0x84); look.Contrast = 0.75;
                         }
                         look.BandCount = 11; look.Turb = 1.1; look.StormAmt = 0.9; look.Contrast = 1.0;
                     }
                     else
                     {   // cream / tan
-                        look.C0 = rgb(0x9a, 0x80, 0x62); look.C1 = rgb(0xc8, 0xbb, 0xa6); look.C2 = rgb(0xee, 0xee, 0xec);
+                        look.C0 = rgb(0x8c, 0x66, 0x44); look.C1 = rgb(0xbc, 0xa2, 0x84); look.C2 = rgb(0xee, 0xec, 0xe8);
                         look.C3 = rgb(0xdd, 0xd6, 0xc8); look.Band4 = rgb(0x7a, 0x62, 0x48); look.Glow = rgb(0xe8, 0xe4, 0xdc);
                         look.BandCount = 11; look.Turb = 0.9; look.StormAmt = 0.55; look.Contrast = 0.85;
                         if (detail.SurfaceTemperature > 0 && detail.SurfaceTemperature < 140 && detail.BodyName != "Qiedea ER-U d3-7 6")
-                        {   // the cold ones were a pale grey-beige, not warm cream, with brown ovals (real: Qiedea AL-W d2-5 5, 123 K)
-                            look.C0 = rgb(0x88, 0x7e, 0x70); look.C1 = rgb(0xb4, 0xac, 0xa0); look.C2 = rgb(0xe0, 0xde, 0xd8); look.C3 = rgb(0xcc, 0xc8, 0xbe); look.Band4 = rgb(0x6c, 0x60, 0x52); look.Glow = rgb(0xdc, 0xd8, 0xd0);
+                        {   // the cold ones are a light khaki-tan with brown ovals (real: Scheau Phoe XF-H c13-7 2, 98 K, 2026-12-27)
+                            look.C0 = rgb(0x84, 0x6e, 0x50); look.C1 = rgb(0xa8, 0x94, 0x6e); look.C2 = rgb(0xc6, 0xb4, 0x90); look.C3 = rgb(0xb8, 0xa6, 0x82); look.Band4 = rgb(0x68, 0x50, 0x38); look.Glow = rgb(0xcc, 0xbc, 0x9c); look.Contrast = 0.7;
                         }
                     }
                     break;
@@ -2429,7 +2429,7 @@ namespace EliteBioRadar
         // internal — SystemScanWindow reuses this for its own attached-star ring icon.
         internal static Color GetRingColor(string ringClass) => ringClass switch
         {
-            "eRingClass_Icy"       => Color.FromRgb(0xcc, 0xe2, 0xf2),   // a touch bluer: the wide icy ring of Qiedea IY-N c8-1 AB 1 is blue-white in game
+            "eRingClass_Icy"       => Color.FromRgb(0x90, 0xae, 0xc6),   // slate blue-grey (real: Scheau Phoe XF-H c13-7 1 and 2, DN-V b22-2 1, 2026-12-27; was a near-white)
             "eRingClass_Metalic"   => Color.FromRgb(0x9a, 0x9c, 0xa0),
             // Was 0xd4aa5c — a fairly saturated gold that read as "too yellow" against a real
             // MetalRich ring. Shifted to a more muted copper/tan, still warmer than plain
