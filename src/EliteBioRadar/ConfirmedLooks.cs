@@ -24,7 +24,7 @@ namespace EliteBioRadar
         public static string Path
         {
             get => _path;
-            set { lock (Gate) { _path = value; _confirmed = null; _judged = null; _held = null; _rightAt = null; } }
+            set { lock (Gate) { _path = value; _confirmed = null; _judged = null; _held = null; _rightAt = null; _judgedAt = null; } }
         }
 
         // The colour family of each high-metal look: 0 warm, 1 grey or pale, 2 dark, 3 olive or mixed.
@@ -55,6 +55,29 @@ namespace EliteBioRadar
                     .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => p.Value).ToList();
                 if (sib.Count == 0) return null;
                 return _leaned[bodyName!] = (sib.GroupBy(v => Family(v.Look)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key, sib.Average(v => v.Crater));
+            }
+        }
+
+        // Whether the verdict log has any verdict on this body from before the given UTC time: a new design must leave judged bodies as they are.
+        private static Dictionary<string, string>? _judgedAt;
+        public static bool JudgedBefore(string? bodyName, string utc)
+        {
+            if (bodyName == null) return false;
+            lock (Gate)
+            {
+                if (_judgedAt == null)
+                {
+                    _judgedAt = new(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        string log = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_path)!, "LookVerdicts.log");
+                        if (File.Exists(log))
+                            foreach (var p in File.ReadAllLines(log).Select(l => l.Split('\t')))
+                                if (p.Length >= 4) _judgedAt.TryAdd(p[1], p[0]);
+                    }
+                    catch (Exception ex) { Log.Error("LookVerdicts read", ex); }
+                }
+                return _judgedAt.TryGetValue(bodyName, out var at) && string.CompareOrdinal(at, utc) < 0;
             }
         }
 
@@ -129,7 +152,7 @@ namespace EliteBioRadar
                 RemoveLines(System.IO.Path.Combine(dir, "LookVerdicts.log"), bodyName, 1);
                 RemoveLines(_path, bodyName, 0);
                 RemoveLines(HeldPath, bodyName, 0);
-                _confirmed = null; _held = null; _judged = null; _rightAt = null;   // read again when next needed
+                _confirmed = null; _held = null; _judged = null; _rightAt = null; _judgedAt = null;   // read again when next needed
             }
         }
 

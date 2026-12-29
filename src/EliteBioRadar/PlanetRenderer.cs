@@ -338,6 +338,23 @@ namespace EliteBioRadar
             l.GameLit = true;
         }
 
+        // Branching patches (2026-12-29, the user's pick from three mock-ups, after FL-S b10-1 3). A design for planets still to be found: a body already judged keeps the look it was judged with.
+        // Every light icy look that had the old solid patches takes it, and about a third of the other light ones, by name.
+        private const string BranchFrom = "2026-12-29T19:30";
+        private static void AddBranchingPatches(LandableWorldLook l, BodyScanDetail detail)
+        {
+            if (l.GameLit || ConfirmedLooks.JudgedBefore(detail.BodyName, BranchFrom)) return;
+            if ((l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0 < 120) return;
+            if (l.RegionAmt <= 0)
+            {
+                if ((uint)Mix(StableHash(detail.BodyName + "#branch")) % 100 >= 35) return;
+                l.Region = Tinted(l.Light, (0.90, 0.72, 0.53));   // from the ice tone, so star tint and dimming carry over
+            }
+            l.Branch = 1.0; l.RegionAmt = 0;
+            l.Lineae = 0; l.LineAmt = 0; l.CrackNet = 0; l.CrackLine = 0; l.RustAmt = 0; l.Stain = 0;   // the game shot had no scratches or cracks
+            l.BrightAmt *= 0.4;
+        }
+
         // 2026-12-27, from the user's verdict batch. Bodies marked RIGHT before the change keep the look they were marked with.
         private const string NewLooksFrom = "2026-12-27T21:00";
         private static void AddCrackStyleAndHaze(LandableWorldLook l, BodyScanDetail detail, string iconCode)
@@ -388,6 +405,7 @@ namespace EliteBioRadar
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
             AddCrackStyleAndHaze(look, detail, iconCode);
             if (iconCode == "ICY") AddDarkIce(look, detail, starK, starFlux);
+            if (iconCode == "ICY") AddBranchingPatches(look, detail);
             return look;
         }
 
@@ -1596,8 +1614,7 @@ namespace EliteBioRadar
             else if (water)
             {
                 s0 = rgb(20, 34, 50); s1 = rgb(58, 86, 110); contrast = 0.5;   // deep ocean blue, slightly lighter in places
-                // 2026-11-26: the brown band ends at 315 K, not 330: Qiedea VE-H c13-4 A 1 (328 K, 75 kPa nitrogen-oxygen, terraformable) was a deep navy-blue ocean with white clouds and cyclones in person.
-                if (detail.SurfaceTemperature >= 290 && detail.SurfaceTemperature < 315) { s0 = rgb(40, 38, 26); s1 = rgb(86, 80, 52); contrast = 0.45; }   // the warm one (Qiedea ER-U d3-6 8, 300 K) was a dark brown-olive ocean, the 275 K and 274 K ones blue; one data point for the brown; TA-U d4-50 AB 5 (343 K, 79 kPa nitrogen) was a dark navy ocean, so the brown stops at 330 K
+                // Always blue (2026-12-29): the brown-olive ocean once used for 290-315 K, from one shot, drew green water worlds.
             }
             else if (elw)
             {

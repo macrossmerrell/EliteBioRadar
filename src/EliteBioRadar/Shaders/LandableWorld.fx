@@ -44,6 +44,7 @@ float4 ColCrack  : register(c29);  // colour of those cracks
 float4 ColStain  : register(c30);  // colour of the stains
 float  CrackStyle : register(c31); // icy cracks drawn as: 0 = the old long arcs, 1 = clusters of short wandering cracks, 2 = fine network with a few long curves, 3 = clusters (with pale ray craters)
 float  Haze       : register(c32); // 0..1 argon veil: the ground is seen through a flat grey-teal haze, as from space in game (2026-12-27)
+float  Branch     : register(c33); // 0..1 branching tan patches on two-tone ice (2026-12-29)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -232,7 +233,24 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     // Icy crust (2026-12-03, from the Eafots QD-S b31-2 moons): the game's icy moons are bright crust crossed by belts of fine, nearly straight, nearly parallel
     // scratches (lineae), with wide orange-salmon or tan regions whose ground is itself full of scratches. Regions: a large-scale field with a grainy edge.
     float rmask = 0.0;
-    if (Crust.y > 0.0)
+    if (Branch > 0.0)
+    {
+        // Branching patches (2026-12-29, from FL-S b10-1 3, the user's pick C): ragged tan regions that fray into thin branches, on ice of two tones.
+        float2 bw = float2(Tex(ps * Wrap(1.0) + Seed * 0.03).y, Tex(ps * Wrap(1.0) + 0.41).z) - 0.5;
+        float2 bq = ps + bw * 0.30 * (1.0 - polar);
+        float breg = Tex(bq * Wrap(0.8) + Seed * 0.17).y;
+        float bfine = (Tex(ps * Wrap(3.0) + 0.27).x - 0.5) * 0.6 + (grain - 0.5) * 0.4;
+        float bv1 = 1.0 - abs(2.0 * Tex(bq * Wrap(1.8) + Seed * 0.29).x - 1.0);
+        float bv2 = 1.0 - abs(2.0 * Tex(bq * Wrap(2.5) + 0.63).z - 1.0);
+        float tan1 = smoothstep(0.55, 0.60, breg + bfine * 0.22);
+        float tanV = max(smoothstep(0.82, 0.90, bv1 + bfine * 0.10) * smoothstep(0.34, 0.52, breg),
+                         smoothstep(0.85, 0.93, bv2) * smoothstep(0.42, 0.54, breg));
+        float btan = max(tan1, tanV) * (1.0 - 0.85 * smoothstep(0.60, 0.68, Tex(bq * Wrap(2.0) + 0.87).y)) * (1.0 - polar2);
+        float tone2 = smoothstep(0.49, 0.53, Tex(bq * Wrap(1.4) + Seed * 0.41).x + bfine * 0.12);
+        base = lerp(base, base * float3(0.83, 0.85, 0.87), tone2 * Branch);
+        base = lerp(base, ColRegion.rgb * (0.88 + 0.18 * fine), btan * Branch * 0.95);
+    }
+    if (Crust.y > 0.0 && Branch <= 0.0)
     {
         float rf = Tex(ps * Wrap(0.7 * Mottle) + 0.15 + Seed * 0.07).y * 0.72 + Tex(ps * Wrap(3.2) + 0.8).x * 0.20 + (grain - 0.5) * 0.10;
         rmask = smoothstep(0.56, 0.64, rf) * (1.0 - polar2);

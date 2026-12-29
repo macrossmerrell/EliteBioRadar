@@ -66,8 +66,8 @@ float PuffCloud(float2 pc, float thr)
     float dens = smoothstep(thr - 0.06, thr + 0.22, m);
     float2 f = pc + wv * 0.05;   // the small puffs are only nudged: warped as much as the clusters they were dragged into ribbons
     float puffs = Tex(f * float2(6.0, 7.0) + 0.3).y * 0.6 + Tex(f * float2(11.0, 12.0) + 0.4).x * 0.4;
-    float cl = smoothstep(0.66 - 0.26 * dens, 0.78 - 0.24 * dens, puffs) * smoothstep(thr - 0.20, thr - 0.02, m);
-    return saturate(cl * (0.70 + 0.45 * dens));
+    float cl = smoothstep(0.62 - 0.22 * dens, 0.88 - 0.24 * dens, puffs) * smoothstep(thr - 0.18, thr + 0.04, m);   // wide ramp: soft edges on the small globe
+    return saturate(cl * (0.60 + 0.40 * dens));
 }
 
 float4 main(float2 uv : TEXCOORD0) : COLOR0
@@ -192,10 +192,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float ragged = smoothstep(thrR, thrR + 0.13, rag) * clus * (1.0 - polar);
     cloud = lerp(cloud, ragged, RaggedAmt);
     // The newer broken cloud. A second sample towards the light gives each puff a lit edge and throws a small shadow on the ground.
-    float thrP = lerp(0.72, 0.50, saturate(CloudAmt));
+    float thrP = lerp(0.78, 0.61, saturate(CloudAmt));   // halved 2026-12-29: far too much cloud on screen
     float puffy = PuffCloud(pc, thrP);
     float toward = PuffCloud(pc + float2(-0.006, 0.010), thrP);
-    float cover = saturate(CloudAmt * 1.8) * (1.0 - 0.35 * HazeAmt) * (1.0 - polar);
+    float cover = saturate(CloudAmt * 1.8) * 0.85 * (1.0 - 0.35 * HazeAmt) * (1.0 - polar);
     cloud = lerp(cloud, puffy * cover, CloudStyle);
     float shade = saturate(toward - puffy) * cover * CloudStyle;
     float relief = (puffy - toward) * cover * CloudStyle;
@@ -241,8 +241,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
 
     float3 cloudCol = CloudCol.rgb * (0.88 + 0.12 * Tex(pc * 5.0 + 0.6).x) * lerp(1.0, 0.78 + 0.30 * Tex(pr * 4.0 + 0.77).z, RaggedAmt);
     float cloudTotal = saturate(cloud + cyc);
-    col *= 1.0 - shade * 0.22;
-    cloudCol *= 1.0 + relief * 0.16;
+    col *= 1.0 - shade * 0.10;
+    cloudCol *= 1.0 + relief * 0.06;
     col = lerp(col, cloudCol, cloudTotal * 0.92);
     col *= 1.0 - saturate(eye) * 0.45;
 
