@@ -4679,7 +4679,7 @@ namespace EliteBioRadar
 
                     foreach (var file in files)
                     {
-                        foreach (var line in System.IO.File.ReadLines(file))
+                        foreach (var line in SharedFile.ReadLines(file))
                         {
                             if (string.IsNullOrWhiteSpace(line)) continue;
                             Newtonsoft.Json.Linq.JObject? obj = null;

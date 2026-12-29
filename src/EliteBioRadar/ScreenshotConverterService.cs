@@ -66,8 +66,21 @@ namespace EliteBioRadar
 
         private static bool IsFileReady(string path)
         {
-            try { using var fs = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None); return true; }
+            try { using var fs = SharedFile.OpenRead(path); return IsWholeBmp(fs); }
             catch (IOException) { return false; }
+        }
+
+        // Whether the file holds all the pixels its own header promises. Read shared, so the game is never refused: an exclusive open was how this used to tell.
+        private static bool IsWholeBmp(FileStream fs)
+        {
+            if (fs.Length < 54) return false;
+            using var r = new BinaryReader(fs, System.Text.Encoding.ASCII, leaveOpen: true);
+            fs.Position = 0;
+            if (r.ReadUInt16() != 0x4D42) return false;   // "BM"
+            fs.Position = 10; long offset = r.ReadUInt32();
+            fs.Position = 18; long width = r.ReadInt32(), height = Math.Abs((long)r.ReadInt32());
+            fs.Position = 28; long bits = r.ReadUInt16();
+            return width > 0 && height > 0 && fs.Length >= offset + (width * bits + 31) / 32 * 4 * height;
         }
 
         // Converts one .bmp to .png in destFolder, then deletes the original .bmp — but only
@@ -76,8 +89,11 @@ namespace EliteBioRadar
         {
             Directory.CreateDirectory(destFolder);
             var pngPath = Path.Combine(destFolder, Path.GetFileNameWithoutExtension(bmpPath) + ".png");
-            using (var inFs = new FileStream(bmpPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var inFs = SharedFile.OpenRead(bmpPath))
             {
+                // Never convert (and then delete) a half-written picture.
+                if (!IsWholeBmp(inFs)) throw new IOException("the screenshot is not fully written yet");
+                inFs.Position = 0;
                 var decoder = new BmpBitmapDecoder(inFs, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(decoder.Frames[0]));

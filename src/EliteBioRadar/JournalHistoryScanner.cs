@@ -83,7 +83,7 @@ namespace EliteBioRadar
                 progress?.Report($"Scanning {Path.GetFileName(file)}...");
 
                 IEnumerable<string> lines;
-                try { lines = File.ReadLines(file); }
+                try { lines = SharedFile.ReadLines(file); }
                 catch (Exception ex)
                 {
                     Log.Write($"JournalHistoryScanner: skipping '{file}': {ex.Message}");

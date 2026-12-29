@@ -228,7 +228,7 @@ namespace EliteBioRadar
             {
                 var path = Path.Combine(_journalDir, "Market.json");
                 if (!File.Exists(path) || type.Length == 0) return 0;
-                var market = JObject.Parse(File.ReadAllText(path));
+                var market = JObject.Parse(SharedFile.ReadAllText(path));
                 // The file is the last market the game wrote: it must be the market the purchase was made at.
                 if (marketId > 0 && (market.Value<long?>("MarketID") ?? 0) != marketId) return 0;
                 if (market["Items"] is not JArray items) return 0;
