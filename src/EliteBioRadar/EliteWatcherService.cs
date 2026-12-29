@@ -6252,7 +6252,7 @@ namespace EliteBioRadar
                     {
                         _liftoffRaisedFor = CurrentBody; _liftoffRaisedAt = DateTime.UtcNow;
                         Log.Write($"Liftoff: '{CurrentBody}'");
-                        ShipLiftoff?.Invoke(CurrentBody, BuildSurfaceDetail(CurrentBody));
+                        ShipLiftoff?.Invoke(CurrentBody, BuildSurfaceDetail(CurrentBody) + (InNomad ? "|~NOMAD=1" : ""));
                     }
                     break;
 

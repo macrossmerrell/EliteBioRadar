@@ -231,6 +231,14 @@ namespace EliteBioRadar
     public sealed class LiftoffVisual : LandedVisual
     {
         protected override bool Rising => true;
+        // A Nomad hops off the ground often, so its lift-off runs quicker: about 4 seconds instead of 6.4.
+        private double _speed = 1;
+        protected override double Speed => _speed;
+        protected override void OnStart(string subject, string detail)
+        {
+            _speed = ParseExtras(detail).ContainsKey("NOMAD") ? 1.6 : 1;
+            base.OnStart(subject, detail);
+        }
         protected override string Title => "LIFTOFF";
     }
 

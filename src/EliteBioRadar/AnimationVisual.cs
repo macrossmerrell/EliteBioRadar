@@ -30,6 +30,8 @@ namespace EliteBioRadar
 
         // Seconds from Start to the end of the final fade.
         protected abstract double Duration { get; }
+        // Plays the whole story faster (or slower) without touching its timings: Duration and Render both count in story seconds.
+        protected virtual double Speed => 1;
         // The look the full-area animations share: Consolas, the same face as the atmosphere scenes and most of the app.
         protected static readonly Typeface MonoFace = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         protected static readonly Brush TitleBrush = Frozen(Color.FromRgb(0xf2, 0xb8, 0x4b));
@@ -136,7 +138,7 @@ namespace EliteBioRadar
             if (_lastFrameAt >= 0 && now - _lastFrameAt > 0.07) Log.Write($"{GetType().Name}: frame gap {(now - _lastFrameAt) * 1000:0} ms at t={now:0.00} (GC pause since last frame {pause - _lastPause:0} ms, gen0 +{g0 - _lastG0}, gen2 +{g2 - _lastG2})");
             _lastPause = pause; _lastG0 = g0; _lastG2 = g2;
             _lastFrameAt = now;
-            if (now >= Duration || _failed) { _failed = false; Stop(); Finished?.Invoke(); return; }
+            if (now * Speed >= Duration || _failed) { _failed = false; Stop(); Finished?.Invoke(); return; }
             InvalidateVisual();
         }
 
@@ -146,7 +148,7 @@ namespace EliteBioRadar
             double w = ActualWidth, h = ActualHeight;
             if (w < 10 || h < 10) return;
             long t0 = Stopwatch.GetTimestamp();
-            try { Render(dc, w, h, Elapsed); }
+            try { Render(dc, w, h, Elapsed * Speed); }
             catch (Exception ex)
             {
                 // A drawing bug (an unbalanced Push / Pop, a bad value) must not take the app down: end this animation and say what went wrong.
