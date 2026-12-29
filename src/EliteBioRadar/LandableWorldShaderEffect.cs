@@ -14,6 +14,7 @@ namespace EliteBioRadar
         // Icy crust (2026-12-03): belts of fine near-parallel scratches in Ice, large regions in Region, and how much of the cloudy mottle to smooth away.
         public double Lineae, RegionAmt, Smooth;
         public double Branch;   // branching tan patches on two-tone ice
+        public double Drift;    // 1 = grey drift ice, 2 = with two great ray craters
         public double CrackStyle, Haze;   // 2026-12-27: which way icy cracks are drawn (0 = old arcs), and the argon veil
         internal bool PatchShapes;   // warped, mixed-size surface patches: rocky and high-metal bodies
         public Color Region = Color.FromRgb(232, 150, 110);
@@ -80,6 +81,7 @@ namespace EliteBioRadar
         public static readonly DependencyProperty CrackStyleProperty = Reg("CrackStyle", 31, 0.0);
         public static readonly DependencyProperty HazeProperty      = Reg("Haze", 32, 0.0);
         public static readonly DependencyProperty BranchProperty    = Reg("Branch", 33, 0.0);
+        public static readonly DependencyProperty DriftProperty     = Reg("Drift", 34, 0.0);
 
         public LandableWorldShaderEffect()
         {
@@ -95,7 +97,7 @@ namespace EliteBioRadar
                 ColAccentProperty, ColBrightProperty, ColIceProperty, ColHotProperty, ContrastProperty,
                 CraterAmtProperty, RayAmtProperty, RustAmtProperty, BrightAmtProperty, IceAmtProperty,
                 HotAmtProperty, AtmGlowProperty, TiltProperty, PitchProperty, LightDirProperty, MottleProperty, SpecAmtProperty, LineAmtProperty, LineFineProperty, FlowProperty,
-                CrustProperty, ColRegionProperty, CrackPProperty, ColCrackProperty, ColStainProperty, CrackStyleProperty, HazeProperty, BranchProperty,
+                CrustProperty, ColRegionProperty, CrackPProperty, ColCrackProperty, ColStainProperty, CrackStyleProperty, HazeProperty, BranchProperty, DriftProperty,
             })
                 UpdateShaderValue(p);
         }
@@ -136,6 +138,7 @@ namespace EliteBioRadar
             e.SetValue(CrackStyleProperty, look.CrackStyle);
             e.SetValue(HazeProperty, look.Haze);
             e.SetValue(BranchProperty, look.Branch);
+            e.SetValue(DriftProperty, look.Drift);
             return e;
         }
     }

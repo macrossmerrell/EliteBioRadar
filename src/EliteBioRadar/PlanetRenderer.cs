@@ -311,7 +311,15 @@ namespace EliteBioRadar
             bool dark = h % 100 < share;
             if (lum < 100)
             {   // already a dark look: kept, except on an airless body not picked to be dark
-                if (air || dark) return;
+                if (dark) return;
+                if (air)
+                {   // Well lit (2026-12-29, CF-U b9-0 3 a: 5 times full light, 482 Pa, pale blue-grey in game, drawn dark brown): pale ice. Judged bodies keep their look.
+                    if (!(flux >= 0.75) || ConfirmedLooks.JudgedBefore(detail.BodyName, WellLitFrom)) return;
+                    (l.Light, l.Dark, l.Bright) = (rgb(188, 194, 200), rgb(150, 158, 168), rgb(218, 222, 226));
+                    l.Accent = rgb(124, 132, 142); l.Ice = l.Accent; l.StainCol = l.Accent; l.RegionAmt = 0; l.CrackNet = 0; l.RustAmt = 0.2; l.Contrast = 0.4; l.Smooth = 0.5; l.BrightAmt = 0.55;
+                    SetDriftIce(l, detail);
+                    return;
+                }
                 double up = Math.Min(3.2, 170.0 / Math.Max(lum, 1));
                 (double, double, double) k = (up, up, up);
                 l.Light = Tinted(l.Light, k); l.Dark = Tinted(l.Dark, k); l.Accent = Tinted(l.Accent, k); l.Bright = Tinted(l.Bright, k); l.Ice = Tinted(l.Ice, k); l.StainCol = Tinted(l.StainCol, k);
@@ -338,12 +346,32 @@ namespace EliteBioRadar
             l.GameLit = true;
         }
 
+        // Grey drift ice (2026-12-29, the user's pick B after CF-U b9-0 3 a), for planets still to be found: about a third of the light icy looks without patches, and every
+        // well-lit moon the dark-ice rule turns pale. About half of them carry two great ray craters.
+        private const string DriftFrom = "2026-12-29T19:56";
+        private static void SetDriftIce(LandableWorldLook l, BodyScanDetail detail)
+        {
+            var ice = l.Light;
+            l.Light = Tinted(ice, (0.66, 0.68, 0.70)); l.Dark = Tinted(ice, (0.57, 0.59, 0.61)); l.Bright = Tinted(ice, (0.92, 0.94, 0.94));   // from the ice tone, so star tint and dimming carry over
+            l.Drift = (uint)Mix(StableHash(detail.BodyName + "#greatrays")) % 2 == 0 ? 2 : 1;
+            l.Lineae = 0; l.LineAmt = 0; l.CrackNet = 0; l.CrackLine = 0; l.RustAmt = 0; l.Stain = 0; l.BrightAmt = 0; l.RayAmt = 0; l.IceAmt = 0; l.RegionAmt = 0;
+            l.SpecAmt = Math.Min(l.SpecAmt, 0.25);
+        }
+
+        private static void AddDriftIce(LandableWorldLook l, BodyScanDetail detail)
+        {
+            if (l.GameLit || l.Drift > 0 || l.RegionAmt > 0 || ConfirmedLooks.JudgedBefore(detail.BodyName, DriftFrom)) return;
+            if ((l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0 < 120) return;
+            if ((uint)Mix(StableHash(detail.BodyName + "#drift")) % 100 < 35) SetDriftIce(l, detail);
+        }
+
         // Branching patches (2026-12-29, the user's pick from three mock-ups, after FL-S b10-1 3). A design for planets still to be found: a body already judged keeps the look it was judged with.
         // Every light icy look that had the old solid patches takes it, and about a third of the other light ones, by name.
         private const string BranchFrom = "2026-12-29T19:30";
+        private const string WellLitFrom = "2026-12-29T19:51";
         private static void AddBranchingPatches(LandableWorldLook l, BodyScanDetail detail)
         {
-            if (l.GameLit || ConfirmedLooks.JudgedBefore(detail.BodyName, BranchFrom)) return;
+            if (l.GameLit || l.Drift > 0 || ConfirmedLooks.JudgedBefore(detail.BodyName, BranchFrom)) return;
             if ((l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0 < 120) return;
             if (l.RegionAmt <= 0)
             {
@@ -405,6 +433,7 @@ namespace EliteBioRadar
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
             AddCrackStyleAndHaze(look, detail, iconCode);
             if (iconCode == "ICY") AddDarkIce(look, detail, starK, starFlux);
+            if (iconCode == "ICY") AddDriftIce(look, detail);
             if (iconCode == "ICY") AddBranchingPatches(look, detail);
             return look;
         }

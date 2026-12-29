@@ -45,6 +45,7 @@ float4 ColStain  : register(c30);  // colour of the stains
 float  CrackStyle : register(c31); // icy cracks drawn as: 0 = the old long arcs, 1 = clusters of short wandering cracks, 2 = fine network with a few long curves, 3 = clusters (with pale ray craters)
 float  Haze       : register(c32); // 0..1 argon veil: the ground is seen through a flat grey-teal haze, as from space in game (2026-12-27)
 float  Branch     : register(c33); // 0..1 branching tan patches on two-tone ice (2026-12-29)
+float  Drift      : register(c34); // 0 = none, 1 = grey drift ice, 2 = drift ice with two great ray craters (2026-12-29)
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -390,6 +391,53 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     base *= shade;
     base = (darkRaysG > 0.5) ? lerp(base, base * lerp(0.68, 0.60, Crust.w), saturate(rays) * lerp(0.70, 0.90, Crust.w))
                           : lerp(base, base * 1.55 + 0.06, saturate(rays) * 0.85);
+
+    // Grey drift ice (2026-12-29, from CF-U b9-0 3 a, the user's pick B): speckled pale drifts on two greys. Drift 2 adds two great ray craters.
+    if (Drift > 0.0)
+    {
+        float2 dw = float2(Tex(ps * Wrap(1.0) + Seed * 0.05).y, Tex(ps * Wrap(1.0) + 0.53).z) - 0.5;
+        dw += (float2(Tex(ps * 4.0 + 0.61).x, Tex(ps * 4.0 + 0.09).y) - 0.5) * 0.30;   // a finer second warp, or the noise grid showed as squared-off blocks
+        float2 dq = ps + dw * 0.26 * (1.0 - polar);
+        float speck = (Tex(ps * float2(4.5, 5.5) + dw * 0.35 + 0.19).y + TexE(float2(ps.x * 3.0 + ps.y * 2.3, ps.y * 3.7 - ps.x * 1.5) + dw * 0.2).x) * 0.8 - 0.8 + (grain - 0.5) * 0.25;   // two turned, warped copies: one plain repeat showed as a grid
+        float band = TexE(dq * Wrap(0.9) + Seed * 0.23).x;
+        float patchN = (TexE(dq * Wrap(2.6) + 0.71).y + TexE(float2(dq.x + dq.y, dq.y - dq.x * 0.5) * 3.0 + 0.33).z) * 0.5 - 0.5;   // a turned second copy hides the grid
+        float drift = smoothstep(0.55, 0.65, band + patchN * 0.50 + speck * 0.45) * (1.0 - polar2);
+        base = lerp(ColLight.rgb, ColDark.rgb, smoothstep(0.40, 0.62, TexE(dq * Wrap(1.7) + Seed * 0.47).z));
+        base = lerp(base, ColBright.rgb, drift * 0.9);
+        base *= 1.0 + speck * 0.20;
+        if (Drift > 1.5)
+        {
+            for (int gc = 0; gc < 2; gc++)
+            {
+                float3 jit = frac(sin(float3(Seed * 5.7 + gc * 31.7, Seed * 3.9 + gc * 17.9, Seed * 8.3 + gc * 11.1)) * float3(43758.5, 22578.1, 31415.9)) - 0.5;
+                float3 cn = normalize((gc == 0 ? float3(-0.62, 0.14, 0.78) : float3(0.04, -0.58, 0.81)) + jit * 0.30);
+                float3 cu = normalize(cross(cn, float3(0.0, 1.0, 0.0)));
+                float3 cv = cross(cn, cu);
+                float ct2 = dot(Pr, cn);
+                float th = acos(clamp(ct2, -1.0, 1.0));
+                float crad = 0.075 - 0.01 * gc;
+                if (th > crad)
+                {
+                    float sp = (atan2(dot(Pr, cv), dot(Pr, cu)) / TAU + 0.5) * 46.0;
+                    float id = fmod(floor(sp), 46.0);
+                    float3 hs = frac(sin(float3(id * 12.9 + gc * 71.3 + Seed, id * 7.7 + gc * 13.1, id * 3.3 + Seed * 2.0)) * float3(43758.5, 22578.1, 31415.9));
+                    float len = 0.30 + 0.85 * hs.x * sqrt(hs.x);
+                    float wid = 0.004 + 0.009 * hs.y;
+                    float dist = abs(frac(sp) - 0.5 - (hs.z - 0.5) * 0.6) * (TAU / 46.0) * sin(th) + speck * 0.006;
+                    float ray = (1.0 - smoothstep(wid * 0.5, wid * 1.4, dist)) * step(th, len) * (0.45 + 0.55 * (1.0 - smoothstep(len * 0.6, len, th)));
+                    ray = max(ray, (1.0 - smoothstep(crad, crad * 2.6, th)) * 0.55);
+                    base = lerp(base, ColBright.rgb * 1.06, ray * 0.92);
+                }
+                else
+                {
+                    base = lerp(ColDark.rgb * 0.82, ColBright.rgb * 0.94, drift * 0.6);
+                }
+                float rimd = (th - crad) / 0.009;
+                float toward = dot(Pr - cn, float3(0.707, -0.707, 0.0));
+                base *= 1.0 + exp(-rimd * rimd) * (toward > 0.0 ? 0.26 : -0.28);
+            }
+        }
+    }
 
     // ---------------- relief (cheap bump shading from the mid-scale noise) ----------------
     float e = 0.012;
