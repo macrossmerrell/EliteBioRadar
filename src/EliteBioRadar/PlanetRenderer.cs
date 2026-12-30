@@ -334,6 +334,12 @@ namespace EliteBioRadar
                 if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
                 return;
             }
+            SetDarkIceTone(l, h, flux);
+        }
+
+        private static void SetDarkIceTone(LandableWorldLook l, uint h, double flux)
+        {
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
             int tone = (int)((h >> 8) % 20);
             (l.Light, l.Dark, l.Bright) = tone < 7 ? (rgb(74, 73, 74), rgb(42, 41, 43), rgb(130, 130, 132))      // neutral charcoal
                                         : tone < 11 ? (rgb(70, 80, 90), rgb(42, 49, 58), rgb(122, 134, 146))    // slate blue
@@ -422,6 +428,7 @@ namespace EliteBioRadar
             }
             if (iconCode == "HMC") AddMutedHotMetal(look, detail, starK);
             ApplySeenLook(look, detail.BodyName);
+            if (iconCode == "HMC" && !ConfirmedLooks.JudgedBefore(detail.BodyName, StudyFrom)) LeanBrown(look, detail);
             ApplyStarTint(look, starK);
             if (detail.LitByTts && starK >= LowStarTintMaxK && !look.GameLit)
             {
@@ -432,10 +439,105 @@ namespace EliteBioRadar
             ApplyStarFlux(look, starK, starFlux);
             if (iconCode == "ICY") AddIcyCracks(look, detail, starK);   // after the dimming: the tone it sorts on is the one that is drawn
             AddCrackStyleAndHaze(look, detail, iconCode);
-            if (iconCode == "ICY") AddDarkIce(look, detail, starK, starFlux);
+            bool studyIce = iconCode == "ICY" && !ConfirmedLooks.JudgedBefore(detail.BodyName, StudyFrom);
+            if (studyIce) AddLightRule(look, detail, starK, starFlux);
+            else if (iconCode == "ICY") AddDarkIce(look, detail, starK, starFlux);
             if (iconCode == "ICY") AddDriftIce(look, detail);
             if (iconCode == "ICY") AddBranchingPatches(look, detail);
+            if (studyIce) TrimTan(look, detail);
+            if (studyIce) AddShotStyle(look, detail, starFlux);
             return look;
+        }
+
+        // 2026-12-30, from 354 game shots set against the journal. For planets still to be found; a body already judged keeps the look it was judged with.
+        private const string StudyFrom = "2026-12-30T20:00";
+
+        // Icy bodies: under half of full light they were dim in game 24 times in 29, at half or more only 5 times in 98, with air or without.
+        private static void AddLightRule(LandableWorldLook l, BodyScanDetail detail, double starK, double flux)
+        {
+            if (l.GameLit) return;
+            double lum = (l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0;
+            uint h = (uint)Mix(StableHash(detail.BodyName + "#dim"));
+            if (flux > 0 && flux < 0.5)
+            {
+                if (h % 100 < 83 && lum >= 100) SetDarkIceTone(l, (uint)Mix(StableHash(detail.BodyName + "#dark")), flux);
+                return;
+            }
+            // Well lit: a dark pick is lifted, save the few in the game's maroon. The red dwarfs' own dim looks stay as the star tint made them.
+            if (lum >= 100 || h % 100 < 8 || (starK > 0 && starK < LowStarTintMaxK)) return;
+            double up = Math.Min(3.2, 170.0 / Math.Max(lum, 1));
+            (double, double, double) k = (up, up, up);
+            l.Light = Tinted(l.Light, k); l.Dark = Tinted(l.Dark, k); l.Accent = Tinted(l.Accent, k); l.Bright = Tinted(l.Bright, k); l.Ice = Tinted(l.Ice, k); l.StainCol = Tinted(l.StainCol, k);
+            if (l.RegionAmt > 0) l.Region = Tinted(l.Region, k);
+        }
+
+        // High-metal bodies were brown or rust in 65% of game shots against 52% of the app's, with nothing in the scan to say which: some of the pale and grey picks turn brown.
+        private static void LeanBrown(LandableWorldLook l, BodyScanDetail detail)
+        {
+            if (l.GameLit || l.HotAmt > 0) return;
+            double r = (l.Light.R + l.Dark.R) / 2.0, g = (l.Light.G + l.Dark.G) / 2.0, b = (l.Light.B + l.Dark.B) / 2.0;
+            double y = 0.3 * r + 0.59 * g + 0.11 * b;
+            if (y < 36 || r - b > 18 || b - r > 8) return;   // already dark, brown or blue
+            if ((uint)Mix(StableHash(detail.BodyName + "#brown")) % 100 >= (y > 105 ? 55 : 30)) return;
+            Color rgb(int cr, int cg, int cb) => Color.FromRgb((byte)cr, (byte)cg, (byte)cb);
+            (l.Light, l.Dark, l.Accent, l.Bright) = ((uint)Mix(StableHash(detail.BodyName + "#browntone")) % 3) switch
+            {
+                0 => (rgb(150, 110, 88), rgb(62, 40, 32), rgb(140, 64, 40), rgb(190, 170, 155)),    // rust brown with tan
+                1 => (rgb(190, 140, 102), rgb(122, 90, 70), rgb(98, 74, 56), rgb(214, 172, 124)),   // orange-tan
+                _ => (rgb(98, 74, 62), rgb(52, 44, 40), rgb(74, 76, 62), rgb(118, 110, 96)),        // dark rust
+            };
+            l.RustAmt = Math.Max(l.RustAmt, 0.4);
+        }
+
+        // Three icy looks from the 2026-12-30 shots, for airless, well-lit ice: veined about 3 in 10 (8 of 25 in that batch), blended grey 1 in 10, teal mottle 1 in 16.
+        private static void AddShotStyle(LandableWorldLook l, BodyScanDetail detail, double flux)
+        {
+            if (l.GameLit || detail.SurfacePressure > 0 || (flux > 0 && flux < 0.5)) return;
+            uint pick = (uint)Mix(StableHash(detail.BodyName + "#style")) % 100;
+            if (pick >= 46) return;
+            Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+            uint tone = (uint)Mix(StableHash(detail.BodyName + "#styletone"));
+            if (pick < 30)
+            {
+                l.Style = 1;
+                (l.Light, l.Dark, l.CrackCol) = (tone % 3) switch
+                {
+                    0 => (rgb(201, 199, 196), rgb(175, 173, 171), rgb(74, 44, 42)),    // maroon veins
+                    1 => (rgb(180, 182, 178), rgb(154, 156, 150), rgb(57, 66, 44)),    // green
+                    _ => (rgb(189, 188, 192), rgb(163, 162, 169), rgb(44, 58, 85)),    // navy
+                };
+            }
+            else if (pick < 40)
+            {
+                l.Style = 3;
+                (l.Light, l.Dark, l.Bright, l.Region, l.Accent) = tone % 2 == 0
+                    ? (rgb(140, 138, 136), rgb(92, 90, 92), rgb(201, 199, 195), rgb(138, 118, 122), rgb(181, 142, 116))
+                    : (rgb(151, 146, 140), rgb(100, 95, 92), rgb(210, 206, 200), rgb(126, 112, 114), rgb(173, 132, 104));
+            }
+            else
+            {
+                l.Style = 2;
+                (l.Light, l.Dark, l.Region, l.Accent) = tone % 2 == 0
+                    ? (rgb(210, 212, 208), rgb(188, 192, 189), rgb(150, 184, 180), rgb(190, 176, 152))
+                    : (rgb(202, 205, 202), rgb(176, 181, 179), rgb(140, 176, 173), rgb(182, 162, 138));
+            }
+            l.RegionAmt = 0; l.Branch = 0; l.Drift = 0;
+        }
+
+        // Tan or salmon showed on only 12 of 127 icy bodies in game, far fewer than the app drew: warm patches on an otherwise cool look turn grey, one in four keeping them.
+        private static void TrimTan(LandableWorldLook l, BodyScanDetail detail)
+        {
+            static bool Warm(Color c) => c.R - c.B > 25;
+            static Color Cool(Color c)
+            {
+                double y = (c.R * 3 + c.G * 6 + c.B) / 10.0;
+                return Color.FromRgb((byte)(y * 0.95), (byte)y, (byte)Math.Min(255, y * 1.05));
+            }
+            if (l.GameLit || Warm(l.Light) || (uint)Mix(StableHash(detail.BodyName + "#tan")) % 4 == 0) return;   // a warm ground is a maroon or salmon world, left alone
+            if (Warm(l.Region)) l.Region = Cool(l.Region);
+            if (Warm(l.Accent)) l.Accent = Cool(l.Accent);
+            if (Warm(l.Ice)) l.Ice = Cool(l.Ice);
+            if (Warm(l.StainCol)) l.StainCol = Cool(l.StainCol);
         }
 
         // Landable bodies seen in person whose look no hash share reproduces: the game colours (disc mean / 0.75, the app's render-to-Light ratio) with the matching surface detail.

@@ -15,6 +15,7 @@ namespace EliteBioRadar
         public double Lineae, RegionAmt, Smooth;
         public double Branch;   // branching tan patches on two-tone ice
         public double Drift;    // 1 = grey drift ice, 2 = with two great ray craters
+        public double Style;    // above 0: drawn by IceStyle.fx instead (1 = veined ice, 2 = teal and tan mottle, 3 = blended patches)
         public double CrackStyle, Haze;   // 2026-12-27: which way icy cracks are drawn (0 = old arcs), and the argon veil
         internal bool PatchShapes;   // warped, mixed-size surface patches: rocky and high-metal bodies
         public Color Region = Color.FromRgb(232, 150, 110);

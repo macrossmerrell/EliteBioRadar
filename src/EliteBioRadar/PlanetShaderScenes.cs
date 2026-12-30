@@ -94,8 +94,9 @@ namespace EliteBioRadar
                     }
                     else if (landable)
                     {
-                        var e = LandableWorldShaderEffect.Create(PlanetRenderer.GetLandableWorldLook(d, iconCode, starK, starDistM, starFlux), centre, radius);
-                        Clock(e, LandableWorldShaderEffect.TimeProperty);
+                        var look = PlanetRenderer.GetLandableWorldLook(d, iconCode, starK, starDistM, starFlux);
+                        System.Windows.Media.Effects.ShaderEffect e = look.Style > 0 ? IceStyleShaderEffect.Create(look, centre, radius) : LandableWorldShaderEffect.Create(look, centre, radius);
+                        Clock(e, look.Style > 0 ? IceStyleShaderEffect.TimeProperty : LandableWorldShaderEffect.TimeProperty);
                         planet = Host(e);
                     }
                     else
