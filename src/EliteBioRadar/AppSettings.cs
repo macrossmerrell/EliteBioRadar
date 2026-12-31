@@ -58,6 +58,8 @@ namespace EliteBioRadar
         public bool    SystemScanShowAllBodies { get; set; } = false;
         public bool    SystemScanHideBelts     { get; set; } = false;
         public bool    SystemScanHideFullMaterials { get; set; } = false;
+        public bool    SystemScanHideRouteLine  { get; set; } = false;   // exploration order: the line under the summary
+        public bool    SystemScanHideRouteSteps { get; set; } = false;   // and the step numbers on the cards
 
         // System Map (orrery) window placement.
         public double? SystemMapLeft   { get; set; } = null;

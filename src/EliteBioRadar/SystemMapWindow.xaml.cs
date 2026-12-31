@@ -334,6 +334,14 @@ namespace EliteBioRadar
 
         public void Stop() => CompositionTarget.Rendering -= OnFrame;
 
+        // A body's real position in metres at time t (after SetSystem); the origin when it is not in the system.
+        public Vec PositionOf(int bodyId, DateTime t)
+        {
+            var node = _nodes.FirstOrDefault(n => n.Id == bodyId);
+            bool approx = false;
+            return node == null ? new Vec(0, 0, 0) : TruePos(node, t, ref approx);
+        }
+
         private void OnFrame(object? sender, EventArgs e)
         {
             var now = DateTime.UtcNow;

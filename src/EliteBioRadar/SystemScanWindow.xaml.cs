@@ -206,6 +206,9 @@ namespace EliteBioRadar
             btnToggleBelts.Content = _hideBelts ? "Show Belts" : "Hide Belts";
             _hideFullMats = saved.SystemScanHideFullMaterials;
             btnToggleFullMats.Content = _hideFullMats ? "Show Full Mats" : "Hide Full Mats";
+            _hideRouteLine = saved.SystemScanHideRouteLine;
+            _hideRouteSteps = saved.SystemScanHideRouteSteps;
+            UpdateRouteButtons();
 
             if (saved.SystemScanLeft.HasValue && saved.SystemScanTop.HasValue)
             {
@@ -264,6 +267,8 @@ namespace EliteBioRadar
             s.SystemScanShowAllBodies = _showAllBodies;
             s.SystemScanHideBelts = _hideBelts;
             s.SystemScanHideFullMaterials = _hideFullMats;
+            s.SystemScanHideRouteLine = _hideRouteLine;
+            s.SystemScanHideRouteSteps = _hideRouteSteps;
             AppSettings.Save(s);
         }
 
@@ -399,6 +404,8 @@ namespace EliteBioRadar
                 .GroupBy(b => b.BodyID).ToDictionary(g => g.Key, g => g.First());
 
             rootStack.Children.Add(BuildSummary(bodies, systemName));
+            BuildRoute(bodies, byId);   // before the cards: they show their step numbers
+            if (BuildRouteLine() is { } routeLine) rootStack.Children.Add(routeLine);
 
             var stars = bodies.Where(b => b.IsStar).OrderBy(b => b.BodyID).ToList();
             if (stars.Count == 0)
@@ -1269,7 +1276,7 @@ namespace EliteBioRadar
                 starCard.Margin = new Thickness(0);   // the group supplies the spacing
                 stack.Children.Add(starCard);
             }
-            else stack.Children.Add(BuildCard(b, hz, beltNumber));
+            else stack.Children.Add(WithRouteStep(b, BuildCard(b, hz, beltNumber)));
 
             var moons = childrenByParent[b.BodyID].OrderBy(MoonLetterKey).ThenBy(m => m.SemiMajorAxis).ToList();
             if (moons.Count > 0)
@@ -1661,7 +1668,8 @@ namespace EliteBioRadar
             var dot = new Ellipse { Width = 7, Height = 7, Fill = PlanetSwatch(b), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             dock.Children.Add(dot);
 
-            var name = new TextBlock { Text = EliteWatcherService.GetShortBodyName(b.BodyName, _watcher.StarSystem), Foreground = TextMid, FontSize = 10, Width = 140, TextTrimming = TextTrimming.CharacterEllipsis };
+            var stepText = !_hideRouteSteps && _routeSteps.TryGetValue(b.BodyName, out var step) ? $"  · step {step}" : "";
+            var name = new TextBlock { Text = EliteWatcherService.GetShortBodyName(b.BodyName, _watcher.StarSystem) + stepText, Foreground = TextMid, FontSize = 10, Width = 140, TextTrimming = TextTrimming.CharacterEllipsis };
             dock.Children.Add(name);
 
             var cls = new TextBlock { Text = FormatClass(b), Foreground = TextDim, FontSize = 10, TextTrimming = TextTrimming.CharacterEllipsis };

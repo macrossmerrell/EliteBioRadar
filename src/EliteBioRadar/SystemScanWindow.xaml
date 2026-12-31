@@ -105,6 +105,20 @@
                         FontFamily="Consolas" FontSize="11"
                         ToolTip="Hide material chips for raw materials you already have a full stock of"
                         Click="BtnToggleFullMats_Click"/>
+                <Button x:Name="btnToggleRouteLine" DockPanel.Dock="Right" Content="Hide Route"
+                        Padding="8,3" Margin="0,0,6,0"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
+                        FontFamily="Consolas" FontSize="11"
+                        ToolTip="Show or hide the exploration order line"
+                        Click="BtnToggleRouteLine_Click"/>
+                <Button x:Name="btnToggleRouteSteps" DockPanel.Dock="Right" Content="Hide Steps"
+                        Padding="8,3" Margin="0,0,6,0"
+                        Background="{DynamicResource Tb_0A1616}" Foreground="{DynamicResource Tb_88BBBB}"
+                        BorderBrush="{DynamicResource Tb_1A4444}" BorderThickness="1"
+                        FontFamily="Consolas" FontSize="11"
+                        ToolTip="Show or hide the step numbers on the planet cards"
+                        Click="BtnToggleRouteSteps_Click"/>
                 <TextBlock x:Name="txtEdsmChip" Text="" Foreground="{DynamicResource Tb_4C7373}"
                            FontSize="10.5" VerticalAlignment="Center" Cursor="Hand"
                            ToolTip="Click to open EDSM settings"
