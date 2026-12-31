@@ -230,7 +230,7 @@ namespace EliteBioRadar
         }
         protected static readonly Geometry ShipOutline =Poly(new[] { (0.0, -14.0), (11, 12), (4, 8), (0, 14), (-4, 8), (-11, 12) });
         // Consolas is narrower than the face these letter spacings were tuned for, so they are eased back a little.
-        private const double TrackScale = 0.8;
+        protected const double TrackScale = 0.8;
 
         // Centred text with an explicit gap (in em) between the letters; FormattedText has no letter-spacing of its own.
         protected void DrawSpaced(DrawingContext dc, string text, Typeface face, double size, Brush brush, double centreX, double y, double spacingEm, double opacity)

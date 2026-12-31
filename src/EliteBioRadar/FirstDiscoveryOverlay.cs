@@ -39,12 +39,13 @@ namespace EliteBioRadar
         private static readonly Typeface SubFace   = new(AppFonts.Mono, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
         private string _subtitle = "";
+        private string _starLine = "";
 
-        // Subject = system name, detail = star class.
+        // Subject = system name, detail = star class. Each has its own line, so a long system name is not cut off.
         protected override void OnStart(string systemName, string starClass)
         {
-            _subtitle = starClass.Length > 0 ? $"{systemName}  ·  {starClass}" : systemName;
-            _subtitle = _subtitle.ToUpperInvariant();
+            _subtitle = systemName.ToUpperInvariant();
+            _starLine = starClass.ToUpperInvariant();
         }
 
         protected override void Render(DrawingContext dc, double w, double h, double real)
@@ -159,13 +160,26 @@ namespace EliteBioRadar
             double ease = EaseOut(pt);
             double titleSize = 17 * k, subSize = 12 * k;
             double titleY = h * 0.40, subY = titleY + titleSize + 18 * k;
+            double room = w - 28 * k, starY = subY + subSize * 1.6;
+            double extra = _starLine.Length > 0 ? subSize * 1.6 : 0;
 
             dc.PushOpacity(ease * fadeOut);
-            dc.DrawRectangle(TitleStrip, null, new Rect(0, titleY - 14 * k, w, titleSize + subSize + 52 * k));
+            dc.DrawRectangle(TitleStrip, null, new Rect(0, titleY - 14 * k, w, titleSize + subSize + extra + 52 * k));
             dc.Pop();
 
             DrawSpaced(dc, "FIRST DISCOVERY", TitleFace, titleSize, Amber, w / 2, titleY, 1.0 - 0.58 * ease, ease * fadeOut);
-            if (ps > 0) DrawSpaced(dc, _subtitle, SubFace, subSize, Pale, w / 2, subY, 0.14, ps * fadeOut);
+            if (ps <= 0) return;
+            DrawSpaced(dc, _subtitle, SubFace, FitSize(_subtitle, subSize, room), Pale, w / 2, subY, 0.14, ps * fadeOut);
+            if (_starLine.Length > 0) DrawSpaced(dc, _starLine, SubFace, FitSize(_starLine, subSize, room), Pale, w / 2, starY, 0.14, ps * fadeOut);
+        }
+
+        // The largest size up to `size` at which a letter-spaced line still fits in `room`.
+        private double FitSize(string text, double size, double room)
+        {
+            if (text.Length == 0) return size;
+            var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, SubFace, size, Pale, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            double total = ft.WidthIncludingTrailingWhitespace + (text.Length - 1) * 0.14 * TrackScale * size;
+            return total > room ? size * room / total : size;
         }
 
     }
