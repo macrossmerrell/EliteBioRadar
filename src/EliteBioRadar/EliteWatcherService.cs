@@ -329,6 +329,9 @@ namespace EliteBioRadar
         private string _lastDataType = ""; private DateTime _lastDataAt = DateTime.MinValue;
         public event Action<string>? SessionEvent;   // the detail for the session licence animation: KIND|commander|chip line|mode|credits|combat|trade|explore|exobiologist|group; live only
         private readonly int[] _sessionRanks = { -1, -1, -1, -1 };   // combat, trade, explore, exobiologist, from the Rank line the game writes before LoadGame
+        // The game writes the Rank line sometimes before LoadGame and sometimes just after it, so the start-up card waits for it when needed.
+        private bool _ranksThisLoad;                                    // a Rank line has been read since the last Commander line
+        private (string Head, string Group)? _startPending;             // the start-up card waiting for its ranks
         private DateTime _sessionStart = DateTime.MinValue;
         private int _sessionJumps;
         private string _sessionCmdr = "";
@@ -4827,10 +4830,18 @@ namespace EliteBioRadar
                 if ((evt == "FSDJump" || evt == "Docked" || evt == "Undocked" || evt == "Touchdown" || evt == "Liftoff") && obj.Value<DateTime?>("timestamp") is DateTime tsEvt)
                     MsLive(!backfill, 2, (_msSeconds + Math.Max(0, (tsEvt.ToUniversalTime() - _msBaseTime).TotalSeconds)) / 3600.0);
             }
+            if (evt == "Commander") _ranksThisLoad = false;
             if (evt == "Rank" && obj["Combat"] != null)
             {
                 _sessionRanks[0] = obj.Value<int?>("Combat") ?? -1; _sessionRanks[1] = obj.Value<int?>("Trade") ?? -1;
                 _sessionRanks[2] = obj.Value<int?>("Explore") ?? -1; _sessionRanks[3] = obj.Value<int?>("Exobiologist") ?? -1;
+                _ranksThisLoad = true;
+            }
+            // Location is always written after the Rank line, so a waiting card is never held for good.
+            if (!backfill && _startPending is { } start && (_ranksThisLoad || evt == "Location"))
+            {
+                _startPending = null;
+                SessionEvent?.Invoke($"{start.Head}|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}|{start.Group}");
             }
             if (evt == "FSDJump") { _sessionJumps++; _sessionLy += obj.Value<double?>("JumpDist") ?? 0; }
             // Flight-log tallies: each body counted once however often the game repeats its Scan.
@@ -4863,7 +4874,11 @@ namespace EliteBioRadar
                     string sShip = Clean(ShipDisplayName(obj)).ToUpperInvariant(), sIdent = Clean(ShipIdentLookup.Uncensor(_journalDir, CurrentShipId, obj.Value<string>("ShipIdent") ?? "")).ToUpperInvariant();
                     string sCmdr = Clean(obj.Value<string>("Commander") ?? "");
                     if (sCmdr.Length > 0)
-                        SessionEvent?.Invoke($"START|CMDR {sCmdr}|{(sShip + " " + sIdent).Trim()}{(sMode == "GROUP" && sGroup.Length > 0 ? "  " + sGroup : "")}|{sMode}|{obj.Value<long?>("Credits") ?? 0}|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}|{sGroup}");
+                    {
+                        string head = $"START|CMDR {sCmdr}|{(sShip + " " + sIdent).Trim()}{(sMode == "GROUP" && sGroup.Length > 0 ? "  " + sGroup : "")}|{sMode}|{obj.Value<long?>("Credits") ?? 0}";
+                        if (_ranksThisLoad) SessionEvent?.Invoke($"{head}|{_sessionRanks[0]}|{_sessionRanks[1]}|{_sessionRanks[2]}|{_sessionRanks[3]}|{sGroup}");
+                        else _startPending = (head, sGroup);
+                    }
                 }
             }
             if (!backfill && evt == "Shutdown" && _sessionStart > DateTime.MinValue)
