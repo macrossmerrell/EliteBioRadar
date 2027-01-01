@@ -1149,6 +1149,7 @@ namespace EliteBioRadar
         private bool IsNotable(BodyScanDetail b, (double innerAU, double outerAU)? hz)
         {
             if (b.IsBelt) return true; // belts always get a full card — there's rarely more than one or two
+            if (RareAtmosphere(b) != null) return true;
             if (b.BioSignalCount > 0 || b.GeoSignalCount > 0 || b.MiningSignalCount > 0) return true;
             if (string.Equals(b.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase)) return true;
             if (HighValueClasses.Contains(b.PlanetClass)) return true;
@@ -1343,6 +1344,41 @@ namespace EliteBioRadar
             return stack;
         }
 
+        // Atmospheres that are rare on a body you can land on; such a body gets a pink outline, a banner and a chip, and always has a card.
+        private static readonly SolidColorBrush RareColor = new(Color.FromRgb(0xff, 0x7a, 0xd9));
+        private static readonly SolidColorBrush RareInk = new(Color.FromRgb(0x1a, 0x05, 0x15));
+
+        private static string? RareAtmosphere(BodyScanDetail b)
+        {
+            if (!b.Landable) return null;
+            return (b.AtmosphereType ?? "") switch
+            {
+                "Ammonia" or "AmmoniaRich" => "ammonia",
+                "SilicateVapour" => "silicate vapour",
+                "Water" => "water",
+                "WaterRich" => "water rich",
+                _ => null,
+            };
+        }
+
+        // Puts the "RARE ATMOSPHERE" banner across the top of a card or moon row; the outline's own padding moves inside, under the banner.
+        private static void AddRareBanner(Border card, UIElement content)
+        {
+            card.Child = null;   // an element can only sit in one parent
+            var body = new Border { Padding = card.Padding, Child = content };
+            var stack = new StackPanel();
+            stack.Children.Add(new Border
+            {
+                Background = RareColor, Padding = new Thickness(8, 2, 8, 2),
+                Child = new TextBlock { Text = "RARE ATMOSPHERE", Foreground = RareInk, FontWeight = FontWeights.Bold, FontSize = 10.5 },
+            });
+            stack.Children.Add(body);
+            card.Padding = new Thickness(0);
+            card.BorderBrush = RareColor;
+            card.BorderThickness = new Thickness(1.5);
+            card.Child = stack;
+        }
+
         private UIElement BuildCard(BodyScanDetail b, (double innerAU, double outerAU)? hz, int beltNumber = 0)
         {
             if (b.IsBelt) return BuildBeltCard(b, beltNumber);
@@ -1426,6 +1462,7 @@ namespace EliteBioRadar
 
             // chips
             var chips = new WrapPanel { Margin = new Thickness(0, 7, 0, 0) };
+            if (RareAtmosphere(b) is { } rare) chips.Children.Add(Chip(rare + " atmosphere", RareColor, null));
             if (inHz) chips.Children.Add(Chip("habitable zone", HzColor, null));
             if (terraformable) chips.Children.Add(Chip("terraformable", TerraColor, TerraFill));
             if (HighValueClasses.Contains(b.PlanetClass)) chips.Children.Add(Chip("high value", ValueColor, null));
@@ -1472,6 +1509,7 @@ namespace EliteBioRadar
             }
 
             card.Child = col;
+            if (RareAtmosphere(b) != null) AddRareBanner(card, col);
             return MakeDetailClickable(card, b);
         }
 
@@ -1612,6 +1650,12 @@ namespace EliteBioRadar
             // instead of running across the card the way the full card's do.
             var sigRow = BuildSignalIconRow(m, 22);
             if (sigRow != null) outer.Children.Add(sigRow);
+            if (RareAtmosphere(m) is { } moonRare)
+            {
+                var rareChips = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+                rareChips.Children.Add(Chip(moonRare + " atmosphere", RareColor, null));
+                outer.Children.Add(rareChips);
+            }
 
             // Same ring-class chip as the full card, in this row's own compact chip-row style —
             // one per distinct real ring class present.
@@ -1629,6 +1673,7 @@ namespace EliteBioRadar
             if (moonMats != null) outer.Children.Add(moonMats);
 
             row.Child = outer;
+            if (RareAtmosphere(m) != null) AddRareBanner(row, outer);
             return MakeDetailClickable(row, m);
         }
 
