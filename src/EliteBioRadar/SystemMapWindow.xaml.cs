@@ -286,6 +286,7 @@ namespace EliteBioRadar
             public BodyScanDetail? Detail;
             public BodyScanDetail? Orbit;          // the orbital elements in use (the body's own, the ScanBaryCentre's, or an estimate)
             public Node? Parent;
+            public Basis Frame = Basis.Identity;  // this orbit's own axes in system space; the orbits of its children are given inside it
             public readonly List<Node> Kids = new();
             public string Label = "";
             public Color Colour;
@@ -306,6 +307,14 @@ namespace EliteBioRadar
             public static Vec operator -(Vec a, Vec b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
             public static Vec operator *(Vec a, double s) => new(a.X * s, a.Y * s, a.Z * s);
             public double Len => Math.Sqrt(X * X + Y * Y + Z * Z);
+        }
+
+        // Three axis vectors: a rotation. Identity at a root.
+        public struct Basis
+        {
+            public Vec X, Y, Z;
+            public static Basis Identity => new() { X = new Vec(1, 0, 0), Y = new Vec(0, 1, 0), Z = new Vec(0, 0, 1) };
+            public Vec Apply(Vec v) => X * v.X + Y * v.Y + Z * v.Z;
         }
 
         private const double LightSecond = 299792458.0;
@@ -483,6 +492,7 @@ namespace EliteBioRadar
             }
             static bool HasStar(Node x) => x.IsStar || x.Kids.Any(HasStar);
             foreach (var n in _nodes) n.StarLevel = !n.IsRoot && !n.MoonLevel && n.Parent != null && HasStar(n);
+            foreach (var r in _roots) ComputeFrames(r, Basis.Identity);
             ComputeReferencePlane();
             ComputeBoosts();
             _extent = ComputeExtent();
@@ -511,6 +521,33 @@ namespace EliteBioRadar
             double mass = ParentMass(n.Parent);
             if (est.SemiMajorAxis > 0) est.OrbitalPeriod = 2 * Math.PI * Math.Sqrt(Math.Pow(est.SemiMajorAxis, 3) / (GMsun * mass));
             return est;
+        }
+
+        // The journal gives each orbit relative to its parent's orbit, so the rotations nest: a child is turned by every orbit above it. An
+        // estimated orbit is a guess, so it adds no turn of its own.
+        private static void ComputeFrames(Node n, Basis parent)
+        {
+            n.Frame = parent;
+            if (!n.IsRoot && !n.Approximate && n.Orbit != null)
+            {
+                var r = Rotation(n.Orbit);
+                n.Frame = new Basis { X = parent.Apply(r.X), Y = parent.Apply(r.Y), Z = parent.Apply(r.Z) };
+            }
+            foreach (var k in n.Kids) ComputeFrames(k, n.Frame);
+        }
+
+        // An orbit's axes inside its parent's. The journal's periapsis and ascending node turn the other way to the textbook angles (checked
+        // against DistanceFromArrivalLS across the player's journals).
+        private static Basis Rotation(BodyScanDetail o)
+        {
+            double w = -Rad(o.Periapsis), i = Rad(o.OrbitalInclination), W = -Rad(o.AscendingNode);
+            double cw = Math.Cos(w), sw = Math.Sin(w), ci = Math.Cos(i), si = Math.Sin(i), cW = Math.Cos(W), sW = Math.Sin(W);
+            return new Basis
+            {
+                X = new Vec(cW * cw - sW * sw * ci, sW * cw + cW * sw * ci, sw * si),
+                Y = new Vec(-cW * sw - sW * cw * ci, -sW * sw + cW * cw * ci, cw * si),
+                Z = new Vec(sW * si, -cW * si, ci),
+            };
         }
 
         private static double ParentMass(Node? p)
@@ -689,12 +726,9 @@ namespace EliteBioRadar
             double r = Math.Sqrt(x * x + y * y);
             double s = trueScale ? 1 : Shown(r, n) / r;
             x *= s; y *= s;
-            double w = Rad(o.Periapsis), i = Rad(o.OrbitalInclination), W = Rad(o.AscendingNode);
-            double cw = Math.Cos(w), sw = Math.Sin(w), ci = Math.Cos(i), si = Math.Sin(i), cW = Math.Cos(W), sW = Math.Sin(W);
-            return new Vec(
-                (cW * cw - sW * sw * ci) * x + (-cW * sw - sW * cw * ci) * y,
-                (sW * cw + cW * sw * ci) * x + (-sW * sw + cW * cw * ci) * y,
-                (sw * si) * x + (cw * si) * y);
+            var own = Rotation(o);
+            var local = own.X * x + own.Y * y;
+            return n.Parent != null ? n.Parent.Frame.Apply(local) : local;
         }
 
         private static double EccentricAnomaly(BodyScanDetail o, DateTime t)
@@ -718,8 +752,7 @@ namespace EliteBioRadar
             foreach (var n in _nodes)
             {
                 if (n.MoonLevel || n.Approximate || n.Orbit == null || n.Orbit.SemiMajorAxis <= 0) continue;
-                double i = Rad(n.Orbit.OrbitalInclination), W = Rad(n.Orbit.AscendingNode);
-                var v = new Vec(Math.Sin(i) * Math.Sin(W), -Math.Sin(i) * Math.Cos(W), Math.Cos(i));
+                var v = n.Frame.Z;                 // the orbit plane's normal
                 first ??= v;
                 if (v.X * first.Value.X + v.Y * first.Value.Y + v.Z * first.Value.Z < 0) v = v * -1;
                 nx += v.X; ny += v.Y; nz += v.Z;
