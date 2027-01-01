@@ -3109,6 +3109,8 @@ namespace EliteBioRadar
                         BackfillJournal(latest);
                         Log.Write($"JournalLoop: backfill done, {ScannedOrganisms.Count} organisms loaded");
                         RestoreShipPosition(latest);
+                        foreach (var past in SafeReadAllLines(latest))
+                            if (TryParse(past) is { } o) NoteVisit(o.Value<string>("event") ?? "", o);
 
                         // Set the live-tail position to end-of-file HERE, right after
                         // BackfillJournal's own read of `latest` — not after the slower work
@@ -3194,6 +3196,26 @@ namespace EliteBioRadar
 
                 Thread.Sleep(500);
             }
+        }
+
+        // The last planet or moon visited or mapped since arriving in this system ("" after a jump). The journal gives no position in space,
+        // so the exploration route is planned from here.
+        public string LastVisitedBody { get; private set; } = "";
+
+        private void NoteVisit(string evt, JObject obj)
+        {
+            string body;
+            bool planet = string.Equals(obj.Value<string>("BodyType"), "Planet", StringComparison.OrdinalIgnoreCase);
+            switch (evt)
+            {
+                case "FSDJump": case "CarrierJump": LastVisitedBody = ""; return;
+                case "Location": LastVisitedBody = planet ? obj.Value<string>("Body") ?? "" : ""; return;
+                case "ApproachBody": case "Touchdown": body = obj.Value<string>("Body") ?? ""; break;
+                case "SupercruiseExit": body = planet ? obj.Value<string>("Body") ?? "" : ""; break;
+                case "SAAScanComplete": body = obj.Value<string>("BodyName") ?? ""; break;
+                default: return;
+            }
+            if (body.Length > 0 && !body.EndsWith(" Ring", StringComparison.OrdinalIgnoreCase)) LastVisitedBody = body;
         }
 
         // The ship may have been recalled, moved or sent away while the app was closed: the journal's last word on this body
@@ -4284,6 +4306,7 @@ namespace EliteBioRadar
             // MaterialInventory.BuildAsync replays history at startup.
             if (!backfill) MaterialInventory.Apply(evt, obj);
             if (!backfill) ShipEvents.ObserveJournal(evt, obj);
+            NoteVisit(evt, obj);
 
             // Moments that rearrange the HUD flags by themselves (see the context check in ReadStatus); the journal line can arrive before or after the Status.json change.
             if (!backfill && evt is "Disembark" or "Embark" or "LaunchSRV" or "DockSRV" or "LaunchFighter" or "DockFighter" or "VehicleSwitch" or "SupercruiseEntry" or "SupercruiseExit" or "FSDJump" or "StartJump" or "LoadGame" or "Resurrect")

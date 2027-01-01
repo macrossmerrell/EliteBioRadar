@@ -97,8 +97,9 @@ namespace EliteBioRadar
                 });
             }
 
-            // Start where the commander is (a moon counts as its planet), else at the star you arrive at.
-            var here = bodies.FirstOrDefault(b => string.Equals(b.BodyName, _watcher.CurrentBody, StringComparison.OrdinalIgnoreCase));
+            // Start at the last planet visited or mapped here (a moon counts as its planet), else at the star you arrive at.
+            BodyScanDetail? Named(string name) => bodies.FirstOrDefault(b => string.Equals(b.BodyName, name, StringComparison.OrdinalIgnoreCase));
+            var here = Named(_watcher.LastVisitedBody) ?? Named(_watcher.CurrentBody);
             var arrival = bodies.Where(b => b.IsStar && b.BodyID >= 0).OrderBy(b => b.DistanceFromArrivalLS).FirstOrDefault();
             var from = here ?? arrival;
             var at = from != null && from.BodyID >= 0 ? _routeOrbits.PositionOf(from.BodyID, now) : new OrreryView.Vec(0, 0, 0);
