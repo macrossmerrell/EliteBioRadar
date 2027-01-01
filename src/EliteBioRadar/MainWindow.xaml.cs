@@ -354,9 +354,10 @@ namespace EliteBioRadar
                     _ = MaterialInventory.BuildAsync(journalDir);
 
                     var reopen = AppSettings.Load();
-                    Log.Write($"Reopen check: ScanLogWasOpen={reopen.ScanLogWasOpen} SystemScanWasOpen={reopen.SystemScanWasOpen}");
+                    Log.Write($"Reopen check: ScanLogWasOpen={reopen.ScanLogWasOpen} SystemScanWasOpen={reopen.SystemScanWasOpen} SystemMapWasOpen={reopen.SystemMapWasOpen}");
                     if (reopen.ScanLogWasOpen)    OpenScanLogWindow();
                     if (reopen.SystemScanWasOpen) OpenSystemScanWindow();
+                    if (reopen.SystemMapWasOpen)  OpenSystemMapWindow();
                     if (reopen.SystemNotificationsWasOpen) OpenSystemNotificationsWindow();
 
                     // Quiet EDSM catch-up — no-ops instantly if EDSM isn't enabled (checked
@@ -4537,21 +4538,35 @@ namespace EliteBioRadar
 
         private SystemMapWindow? _systemMapWindow;
 
-        private void BtnSystemMap_Click(object sender, RoutedEventArgs e)
+        private void BtnSystemMap_Click(object sender, RoutedEventArgs e) => OpenSystemMapWindow();
+
+        private void OpenSystemMapWindow()
         {
             if (_watcher == null) return;
             if (_systemMapWindow != null) { _systemMapWindow.Activate(); return; }
             try
             {
                 _systemMapWindow = new SystemMapWindow(_watcher) { Owner = this };
-                _systemMapWindow.Closed += (_, __) => _systemMapWindow = null;
+                _systemMapWindow.Closed += (_, __) =>
+                {
+                    _systemMapWindow = null;
+                    if (_appShuttingDown) return;   // stays flagged, so it reopens next launch
+                    var s = AppSettings.Load();
+                    s.SystemMapWasOpen = false;
+                    AppSettings.Save(s);
+                };
                 _systemMapWindow.Show();
             }
             catch (Exception ex)
             {
-                Log.Write($"BtnSystemMap_Click EXCEPTION: {ex}");
+                Log.Write($"OpenSystemMapWindow EXCEPTION: {ex}");
                 _systemMapWindow = null;
+                return;
             }
+
+            var settings = AppSettings.Load();
+            settings.SystemMapWasOpen = true;
+            AppSettings.Save(settings);
         }
 
         private SystemScanWindow? _systemScanWindow;

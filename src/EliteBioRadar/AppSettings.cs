@@ -85,6 +85,7 @@ namespace EliteBioRadar
         // matching how a user would expect "remember what was open" to behave.
         public bool    ScanLogWasOpen     { get; set; } = false;
         public bool    SystemScanWasOpen  { get; set; } = false;
+        public bool    SystemMapWasOpen   { get; set; } = false;
 
         // System Notifications window (the second place animations can play) - same remember-and-reopen convention.
         public double? SystemNotificationsLeft   { get; set; } = null;
