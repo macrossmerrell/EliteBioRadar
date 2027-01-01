@@ -404,7 +404,7 @@ namespace EliteBioRadar
                 .GroupBy(b => b.BodyID).ToDictionary(g => g.Key, g => g.First());
 
             rootStack.Children.Add(BuildSummary(bodies, systemName));
-            BuildRoute(bodies, byId);   // before the cards: they show their step numbers
+            BuildRoute(bodies);        // before the cards: they show their step numbers
             if (BuildRouteLine() is { } routeLine) rootStack.Children.Add(routeLine);
 
             var stars = bodies.Where(b => b.IsStar).OrderBy(b => b.BodyID).ToList();
@@ -566,12 +566,9 @@ namespace EliteBioRadar
 
         // A star sitting where a planet would ("3", with its own "3 a", "3 b" ...): it is listed among the numbered bodies of the star it
         // orbits, not given a section of its own, and the bodies round it are shown as its moons (their Parents name a Star, not a Planet).
-        private bool IsSubStar(BodyScanDetail s, Dictionary<int, BodyScanDetail> byId) =>
-            s.IsStar && s.ParentBodyID >= 0 && byId.TryGetValue(s.ParentBodyID, out var p) && p.IsStar
-            && MainWindow.IsNumberedBody(s.BodyName, _watcher.StarSystem);
+        private bool IsSubStar(BodyScanDetail s, Dictionary<int, BodyScanDetail> byId) => ExplorationRoute.IsSubStar(s, byId, _watcher.StarSystem);
 
-        private bool IsSatellite(BodyScanDetail b, Dictionary<int, BodyScanDetail> byId) =>
-            b.IsMoon || (!b.IsStar && byId.TryGetValue(b.ParentBodyID, out var p) && IsSubStar(p, byId));
+        private bool IsSatellite(BodyScanDetail b, Dictionary<int, BodyScanDetail> byId) => ExplorationRoute.IsSatellite(b, byId, _watcher.StarSystem);
 
         // Walks a moon's ParentBodyID chain up through any intermediate moons (a moon can
         // itself have a moon) until it reaches a top-level planet, then returns THAT planet's
@@ -1147,23 +1144,7 @@ namespace EliteBioRadar
         // "CD 1" tied on the same number and interleaved based on scan-arrival order instead of
         // staying grouped. Sorting on the PREFIX first (everything before the number token) keeps
         // each group's own members contiguous; the number/letter only break ties within one group.
-        private (string prefix, int num, int letter) BodyOrderKey(BodyScanDetail b)
-        {
-            var shortName = EliteWatcherService.GetShortBodyName(b.BodyName, _watcher.StarSystem);
-            var parts = shortName.Split(' ');
-            int num = int.MaxValue, numIdx = -1;
-            for (int i = 0; i < parts.Length; i++)
-                if (int.TryParse(parts[i], out var n)) { num = n; numIdx = i; break; }
-
-            string prefix = numIdx > 0 ? string.Join(" ", parts.Take(numIdx)) : "";
-
-            int letter = 0;
-            if (numIdx >= 0 && numIdx == parts.Length - 2 && parts[^1].Length > 0 && parts[^1].All(char.IsLetter))
-                foreach (var ch in parts[^1].ToLowerInvariant())
-                    letter = letter * 26 + (ch - 'a' + 1);
-
-            return (prefix, num, letter);
-        }
+        private (string prefix, int num, int letter) BodyOrderKey(BodyScanDetail b) => ExplorationRoute.OrderKey(b, _watcher.StarSystem);
 
         private bool IsNotable(BodyScanDetail b, (double innerAU, double outerAU)? hz)
         {

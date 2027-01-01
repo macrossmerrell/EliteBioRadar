@@ -60,6 +60,7 @@ namespace EliteBioRadar
         public bool    SystemScanHideFullMaterials { get; set; } = false;
         public bool    SystemScanHideRouteLine  { get; set; } = false;   // exploration order: the line under the summary
         public bool    SystemScanHideRouteSteps { get; set; } = false;   // and the step numbers on the cards
+        public int SystemMapRouteMode { get; set; } = 0;   // 0 off, 1 next stop, 2 full route
 
         // System Map (orrery) window placement.
         public double? SystemMapLeft   { get; set; } = null;

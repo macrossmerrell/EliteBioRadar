@@ -14,17 +14,7 @@ namespace EliteBioRadar
     {
         private bool _hideRouteLine, _hideRouteSteps, _routeExpanded;
 
-        private sealed class RouteStop
-        {
-            public BodyScanDetail Body = null!;
-            public string Section = "";     // the name's star letters ("A", "AB"); empty when the system has no letters
-            public string Label = "";       // the number within the section
-            public bool Done;               // already mapped
-            public int Step;                // 1.. in flying order; 0 when done
-            public OrreryView.Vec Pos;
-        }
-
-        private List<RouteStop> _route = new();                                   // done ones first, then in flying order
+        private List<ExplorationRoute.Stop> _route = new();                                   // done ones first, then in flying order
         private readonly Dictionary<string, int> _routeSteps = new(StringComparer.OrdinalIgnoreCase);
         private HashSet<int> _moonWorthIds = new();                               // planets with a moon worth a visit
         private OrreryView? _routeOrbits;                                         // used only for its orbit maths, never shown
@@ -51,139 +41,25 @@ namespace EliteBioRadar
             btnToggleRouteSteps.Content = _hideRouteSteps ? "Show Steps" : "Hide Steps";
         }
 
-        private bool IsDone(BodyScanDetail b) => b.IsMapped || (DiscoveryIndex.IsReady && DiscoveryIndex.IsMappedByMe(b.BodyName));
-
-        private bool IsWorthMapping(BodyScanDetail b) =>
+        internal static bool IsWorthMapping(BodyScanDetail b) =>
             b.BioSignalCount > 0 || HighValueClasses.Contains(b.PlanetClass) ||
             string.Equals(b.TerraformState, "Terraformable", StringComparison.OrdinalIgnoreCase) ||
             ScanValueEstimator.EstimateIfMapped(b) >= HighValueThreshold;
 
-        private void BuildRoute(List<BodyScanDetail> bodies, Dictionary<int, BodyScanDetail> byId)
+        private void BuildRoute(List<BodyScanDetail> bodies)
         {
-            _route = new List<RouteStop>();
+            _route = new List<ExplorationRoute.Stop>();
             _routeSteps.Clear();
             _moonWorthIds = new HashSet<int>();
             if (_hideRouteLine && _hideRouteSteps) return;
 
-            var planets = bodies.Where(b => !b.IsStar && !b.IsBelt && b.BodyID >= 0 && !IsSatellite(b, byId)).ToList();
-            if (planets.Count == 0) return;
-
-            // A moon worth a visit marks its planet, however deep the moon sits.
-            foreach (var moon in bodies.Where(b => !b.IsStar && !b.IsBelt && IsSatellite(b, byId)))
-            {
-                if (IsDone(moon) || !IsWorthMapping(moon)) continue;
-                var top = moon;
-                for (int guard = 0; guard < 8 && IsSatellite(top, byId) && byId.TryGetValue(top.ParentBodyID, out var up); guard++) top = up;
-                _moonWorthIds.Add(top.BodyID);
-            }
-
             if (_routeOrbits == null) { _routeOrbits = new OrreryView(); _routeOrbits.Stop(); }
             var system = _watcher.StarSystem;
             _routeOrbits.SetSystem(system, bodies.Where(b => b.BodyID >= 0).ToList(), _watcher.GetBaryCentreOrbits(system));
-            var now = DateTime.UtcNow;
-
-            var stops = new List<RouteStop>();
-            foreach (var b in planets.OrderBy(BodyOrderKey))
-            {
-                var shortName = EliteWatcherService.GetShortBodyName(b.BodyName, system).ToUpperInvariant();
-                var prefix = BodyOrderKey(b).prefix.ToUpperInvariant();
-                stops.Add(new RouteStop
-                {
-                    Body = b,
-                    Section = prefix,
-                    Label = prefix.Length > 0 && shortName.StartsWith(prefix + " ", StringComparison.Ordinal) ? shortName.Substring(prefix.Length + 1) : shortName,
-                    Done = IsDone(b),
-                    Pos = _routeOrbits.PositionOf(b.BodyID, now),
-                });
-            }
-
-            // Start at the last planet visited or mapped here (a moon counts as its planet), else at the star you arrive at.
-            BodyScanDetail? Named(string name) => bodies.FirstOrDefault(b => string.Equals(b.BodyName, name, StringComparison.OrdinalIgnoreCase));
-            var here = Named(_watcher.LastVisitedBody) ?? Named(_watcher.CurrentBody);
-            var arrival = bodies.Where(b => b.IsStar && b.BodyID >= 0).OrderBy(b => b.DistanceFromArrivalLS).FirstOrDefault();
-            var from = here ?? arrival;
-            var at = from != null && from.BodyID >= 0 ? _routeOrbits.PositionOf(from.BodyID, now) : new OrreryView.Vec(0, 0, 0);
-
-            // Nearest star group first, each group flown completely before the next.
-            var left = stops.Where(s => !s.Done).GroupBy(s => s.Section).Select(g => g.ToList()).ToList();
-            var ordered = new List<RouteStop>();
-            while (left.Count > 0)
-            {
-                var group = left.OrderBy(g => g.Min(s => (s.Pos - at).Len)).First();
-                left.Remove(group);
-                var path = ShortestPath(at, group);
-                ordered.AddRange(path);
-                at = path[^1].Pos;
-            }
-            for (int i = 0; i < ordered.Count; i++)
-            {
-                ordered[i].Step = i + 1;
-                _routeSteps[ordered[i].Body.BodyName] = i + 1;
-            }
-            _route = stops.Where(s => s.Done).Concat(ordered).ToList();
-        }
-
-        // The shortest one-way path from `start` through every stop: exact up to 12 stops, else nearest-neighbour then 2-opt.
-        private static List<RouteStop> ShortestPath(OrreryView.Vec start, List<RouteStop> stops)
-        {
-            int n = stops.Count;
-            if (n <= 1) return stops.ToList();
-            double Dist(int a, int b) => ((a < 0 ? start : stops[a].Pos) - stops[b].Pos).Len;
-
-            if (n <= 12)
-            {
-                var best = new double[1 << n, n];
-                var back = new int[1 << n, n];
-                for (int m = 1; m < 1 << n; m++)
-                    for (int last = 0; last < n; last++)
-                    {
-                        if ((m & (1 << last)) == 0) continue;
-                        int rest = m & ~(1 << last);
-                        if (rest == 0) { best[m, last] = Dist(-1, last); back[m, last] = -1; continue; }
-                        best[m, last] = double.MaxValue;
-                        for (int prev = 0; prev < n; prev++)
-                        {
-                            if ((rest & (1 << prev)) == 0) continue;
-                            double d = best[rest, prev] + Dist(prev, last);
-                            if (d < best[m, last]) { best[m, last] = d; back[m, last] = prev; }
-                        }
-                    }
-                int end = 0, mask = (1 << n) - 1;
-                for (int i = 1; i < n; i++) if (best[mask, i] < best[mask, end]) end = i;
-                var path = new List<RouteStop>();
-                while (end >= 0) { path.Add(stops[end]); int prev = back[mask, end]; mask &= ~(1 << end); end = prev; }
-                path.Reverse();
-                return path;
-            }
-
-            var order = new List<int>();
-            var remaining = Enumerable.Range(0, n).ToList();
-            for (int cur = -1; remaining.Count > 0;)
-            {
-                cur = remaining.OrderBy(i => Dist(cur, i)).First();
-                order.Add(cur);
-                remaining.Remove(cur);
-            }
-            double Length()
-            {
-                double total = Dist(-1, order[0]);
-                for (int i = 1; i < order.Count; i++) total += Dist(order[i - 1], order[i]);
-                return total;
-            }
-            double shortest = Length();
-            for (bool improved = true; improved;)
-            {
-                improved = false;
-                for (int i = 0; i < n - 1; i++)
-                    for (int j = i + 1; j < n; j++)
-                    {
-                        order.Reverse(i, j - i + 1);
-                        double len = Length();
-                        if (len < shortest * (1 - 1e-9)) { shortest = len; improved = true; }
-                        else order.Reverse(i, j - i + 1);
-                    }
-            }
-            return order.Select(i => stops[i]).ToList();
+            var plan = ExplorationRoute.Build(_watcher, system, bodies, _routeOrbits, IsWorthMapping);
+            _route = plan.Stops;
+            _moonWorthIds = plan.MoonWorthIds;
+            foreach (var s in _route.Where(s => !s.Done)) _routeSteps[s.Body.BodyName] = s.Step;
         }
 
         // ---------------------------------------------------------------
@@ -195,7 +71,7 @@ namespace EliteBioRadar
             var ahead = _route.Where(s => !s.Done).ToList();
 
             var text = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            text.Inlines.Add(new Run("ROUTE  ") { Foreground = Accent, FontWeight = FontWeights.Bold });
+            text.Inlines.Add(new Run("SUGGESTED ROUTE  ") { Foreground = Accent, FontWeight = FontWeights.Bold });
             if (ahead.Count == 0) text.Inlines.Add(new Run("every planet mapped ✓") { Foreground = TextMid });
             else
             {
@@ -242,7 +118,7 @@ namespace EliteBioRadar
                 }
                 panel.Children.Add(new TextBlock
                 {
-                    Text = "gold: worth mapping   ✓ mapped   green dot: a moon worth a visit", Foreground = TextDim, FontSize = 10.5,
+                    Text = "Gold: high value   ✓ mapped   Green dot: high value moon", Foreground = TextDim, FontSize = 10.5,
                     Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap,
                 });
             }
@@ -254,7 +130,7 @@ namespace EliteBioRadar
             };
         }
 
-        private UIElement RouteChip(RouteStop s)
+        private UIElement RouteChip(ExplorationRoute.Stop s)
         {
             bool next = s.Step == 1, worth = !s.Done && IsWorthMapping(s.Body), moon = _moonWorthIds.Contains(s.Body.BodyID);
             var inner = new TextBlock
@@ -279,7 +155,7 @@ namespace EliteBioRadar
                 });
             grid.ToolTip = $"{EliteWatcherService.GetShortBodyName(s.Body.BodyName, _watcher.StarSystem)} · {FormatClass(s.Body)} · {s.Body.DistanceFromArrivalLS:N0} ls from arrival" +
                            (s.Done ? " · mapped" : $" · ≈ {PayoutData.FormatCredits((long)ScanValueEstimator.EstimateIfMapped(s.Body))} mapped") +
-                           (moon ? " · has a moon worth a visit" : "");
+                           (moon ? " · has a high value moon" : "");
             return MakeDetailClickable(grid, s.Body);
         }
 

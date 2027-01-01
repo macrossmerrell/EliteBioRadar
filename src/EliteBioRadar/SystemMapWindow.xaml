@@ -31,28 +31,43 @@
 
         <Border Grid.Row="0" Background="{DynamicResource Tm_0A1220}" BorderBrush="{DynamicResource Tm_185FA5}"
                 BorderThickness="0,0,0,1" Padding="14,10,10,10">
-            <DockPanel>
-                <Button x:Name="btnFit" DockPanel.Dock="Right" Content="Fit" Style="{StaticResource MapButton}" Margin="0"
-                        ToolTip="Show the whole system again" Click="BtnFit_Click"/>
-                <Button x:Name="btnSpread" DockPanel.Dock="Right" Content="Spread: log" Style="{StaticResource MapButton}" Margin="0,0,10,0"
-                        ToolTip="How much distances are squeezed: log (most) to 3 (closest to real spacing). Click to cycle." Click="BtnSpread_Click"/>
-                <Button x:Name="btnNow" DockPanel.Dock="Right" Content="Now" Style="{StaticResource MapButton}" Margin="0,0,10,0"
-                        ToolTip="Back to live positions" Click="BtnNow_Click"/>
-                <Button x:Name="btnSpeed10d" DockPanel.Dock="Right" Content="10 d/s" Style="{StaticResource MapButton}" Tag="864000" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed1d" DockPanel.Dock="Right" Content="1 d/s" Style="{StaticResource MapButton}" Tag="86400" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed8h" DockPanel.Dock="Right" Content="8 h/s" Style="{StaticResource MapButton}" Tag="28800" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed4h" DockPanel.Dock="Right" Content="4 h/s" Style="{StaticResource MapButton}" Tag="14400" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed1h" DockPanel.Dock="Right" Content="1 h/s" Style="{StaticResource MapButton}" Tag="3600" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed30m" DockPanel.Dock="Right" Content="30 m/s" Style="{StaticResource MapButton}" Tag="1800" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeed10m" DockPanel.Dock="Right" Content="10 m/s" Style="{StaticResource MapButton}" Tag="600" Click="BtnSpeed_Click"/>
-                <Button x:Name="btnSpeedLive" DockPanel.Dock="Right" Content="Live" Style="{StaticResource MapButton}" Tag="1" Click="BtnSpeed_Click"/>
-                <TextBlock x:Name="txtClock" DockPanel.Dock="Right" Text="" Foreground="{DynamicResource Tm_85B7EB}" FontSize="11"
-                           VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <TextBlock Text="SYSTEM MAP" Foreground="{DynamicResource Tm_B5D4F4}" FontSize="14" FontWeight="Bold"
-                           VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock x:Name="txtSysName" Text="—" Foreground="{DynamicResource Tm_E6F1FB}" FontSize="14" FontWeight="Bold"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            </DockPanel>
+            <!-- Title and tools share a line when both fit, else the tools drop to a second one (LayoutHeader). -->
+            <Grid x:Name="header" SizeChanged="Header_SizeChanged">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel x:Name="headerTitle" Orientation="Horizontal" VerticalAlignment="Center" SizeChanged="Header_SizeChanged">
+                    <TextBlock Text="SYSTEM MAP" Foreground="{DynamicResource Tm_B5D4F4}" FontSize="14" FontWeight="Bold"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="txtSysName" Text="—" Foreground="{DynamicResource Tm_E6F1FB}" FontSize="14" FontWeight="Bold"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                </StackPanel>
+                <WrapPanel x:Name="headerTools" Grid.Column="1" HorizontalAlignment="Right">
+                    <TextBlock x:Name="txtClock" Text="" Foreground="{DynamicResource Tm_85B7EB}" FontSize="11" MinWidth="140"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Button x:Name="btnSpeedLive" Content="Live" Style="{StaticResource MapButton}" Tag="1" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed10m" Content="10 m/s" Style="{StaticResource MapButton}" Tag="600" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed30m" Content="30 m/s" Style="{StaticResource MapButton}" Tag="1800" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed1h" Content="1 h/s" Style="{StaticResource MapButton}" Tag="3600" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed4h" Content="4 h/s" Style="{StaticResource MapButton}" Tag="14400" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed8h" Content="8 h/s" Style="{StaticResource MapButton}" Tag="28800" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed1d" Content="1 d/s" Style="{StaticResource MapButton}" Tag="86400" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnSpeed10d" Content="10 d/s" Style="{StaticResource MapButton}" Tag="864000" Click="BtnSpeed_Click"/>
+                    <Button x:Name="btnNow" Content="Now" Style="{StaticResource MapButton}" Margin="4,0,10,0"
+                            ToolTip="Back to live positions" Click="BtnNow_Click"/>
+                    <Button x:Name="btnRoute" Content="Route: off" Style="{StaticResource MapButton}" Margin="0,0,10,0"
+                            ToolTip="Suggested route: off, the next stop only, or the full route. Click to cycle." Click="BtnRoute_Click"/>
+                    <Button x:Name="btnSpread" Content="Spread: log" Style="{StaticResource MapButton}" Margin="0,0,10,0"
+                            ToolTip="How much distances are squeezed: log (most) to 3 (closest to real spacing). Click to cycle." Click="BtnSpread_Click"/>
+                    <Button x:Name="btnFit" Content="Fit" Style="{StaticResource MapButton}" Margin="0"
+                            ToolTip="Show the whole system again" Click="BtnFit_Click"/>
+                </WrapPanel>
+            </Grid>
         </Border>
 
         <Grid Grid.Row="1" ClipToBounds="True">

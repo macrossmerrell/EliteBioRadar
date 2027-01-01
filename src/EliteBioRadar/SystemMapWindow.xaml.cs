@@ -72,6 +72,8 @@ namespace EliteBioRadar
 
             Rebuild();
             orrery.SpreadLevel = saved.SystemMapSpreadLevel;
+            orrery.RouteMode = Math.Clamp(saved.SystemMapRouteMode, 0, 2);
+            UpdateRouteButton();
             UpdateSpreadButton();
             _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _watchTimer.Tick += (_, __) =>
@@ -103,6 +105,18 @@ namespace EliteBioRadar
             };
         }
 
+        private void Header_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (header == null || headerTitle == null || headerTools == null) return;
+            double need = headerTitle.DesiredSize.Width + headerTools.Children.OfType<FrameworkElement>().Sum(c => c.DesiredSize.Width);
+            bool below = need > header.ActualWidth;
+            if (below == (Grid.GetRow(headerTools) == 1)) return;
+            Grid.SetRow(headerTools, below ? 1 : 0);
+            Grid.SetColumn(headerTools, below ? 0 : 1);
+            Grid.SetColumnSpan(headerTools, below ? 2 : 1);
+            headerTools.Margin = new Thickness(0, below ? 8 : 0, 0, 0);
+        }
+
         private List<BodyScanDetail> SystemBodies()
         {
             var list = _watcher.GetCurrentSystemBodyDetails();
@@ -118,8 +132,8 @@ namespace EliteBioRadar
         {
             string sys = _watcher.StarSystem ?? "";
             var bodies = SystemBodies();
-            return sys + "#" + bodies.Count + "#" + _watcher.GetBaryCentreOrbits(sys).Count + "#" +
-                   string.Join(",", bodies.OrderBy(b => b.BodyID).Select(b => $"{b.BodyID}:{b.BioSignalCount}:{b.GeoSignalCount}:{b.WasFootfalled}"));
+            return sys + "#" + _watcher.LastVisitedBody + "#" + _watcher.CurrentBody + "#" + bodies.Count + "#" + _watcher.GetBaryCentreOrbits(sys).Count + "#" +
+                   string.Join(",", bodies.OrderBy(b => b.BodyID).Select(b => $"{b.BodyID}:{b.BioSignalCount}:{b.GeoSignalCount}:{b.WasFootfalled}:{b.IsMapped}"));
         }
 
         private void Rebuild()
@@ -130,6 +144,7 @@ namespace EliteBioRadar
             var bodies = SystemBodies();
             orrery.SetSystem(sys, bodies, _watcher.GetBaryCentreOrbits(sys));
             orrery.CurrentBodyName = _watcher.CurrentBody ?? "";
+            PlanRoute(sys, bodies);
             txtEmpty.Visibility = bodies.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowCard();
         }
@@ -158,6 +173,24 @@ namespace EliteBioRadar
         }
 
         private void UpdateSpreadButton() => btnSpread.Content = orrery.SpreadLevel == 0 ? "Spread: log" : $"Spread: {orrery.SpreadLevel}";
+
+        // Route: off, the next stop only, or the whole suggested route; remembered between sessions.
+        private void BtnRoute_Click(object sender, RoutedEventArgs e)
+        {
+            orrery.RouteMode = (orrery.RouteMode + 1) % 3;
+            UpdateRouteButton();
+            var s = AppSettings.Load(); s.SystemMapRouteMode = orrery.RouteMode; AppSettings.Save(s);
+        }
+
+        private void UpdateRouteButton() => btnRoute.Content = orrery.RouteMode switch { 1 => "Route: next", 2 => "Route: full", _ => "Route: off" };
+
+        // The same order as the System Scan window's Suggested Route.
+        private void PlanRoute(string system, List<BodyScanDetail> bodies)
+        {
+            var plan = ExplorationRoute.Build(_watcher, system, bodies, orrery, SystemScanWindow.IsWorthMapping);
+            orrery.RouteFromId = plan.FromId;
+            orrery.RouteIds = plan.Stops.Where(s => !s.Done).Select(s => s.Body.BodyID).ToList();
+        }
 
         private void UpdateSpeedButtons()
         {
@@ -301,6 +334,9 @@ namespace EliteBioRadar
         public string CurrentBodyName { get; set; } = "";
         public event Action? SelectionChanged;
         public event Action? FrameDrawn;
+        public int RouteMode { get; set; }                 // 0 off, 1 next stop, 2 full route
+        public int RouteFromId { get; set; } = -1;         // where the route starts when you are not at a body
+        public List<int> RouteIds { get; set; } = new();   // planets still to map, in flying order
 
         private Point _dragStart;
         private MouseButton? _dragButton;
@@ -881,7 +917,73 @@ namespace EliteBioRadar
                 DrawLabel(dc, n, dpi);
             }
 
+            DrawRoute(dc, dpi);
+
             FrameDrawn?.Invoke();
+        }
+
+        // The suggested route, over the bodies: a moving dashed leg to the next stop; in full mode the later legs and step numbers too.
+        private void DrawRoute(DrawingContext dc, double dpi)
+        {
+            if (RouteMode == 0 || RouteIds.Count == 0) return;
+            var stops = RouteIds.Select(id => _nodes.FirstOrDefault(n => n.Id == id)).Where(n => n != null).Select(n => n!).ToList();
+            if (stops.Count == 0) return;
+            var from = YouNode ?? _nodes.FirstOrDefault(n => n.Id == RouteFromId);
+            var next = stops[0];
+            var col = MapCol;
+
+            // one leg, trimmed clear of both bodies, with an arrow head
+            void Leg(Node a, Node b, bool live)
+            {
+                var v = b.Screen - a.Screen;
+                double len = v.Length;
+                if (len < a.Rpx + b.Rpx + 20) return;
+                v.Normalize();
+                var p1 = a.Screen + v * (a.Rpx + 9);
+                var p2 = b.Screen - v * (b.Rpx + 7);
+                var brush = new SolidColorBrush(Color.FromArgb((byte)(live ? 255 : 120), col.R, col.G, col.B)); brush.Freeze();
+                var pen = new Pen(brush, live ? 2 : 1);
+                if (live) pen.DashStyle = new DashStyle(new double[] { 3, 2 }, -(DateTime.UtcNow.TimeOfDay.TotalSeconds * 8 % 5));
+                dc.DrawLine(pen, p1, p2);
+                var side = new System.Windows.Vector(-v.Y, v.X) * 4;
+                var head = new StreamGeometry();
+                using (var ctx = head.Open())
+                {
+                    ctx.BeginFigure(p2, true, true);
+                    ctx.LineTo(p2 - v * 8 + side, false, false);
+                    ctx.LineTo(p2 - v * 8 - side, false, false);
+                }
+                head.Freeze();
+                dc.DrawGeometry(brush, null, head);
+            }
+
+            if (from != null && from != next) Leg(from, next, true);
+            dc.DrawEllipse(null, MakePen(col, 1.5, 1), next.Screen, next.Rpx + 6, next.Rpx + 6);
+
+            if (RouteMode == 1)
+            {
+                bool approx = false;
+                string dist = "";
+                if (from != null && from != next)
+                {
+                    var t = DateTime.UtcNow;
+                    double ls = (TruePos(next, t, ref approx) - TruePos(from, t, ref approx)).Len / LightSecond;
+                    dist = ls >= 1 ? $" · {ls:N0} Ls" : $" · {ls * 299792.458:N0} km";
+                }
+                var text = Text("NEXT" + dist, col, 11, dpi);
+                dc.DrawText(text, new Point(next.Screen.X - text.Width / 2, next.Screen.Y + next.Rpx + 9));
+                return;
+            }
+
+            for (int i = 1; i < stops.Count; i++) Leg(stops[i - 1], stops[i], false);
+            for (int i = stops.Count - 1; i >= 0; i--)
+            {
+                var at = new Point(stops[i].Screen.X - stops[i].Rpx - 7, stops[i].Screen.Y + stops[i].Rpx + 7);
+                var fill = new SolidColorBrush(i == 0 ? col : C("#05080F")); fill.Freeze();
+                dc.DrawEllipse(fill, MakePen(col, 1, 1), at, 8, 8);
+                var number = Text((i + 1).ToString(CultureInfo.InvariantCulture), i == 0 ? C("#05181b") : col, 11, dpi);
+                dc.DrawText(number, new Point(at.X - number.Width / 2, at.Y - number.Height / 2));
+            }
         }
 
         private void DrawLabel(DrawingContext dc, Node n, double dpi)
