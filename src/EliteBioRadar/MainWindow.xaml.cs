@@ -1182,10 +1182,29 @@ namespace EliteBioRadar
             AddStarHudStats(detail);
         }
 
+        // The Star and Planet tabs draw their globe 25% larger than its scene box, about the box's centre, using the spare room between the
+        // stat columns. Ringed bodies stay at 1: their rings already fill it. Call once the scene is on the canvas, before badges and text.
+        private const double GlobeGrow = 1.25;
+
+        private static double EnlargeGlobe(Canvas canvas, BodyScanDetail detail)
+        {
+            if (detail.Rings.Any(r => !r.Name.Contains("Belt", StringComparison.OrdinalIgnoreCase))) return 1;
+            var group = new Canvas { RenderTransform = new ScaleTransform(GlobeGrow, GlobeGrow, 356, 250) };
+            while (canvas.Children.Count > 1)   // child 0 is the grid background
+            {
+                var child = canvas.Children[1];
+                canvas.Children.RemoveAt(1);
+                group.Children.Add(child);
+            }
+            canvas.Children.Add(group);
+            return GlobeGrow;
+        }
+
         // Shared by RenderStarPanel and RenderNeutronStarPanel — same six stats/positions
         // regardless of which art renders underneath them.
         private void AddStarHudStats(BodyScanDetail detail)
         {
+            EnlargeGlobe(starPanelCanvas, detail);
             double leftX = 164, rightX = 548, rowY = 78;
             const double sectionGap = 34;
 
@@ -1573,6 +1592,8 @@ namespace EliteBioRadar
             });
             }
 
+            EnlargeGlobe(planetPanelCanvas, detail);
+
             // Bio/Geo/Mining/Ring-Mining badges — carried over from the pre-rework layout
             // (dropped by mistake in the first pass of this rework). Mining badge stays a
             // fixed offset from the scene's bottom-right corner (it isn't tied to any specific
@@ -1689,6 +1710,8 @@ namespace EliteBioRadar
                 planetPanelCanvas.Children.Add(img);
             }
 
+            double grow = EnlargeGlobe(planetPanelCanvas, detail);
+
             // Badges anchor to the SPHERE's own actual center/radius, not a fixed offset from
             // the scene box's corner — this scene's sphere doesn't fill nearly as much of its
             // box as the gas-giant scene's does (no rings needing the extra room), so a
@@ -1700,10 +1723,10 @@ namespace EliteBioRadar
             // in the right-hand column alongside Gravity/Atmosphere/Mining — moved to the
             // sphere's right edge, above Mining, so it sits on the same side as its label.
             var (sphereCx, sphereCy, sphereR) = PlanetRenderer.GetTerrainGeometry(sceneW, sceneH, detail);
-            double badgeR = sphereR * 0.92;
+            double badgeR = sphereR * 0.92 * grow;
             Point BadgePos(double angleDeg) => new Point(
                 sceneX + sphereCx + Math.Cos(angleDeg * Math.PI / 180) * badgeR,
-                sceneY + sphereCy + Math.Sin(angleDeg * Math.PI / 180) * badgeR);
+                250 + (sceneY + sphereCy - 250) * grow + Math.Sin(angleDeg * Math.PI / 180) * badgeR);
 
             if (hasMining)
             {
