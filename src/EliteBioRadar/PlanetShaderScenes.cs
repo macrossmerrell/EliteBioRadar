@@ -88,8 +88,8 @@ namespace EliteBioRadar
                         PlanetRenderer.ApplyAtmoStarTint(atmoLook, starK);
                         PlanetRenderer.ApplyAtmoTtsLight(atmoLook, d, starK);
                         PlanetRenderer.ApplyAtmoStarFlux(atmoLook, starFlux);
-                        var e = AtmoWorldShaderEffect.Create(atmoLook, centre, radius);
-                        Clock(e, AtmoWorldShaderEffect.TimeProperty);
+                        System.Windows.Media.Effects.ShaderEffect e = atmoLook.StormStyle ? StormWorldShaderEffect.Create(atmoLook, centre, radius) : AtmoWorldShaderEffect.Create(atmoLook, centre, radius);
+                        Clock(e, atmoLook.StormStyle ? StormWorldShaderEffect.TimeProperty : AtmoWorldShaderEffect.TimeProperty);
                         planet = Host(e);
                     }
                     else if (landable)

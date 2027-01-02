@@ -1734,6 +1734,8 @@ namespace EliteBioRadar
             var look = PickAtmoWorldLook(detail, iconCode);
             // Water, Earth-like and thickly hazed worlds keep their smooth cloud (the game shots the new style came from were dry ground under thin air), and so does a body marked right before it.
             if (look.LandAmt > 0 || look.GlintAmt > 0 || look.HazeAmt >= 0.7 || ConfirmedLooks.RightBefore(detail.BodyName, "2026-12-29T00:00")) look.CloudStyle = 0;
+            // 2027-01-01: icy worlds not marked right before it take the storm style drawn from the shots of AO-G b3-1 C 2 and C 3, OV-L b0 AB 1 and KW-C d2 B 1 a.
+            look.StormStyle = iconCode == "ICY" && look.LandAmt <= 0 && look.GlintAmt <= 0 && look.HazeAmt < 0.7 && look.SmudgeAmt <= 0 && !ConfirmedLooks.RightBefore(detail.BodyName, "2027-01-02T05:00");
             return look;
         }
 
