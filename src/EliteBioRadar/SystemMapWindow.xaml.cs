@@ -286,6 +286,7 @@ namespace EliteBioRadar
             public BodyScanDetail? Detail;
             public BodyScanDetail? Orbit;          // the orbital elements in use (the body's own, the ScanBaryCentre's, or an estimate)
             public Node? Parent;
+            public Basis Plane = Basis.Identity;  // the axes this node's orbit is given in, in system space
             public Basis Frame = Basis.Identity;  // this orbit's own axes in system space; the orbits of its children are given inside it
             public readonly List<Node> Kids = new();
             public string Label = "";
@@ -315,6 +316,7 @@ namespace EliteBioRadar
             public Vec X, Y, Z;
             public static Basis Identity => new() { X = new Vec(1, 0, 0), Y = new Vec(0, 1, 0), Z = new Vec(0, 0, 1) };
             public Vec Apply(Vec v) => X * v.X + Y * v.Y + Z * v.Z;
+            public Basis Then(Basis inner) => new() { X = Apply(inner.X), Y = Apply(inner.Y), Z = Apply(inner.Z) };
         }
 
         private const double LightSecond = 299792458.0;
@@ -523,17 +525,21 @@ namespace EliteBioRadar
             return est;
         }
 
-        // The journal gives each orbit relative to its parent's orbit, so the rotations nest: a child is turned by every orbit above it. An
-        // estimated orbit is a guess, so it adds no turn of its own.
-        private static void ComputeFrames(Node n, Basis parent)
+        // The journal gives each orbit relative to the orbit above it, so the rotations nest. Round a barycentre, the pair that makes it (the
+        // first member and any with its period) sit in the barycentre's own axes, but whatever circles the pair from outside (a planet round two
+        // stars) is given relative to the first member's orbit. An estimated orbit is a guess, so it adds no turn of its own.
+        private static void ComputeFrames(Node n, Basis plane)
         {
-            n.Frame = parent;
-            if (!n.IsRoot && !n.Approximate && n.Orbit != null)
+            n.Plane = n.Frame = plane;
+            if (!n.IsRoot && !n.Approximate && n.Orbit != null) n.Frame = plane.Then(Rotation(n.Orbit));
+
+            var members = n.IsBary ? n.Kids.Where(k => !k.Approximate && k.Orbit != null && k.Orbit.SemiMajorAxis > 0).OrderBy(k => k.Id).ToList() : null;
+            var first = members != null && members.Count >= 3 ? members[0].Orbit : null;
+            foreach (var k in n.Kids)
             {
-                var r = Rotation(n.Orbit);
-                n.Frame = new Basis { X = parent.Apply(r.X), Y = parent.Apply(r.Y), Z = parent.Apply(r.Z) };
+                bool outside = first != null && members!.Contains(k) && Math.Abs(k.Orbit!.OrbitalPeriod - first.OrbitalPeriod) > 1e-4 * Math.Abs(first.OrbitalPeriod);
+                ComputeFrames(k, outside ? n.Frame.Then(Rotation(first!)) : n.Frame);
             }
-            foreach (var k in n.Kids) ComputeFrames(k, n.Frame);
         }
 
         // An orbit's axes inside its parent's. The journal's periapsis and ascending node turn the other way to the textbook angles (checked
@@ -728,7 +734,7 @@ namespace EliteBioRadar
             x *= s; y *= s;
             var own = Rotation(o);
             var local = own.X * x + own.Y * y;
-            return n.Parent != null ? n.Parent.Frame.Apply(local) : local;
+            return n.Plane.Apply(local);
         }
 
         private static double EccentricAnomaly(BodyScanDetail o, DateTime t)
