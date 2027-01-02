@@ -826,7 +826,15 @@ namespace EliteBioRadar
             stack.Children.Add(new TextBlock { Text = value, Foreground = TextBright, FontSize = 14, FontWeight = FontWeights.Bold });
             if (!string.IsNullOrEmpty(sub))
                 stack.Children.Add(new TextBlock { Text = sub, Foreground = TextDim, FontSize = 10.5, Margin = new Thickness(0, 2, 0, 0) });
-            if (extra != null)
+            if (extra is Border { Child: TextBlock label } chip)
+            {
+                // A WrapPanel offers unlimited width, so a long chip ran off a narrow column; placed straight in the stack its text wraps.
+                label.TextWrapping = TextWrapping.Wrap;
+                chip.HorizontalAlignment = HorizontalAlignment.Left;
+                chip.Margin = new Thickness(0, 6, 0, 0);
+                stack.Children.Add(chip);
+            }
+            else if (extra != null)
             {
                 var wrap = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
                 wrap.Children.Add(extra);
