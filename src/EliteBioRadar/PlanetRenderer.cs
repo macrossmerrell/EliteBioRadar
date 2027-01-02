@@ -416,6 +416,7 @@ namespace EliteBioRadar
             ApplyStarTint(l, starK);   // does nothing to a look that already carries the red light
             // To a set brightness, not a share of the starting colour: the shots read about the same whatever the ground (a pale pick was drawn twice too bright).
             double k = Math.Min(1.0, 66.0 / Math.Max(1, (l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0));
+            if (starK < 1300) k *= 0.8;   // the T dwarf shots are dimmer still
             (double, double, double) m = iconCode == "ICY" ? (k, k * 0.77, k * 0.77) : (k, k, k);
             l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Accent = Tinted(l.Accent, m); l.Bright = Tinted(l.Bright, m); l.Ice = Tinted(l.Ice, m);
             if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
@@ -446,7 +447,9 @@ namespace EliteBioRadar
             ApplySeenLook(look, detail.BodyName);
             if (iconCode == "HMC" && !ConfirmedLooks.JudgedBefore(detail.BodyName, StudyFrom)) LeanBrown(look, detail);
             bool coolStar = starK >= MaroonMinK && starK < LowStarTintMaxK;
-            if (coolStar && iconCode is "HMC" or "RBD" or "ICY") AddMaroonLight(look, detail, iconCode, starK);
+            // A T dwarf close by lights high-metal ground the same dim maroon (Scheau Phoe AO-G b3-1 B 1 to B 3, OV-L b0 B 1 and B 2).
+            bool closeDwarf = iconCode == "HMC" && starK >= 1200 && starK < 1300 && starFlux >= 1000;
+            if (closeDwarf || (coolStar && iconCode is "HMC" or "RBD" or "ICY")) AddMaroonLight(look, detail, iconCode, starK);
             ApplyStarTint(look, starK);
             if (detail.LitByTts && starK >= LowStarTintMaxK && !look.GameLit)
             {

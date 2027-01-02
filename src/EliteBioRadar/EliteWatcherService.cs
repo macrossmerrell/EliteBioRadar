@@ -921,7 +921,13 @@ namespace EliteBioRadar
                     double au = Math.Abs(d.DistanceFromArrivalLS - s.DistanceFromArrivalLS) * 299792458.0 / 1.496e11, l = Math.Pow(10, (4.83 - s.AbsoluteMagnitude) / 2.5);
                     return au > 0 && l / (au * au) / (0.011 * Math.Pow(l / 0.48, 0.6)) >= 0.02;
                 });
-                if (realStarReaches) stars.RemoveAll(IsDimDwarf);
+                // A T dwarf keeps the planets close to it (1000 times its full light or more): AO-G b3-1 B 1 to B 3 and OV-L b0 B 1 and B 2 were dim maroon from their own dwarf.
+                bool Close(BodyScanDetail s)
+                {
+                    double au = Math.Abs(d.DistanceFromArrivalLS - s.DistanceFromArrivalLS) * 299792458.0 / 1.496e11, l = Math.Pow(10, (4.83 - s.AbsoluteMagnitude) / 2.5);
+                    return s.AbsoluteMagnitude != 0 && au > 0 && l / (au * au) / (0.011 * Math.Pow(l / 0.48, 0.6)) >= 1000;
+                }
+                if (realStarReaches) stars.RemoveAll(s => IsDimDwarf(s) && !Close(s));
                 if (stars.Count == 0) return (primary?.SurfaceTemperature ?? 0, 0, 0, 0);
 
                 // The star this body really orbits, and its orbit round it (the planet's, for a moon).
