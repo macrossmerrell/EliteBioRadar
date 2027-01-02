@@ -5,7 +5,7 @@ using System.Windows.Media.Effects;
 
 namespace EliteBioRadar
 {
-    // The icy styles of Shaders\IceStyle.fx (LandableWorldLook.Style > 0): veined ice, teal and tan mottling, blended grey patches.
+    // The icy styles of Shaders\IceStyle.fx (LandableWorldLook.Style > 0): veined ice, teal and tan mottling, blended grey patches, torn dark rifts (4-6).
     public sealed class IceStyleShaderEffect : ShaderEffect
     {
         private static readonly PixelShader _shader = new PixelShader

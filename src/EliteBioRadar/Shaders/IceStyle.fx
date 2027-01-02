@@ -41,6 +41,19 @@ float VorEdge(float2 p, float period)
     return sqrt(d2) - sqrt(d1);
 }
 
+// Small bowl craters for the rift styles: one to a cell, lit from the upper left. Returns a brightness offset.
+float Craters(float2 p, float period)
+{
+    float2 ci = floor(p);
+    float2 cw = float2(fmod(ci.x + period * 4.0, period), ci.y);
+    float3 hh = frac(sin(float3(dot(cw, float2(127.1, 311.7)), dot(cw, float2(269.5, 183.3)), dot(cw, float2(419.2, 371.9)))) * 43758.5453);
+    float rad = 0.07 + 0.22 * hh.z * hh.z;
+    float2 d = frac(p) - (0.3 + 0.4 * hh.xy);
+    float k = length(d) / rad;
+    float side = dot(d, float2(0.7, 0.7)) / rad;
+    return step(0.45, hh.x + hh.y * 0.3) * (k < 1.0 ? -side * 0.17 * smoothstep(0.25, 0.9, k) : side * 0.10 * smoothstep(1.35, 1.0, k));
+}
+
 float4 main(float2 uv : TEXCOORD0) : COLOR0
 {
     float2 q = (uv - Center) / Radius;
@@ -87,7 +100,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         base = lerp(base, ColRegion.rgb, a * (1.0 - polar2) * 0.55);
         base = lerp(base, ColAccent.rgb, b * (1.0 - polar2) * 0.40);
     }
-    else
+    else if (Style < 3.5)
     {
         float t1 = smoothstep(0.22, 0.78, n1 + n3 * 0.18);
         float t2 = smoothstep(0.36, 0.70, n2 + n3 * 0.30);
@@ -96,11 +109,40 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         base = lerp(base, ColRegion.rgb, smoothstep(0.48, 0.70, TexE(sq * Wrap(1.6) + 0.13).y + n3 * 0.25) * 0.28);
         base = lerp(base, ColAccent.rgb, smoothstep(0.73, 0.80, TexE(sq * Wrap(4.0) + 0.91).z + n3 * 0.20) * 0.55);
     }
+    if (Style > 3.5)
+    {
+        // Torn dark rifts on smooth ice (2027-01-01 mock-ups, all three picked): 4 open rifts, 5 wider with rust, 6 fine vein clusters.
+        float rusty = step(4.5, Style) * step(Style, 5.5);
+        float fineV = step(5.5, Style);
+        float2 jit = float2(TexE(ps * Wrap(8.0) + Seed * 0.07).x, TexE(ps * Wrap(8.0) + 0.44).y) - 0.5;
+        float2 rq = ps + (sw * 0.30 + jit * 0.04) * (1.0 - polar);
+        float freq = lerp(0.9, 2.0, fineV);
+        float region = TexE(rq * Wrap(1.4) + Seed * 0.31).z;
+        float m = smoothstep(0.40, 0.62, region);
+        float r1 = abs(TexE(rq * Wrap(freq) + Seed * 0.17).x - 0.5);
+        float r2 = abs(TexE(rq * Wrap(freq * 2.2) + Seed * 0.53).y - 0.5);
+        float sw1 = TexE(ps * Wrap(2.6) + Seed * 0.61).z;
+        float wv = lerp(0.050, 0.075, rusty) * (1.0 - 0.25 * fineV) * (0.15 + 2.2 * sw1 * sw1) * (0.10 + m * 1.5);
+        float k = smoothstep(wv, wv * 0.7, r1);
+        k = max(k, smoothstep(wv * 0.65, wv * 0.4, r2) * m);
+        float speck = TexE(rq * Wrap(5.0) + Seed * 0.29).x;
+        k = max(k, smoothstep(0.80, 0.84, speck) * m);
+        base = lerp(ColDark.rgb, ColLight.rgb, smoothstep(0.34, 0.66, n1 + n3 * 0.16));
+        base *= 1.0 + 0.07 * smoothstep(0.55, 0.62, TexE(sq * Wrap(5.0) + 0.37).y);
+        float rust = smoothstep(0.62, 0.70, TexE(rq * Wrap(2.2) + Seed * 0.47).x + n3 * 0.06) * smoothstep(0.35, 0.65, region + 0.05);
+        base = lerp(base, ColAccent.rgb, rust * (rusty + fineV * 0.3) * (1.0 - polar2) * 0.9);
+        base = lerp(base, ColCrack.rgb, smoothstep(wv * 2.6, wv, r1) * m * 0.20 * (1.0 - polar2));
+        float3 deep = ColCrack.rgb * lerp(1.0, 0.6, smoothstep(0.45, 0.62, TexE(ps * Wrap(9.0) + 0.81).z));
+        base = lerp(base, deep, k * (1.0 - polar2));
+        float2 cp2 = ps + sw * 0.02;
+        base *= 1.0 + (Craters(cp2 * 13.0 + Seed, 26.0) + Craters(cp2 * 29.0 + Seed * 2.0, 58.0) * 0.8) * (1.0 - polar);
+        base *= 1.0 + (grain - 0.5) * 0.22;
+    }
     base *= 0.96 + 0.08 * fine2 + 0.05 * (fine - 0.5);
 
     float ndl = dot(P, normalize(float3(-0.3, 0.3, 0.9)));
     float lit = lerp(0.05, 1.0, smoothstep(-0.18, 0.72, ndl));
-    float limb = 0.80 + 0.20 * pow(z, 0.5);
+    float limb = 0.80 + 0.20 * pow(max(z, 0.001), 0.5);
     float edge = 1.0 - smoothstep(0.985, 1.0, r);
     return float4(saturate(base * lit * limb) * edge, edge);
 }

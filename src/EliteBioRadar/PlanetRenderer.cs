@@ -446,6 +446,7 @@ namespace EliteBioRadar
             if (iconCode == "ICY") AddBranchingPatches(look, detail);
             if (studyIce) TrimTan(look, detail);
             if (studyIce) AddShotStyle(look, detail, starFlux);
+            if (iconCode is "ICY" or "RIB") AddRifts(look, detail, starFlux);
             return look;
         }
 
@@ -487,6 +488,23 @@ namespace EliteBioRadar
                 _ => (rgb(98, 74, 62), rgb(52, 44, 40), rgb(74, 76, 62), rgb(118, 110, 96)),        // dark rust
             };
             l.RustAmt = Math.Max(l.RustAmt, 0.4);
+        }
+
+        // Torn dark rifts (2027-01-01, the user's three mock-ups, one per body by name). They replace the old look of pale flakes on dark mottle, which the
+        // user called uniform and artificial; the shots showed smooth ice cut by dark branching rifts. Judged bodies keep their look.
+        private const string RiftFrom = "2027-01-02T02:00";
+        private static void AddRifts(LandableWorldLook l, BodyScanDetail detail, double flux)
+        {
+            if (l.Style > 0 || l.Drift > 0 || l.Branch > 0 || l.CrackStyle > 0 || l.BrightAmt <= 0.05 || ConfirmedLooks.JudgedBefore(detail.BodyName, RiftFrom)) return;
+            var ice = l.Light;
+            double lum = Math.Max(1, (ice.R * 3 + ice.G * 6 + ice.B) / 10.0);
+            if (flux >= 0.75 && lum < 150) { double up = 165 / lum; ice = Tinted(ice, (up, up, up)); lum = 165; }   // well-lit ice read pale in the shots
+            int kind = Mix(StableHash(detail.BodyName + "#rifts")) % 3;
+            double rustScale = Math.Min(1.2, lum / 140);
+            l.Style = 4 + kind;
+            l.Light = ice; l.Dark = Tinted(ice, (0.86, 0.87, 0.88));
+            l.CrackCol = Tinted(ice, kind switch { 0 => (0.20, 0.29, 0.29), 1 => (0.18, 0.13, 0.13), _ => (0.26, 0.15, 0.18) });
+            l.Accent = Tinted(Color.FromRgb(118, 72, 44), (rustScale, rustScale, rustScale));
         }
 
         // Three icy looks from the 2026-12-30 shots, for airless, well-lit ice: veined about 3 in 10 (8 of 25 in that batch), blended grey 1 in 10, teal mottle 1 in 16.
