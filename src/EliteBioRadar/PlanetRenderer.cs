@@ -147,7 +147,7 @@ namespace EliteBioRadar
         // Rings are tinted from A stars up: the rocky rings of Qiedea JC-U d3-1 A 3 (A5 star) read cream-white and tan in game, lighter than their class colours.
         public const double RingTintMinK = 8000;   // an A9 (7712 K, Qiedea OS-T d3-2) had plain brown-tan rings
         // The coolest stars (L dwarfs, about 1500 K): the body is lit almost purely red and reads monochrome red-pink (real: Qiedea TU-M c8-0 B 1, an L6 star at 1521 K, 6 ls away).
-        public const double LowStarTintMaxK = 1990;   // 2026-11-26: was 1950; Qiedea GD-D a53-0 A (L0, 1967 K) lights its planets pink-red in person (A 4: dark maroon), and the app drew them grey. 2026-11-23: was 2100; Qiedea QJ-F a38-0 3 (M9, 2008 K) was plain white snow in game, while the L1 dwarfs at 1866 and 1879 K did tint pink-red. Before that 2400 (1800 before that): the L1 dwarfs of Qiedea DL-N c7-0 (1866 K) and ES-P c7-2 (1879 K) tint their bodies pink-red, but the very cool M dwarfs of YT-D b17-0 (2262 K) and SS-F b16-0 (2233 K) lit white icy bodies plain white in game
+        public const double LowStarTintMaxK = 2000;   // 2027-01-01: was 1990; the L dwarf C of Scheau Phoe RB-K b1-0 (1995 K) lit its planets deep maroon. 2026-11-26: was 1950; Qiedea GD-D a53-0 A (L0, 1967 K) lights its planets pink-red in person (A 4: dark maroon), and the app drew them grey. 2026-11-23: was 2100; Qiedea QJ-F a38-0 3 (M9, 2008 K) was plain white snow in game, while the L1 dwarfs at 1866 and 1879 K did tint pink-red. Before that 2400 (1800 before that): the L1 dwarfs of Qiedea DL-N c7-0 (1866 K) and ES-P c7-2 (1879 K) tint their bodies pink-red, but the very cool M dwarfs of YT-D b17-0 (2262 K) and SS-F b16-0 (2233 K) lit white icy bodies plain white in game
 
         public static (double r, double g, double b) StarLightTint(double kelvin)
         {
@@ -406,6 +406,22 @@ namespace EliteBioRadar
                 l.Haze = Math.Clamp(0.75 + 0.15 * Math.Log10(detail.SurfacePressure / 400.0), 0.5, 0.9);
         }
 
+        // Ground under a warm L dwarf is deep maroon in game whatever its class (Scheau Phoe RB-K b1-0 C 1, C 3 and C 4): the star tint at a little over half
+        // brightness, icy ground redder still. Rocky ice has had a version of this since Hypoae Ain ZO-V b29-2 B 1. A body marked RIGHT keeps its look.
+        private const string MaroonFrom = "2027-01-02T03:00";
+        private const double MaroonMinK = 1900;   // the shots behind this are of 1979 and 1995 K stars; cooler L dwarfs keep the looks tuned from their own shots
+        private static void AddMaroonLight(LandableWorldLook l, BodyScanDetail detail, string iconCode, double starK)
+        {
+            if (l.GameLit || ConfirmedLooks.RightBefore(detail.BodyName, MaroonFrom)) return;
+            ApplyStarTint(l, starK);   // does nothing to a look that already carries the red light
+            // To a set brightness, not a share of the starting colour: the shots read about the same whatever the ground (a pale pick was drawn twice too bright).
+            double k = Math.Min(1.0, 66.0 / Math.Max(1, (l.Light.R * 3 + l.Light.G * 6 + l.Light.B) / 10.0));
+            (double, double, double) m = iconCode == "ICY" ? (k, k * 0.77, k * 0.77) : (k, k, k);
+            l.Light = Tinted(l.Light, m); l.Dark = Tinted(l.Dark, m); l.Accent = Tinted(l.Accent, m); l.Bright = Tinted(l.Bright, m); l.Ice = Tinted(l.Ice, m);
+            if (l.RegionAmt > 0) l.Region = Tinted(l.Region, m);
+            l.Pretinted = true;
+        }
+
         // The look for a landable-world body, tinted by the colour of its star when the star is hot (see StarLightTint).
         public static LandableWorldLook GetLandableWorldLook(BodyScanDetail detail, string iconCode = "HMC", double starK = 0, double starDistM = 0, double starFlux = 0)
         {
@@ -429,6 +445,8 @@ namespace EliteBioRadar
             if (iconCode == "HMC") AddMutedHotMetal(look, detail, starK);
             ApplySeenLook(look, detail.BodyName);
             if (iconCode == "HMC" && !ConfirmedLooks.JudgedBefore(detail.BodyName, StudyFrom)) LeanBrown(look, detail);
+            bool coolStar = starK >= MaroonMinK && starK < LowStarTintMaxK;
+            if (coolStar && iconCode is "HMC" or "RBD" or "ICY") AddMaroonLight(look, detail, iconCode, starK);
             ApplyStarTint(look, starK);
             if (detail.LitByTts && starK >= LowStarTintMaxK && !look.GameLit)
             {
@@ -445,8 +463,8 @@ namespace EliteBioRadar
             if (iconCode == "ICY") AddDriftIce(look, detail);
             if (iconCode == "ICY") AddBranchingPatches(look, detail);
             if (studyIce) TrimTan(look, detail);
-            if (studyIce) AddShotStyle(look, detail, starFlux);
-            if (iconCode is "ICY" or "RIB") AddRifts(look, detail, starFlux);
+            if (studyIce && !(coolStar && look.Pretinted)) AddShotStyle(look, detail, starFlux);   // its fixed colours would paint over the red light
+            if (iconCode is "ICY" or "RIB") AddRifts(look, detail, coolStar ? 0 : starFlux);   // no lift to pale ice under a red dwarf
             return look;
         }
 
@@ -751,7 +769,7 @@ namespace EliteBioRadar
         private static readonly HashSet<string> MetalKeep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Qiedea IY-N c8-1 A 2", "Qiedea NK-R c7-4 3", "Qiedea TA-U d4-50 AB 1", "Qiedea YM-Q d6-27 C 2" };   // RIGHT hot airless high-metal bodies that keep their look (filled from the LookHarness check)
         private static void AddMutedHotMetal(LandableWorldLook l, BodyScanDetail detail, double starK)
         {
-            if (detail.SurfaceTemperature < 500 || detail.SurfacePressure >= 1.0 || starK >= StarTintMinK || MetalKeep.Contains(detail.BodyName ?? "")) return;
+            if (detail.SurfaceTemperature < 500 || detail.SurfacePressure >= 1.0 || starK >= StarTintMinK || (starK >= MaroonMinK && starK < LowStarTintMaxK && !ConfirmedLooks.RightBefore(detail.BodyName, MaroonFrom)) || MetalKeep.Contains(detail.BodyName ?? "")) return;
             Color rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
             int hash = StableHash(detail.BodyName);
             switch ((hash >> 6) % 5)

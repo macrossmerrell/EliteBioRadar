@@ -911,6 +911,17 @@ namespace EliteBioRadar
                 var stars = all.Where(x => x.IsStar).ToList();
                 if (primary != null && !stars.Any(x => x.BodyID == primary.BodyID)) stars.Add(primary);
                 stars = stars.Where(x => x.SurfaceTemperature > 0 && (x.Radius > 0 || x.AbsoluteMagnitude != 0)).ToList();
+                // T and Y dwarfs give little visible light in game: where a real star delivers a usable share of its own full light, that star lights the body, although the
+                // dwarf's bolometric brightness up close would win on flux (Scheau Phoe AO-G b3-1 B 4 and B 5 orbit a T dwarf and were lit
+                // by the M star 427 Ls away, which gives them 8 times its full light). Farther out the dwarf still does it (GP-E b4-1 B 1, M star at 0.002, mauve; Qiedea TA-G b17-2 B 3, at 0.0003, red).
+                static bool IsDimDwarf(BodyScanDetail s) => s.StarType is "T" or "Y";
+                bool realStarReaches = stars.Any(s =>
+                {
+                    if (IsDimDwarf(s) || s.StarType == "L" || s.AbsoluteMagnitude == 0) return false;
+                    double au = Math.Abs(d.DistanceFromArrivalLS - s.DistanceFromArrivalLS) * 299792458.0 / 1.496e11, l = Math.Pow(10, (4.83 - s.AbsoluteMagnitude) / 2.5);
+                    return au > 0 && l / (au * au) / (0.011 * Math.Pow(l / 0.48, 0.6)) >= 0.02;
+                });
+                if (realStarReaches) stars.RemoveAll(IsDimDwarf);
                 if (stars.Count == 0) return (primary?.SurfaceTemperature ?? 0, 0, 0, 0);
 
                 // The star this body really orbits, and its orbit round it (the planet's, for a moon).
