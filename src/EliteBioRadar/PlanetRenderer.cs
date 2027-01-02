@@ -2459,6 +2459,15 @@ namespace EliteBioRadar
         // maroon) so those pick a variant from the body name.
         public static GasGiantLook GetGasGiantLook(BodyScanDetail detail, string iconCode)
         {
+            var look = PickGasGiantLook(detail, iconCode);
+            // 2027-01-01: Class I giants not marked right before it take one of two styles drawn from game shots. The very cold blue ones (under 75 K) keep theirs.
+            if (iconCode == "GG1" && (detail.SurfaceTemperature <= 0 || detail.SurfaceTemperature >= 75) && !ConfirmedLooks.RightBefore(detail.BodyName, "2027-01-02T08:00"))
+                look.BandStyle = 1 + (int)((uint)Mix(StableHash(detail.BodyName + "#bands")) % 2);
+            return look;
+        }
+
+        private static GasGiantLook PickGasGiantLook(BodyScanDetail detail, string iconCode)
+        {
             int hash = StableHash(detail.BodyName);
             double seed = (hash % 5000) / 100.0 + 1.0;
             bool variantB = ((hash >> 8) & 1) == 1 || detail.BodyName == "Qiedea YM-Q d6-27 ABC 1" || detail.BodyName == "Soul Sector NS-U c2-6 5";   // NS-U c2-6 5 (Class IV, 946 K, 12-06) was dark red-brown with brown rings in game   // 2026-11-29: ABC 1 (Class IV, 842 K) was the maroon-brown banded look in game

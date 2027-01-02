@@ -26,7 +26,7 @@ float  Turb      : register(c11); // 0..1.5 turbulence / swirl strength
 float  StormAmt  : register(c12); // 0..1
 float3 LightDir  : register(c13); // normalized, view space (x right, y up, z toward viewer)
 float  Contrast  : register(c14); // 0..1.2 band contrast (cloudless classes are low)
-float  BigStorm  : register(c15); // 0 = none, 1 = one large swirling Great-Red-Spot style storm
+float  BigStorm  : register(c15); // 0 = none, 1 = one large Great-Red-Spot style oval
 float  Tilt      : register(c16); // radians; real giants' bands run visibly diagonal
 float  Pitch     : register(c17); // radians about the horizontal axis; ~1.4 = viewed nearly pole-on
 float  Soft      : register(c18); // 0..1 softer, broader streaks (the fine noise sampled at a lower frequency so it stops aliasing into dots and stripes)
@@ -124,7 +124,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         float sLon0 = h.y * TAU;
         float big   = (i == 0) ? 1.0 : 0.0;
         float size  = big > 0.5 ? 0.30 : (0.055 + h.z * 0.11);
-        float ax = size, ay = size * (big > 0.5 ? 0.55 : 0.85);
+        float ax = size * 1.45, ay = size * (big > 0.5 ? 0.50 : 0.62);
         float exists = big > 0.5 ? BigStorm : step(0.80 - 0.62 * StormAmt, frac(h.z * 7.3));
 
         float d = (lon - Time * WindSpeed(sLat)) - sLon0;
@@ -133,33 +133,15 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         float dy = (lat - sLat) / ay;
         float rr = sqrt(dx * dx + dy * dy);
 
-        // Wider footprint than the core so spiral arms trail out past the oval.
+        // Soft lens-shaped ovals drawn out along the band, with a faint wake. No spiral arms or eyes: the game has none.
         float reach = smoothstep(1.55, 0.50, rr);
-        float inner = smoothstep(1.0, 0.45, rr);
-        float rim   = smoothstep(0.55, 0.85, rr) * smoothstep(1.12, 0.92, rr);
+        float inner = smoothstep(1.15, 0.30, rr);
         float dark  = step(0.5, frac(h.y * 5.7));
-        float3 tone = dark > 0.5 ? Col4.rgb : lerp(Col3.rgb, float3(1.0, 1.0, 1.0), 0.55);
-
-        // Cyclonic swirl: the twist grows toward the eye, direction flips with hemisphere,
-        // and the whole pattern turns slowly with time.
-        float hemi  = sLat >= 0.0 ? 1.0 : -1.0;
-        float twist = (1.6 - rr) * (3.2 + h.z * 2.0) * hemi;
-        float spin  = Time * 0.22 * hemi;
-        float ang   = atan2(dy, dx);
-        float arms  = big > 0.5 ? 2.0 : 3.0;
-        float spiral = 0.5 + 0.5 * sin(arms * (ang + twist - spin));
-        // Noise sampled in the twisted frame gives wispy, curved cloud streaks.
-        float cs = cos(twist - spin), sn = sin(twist - spin);
-        float2 rot = float2(dx * cs - dy * sn, dx * sn + dy * cs);
-        float wisp = Tex(rot * 0.9 + i * 0.37 + Seed).x;
-        float swirlTex = saturate(spiral * 0.65 + wisp * 0.55);
-
+        float3 tone = dark > 0.5 ? Col4.rgb : lerp(Col3.rgb, float3(1.0, 1.0, 1.0), 0.40);
+        float wisp = Tex(float2(dx * 0.35, dy * 1.4) + i * 0.37 + Seed).x;   // stretched east-west
         float amt = exists;
-        float body = inner * lerp(0.55, 1.0, swirlTex);
-        col = lerp(col, tone, body * amt * 0.80);
-        // Dark spiral arms trailing into the surrounding clouds.
-        col = lerp(col, Col4.rgb, reach * (1.0 - inner) * spiral * wisp * amt * 0.45);
-        col *= 1.0 - rim * amt * 0.22;
+        col = lerp(col, tone, inner * lerp(0.45, 1.0, wisp) * amt * 0.72);
+        col = lerp(col, Col4.rgb, reach * (1.0 - inner) * wisp * amt * 0.25);
     }
 
     // Lighting: wrapped diffuse so the night side stays readable, plus limb darkening.

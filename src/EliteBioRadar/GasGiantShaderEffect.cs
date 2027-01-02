@@ -13,6 +13,7 @@ namespace EliteBioRadar
         public Color C0, C1, C2, C3, Band4, Glow;
         public double BandCount, Turb, StormAmt, BigStorm, Contrast, Tilt, Pitch, Seed;
         public double Soft;   // 0..1: softer, broader streaks (see GasGiant.fx)
+        public int BandStyle;   // 1 or 2 = drawn by Shaders\GasBands.fx instead of GasGiant.fx
     }
 
     // GPU gas giant surface (Shaders\GasGiant.fx, compiled to GasGiant.ps). Applied to a plain

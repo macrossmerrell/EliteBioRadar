@@ -73,8 +73,8 @@ namespace EliteBioRadar
                     (scene.Cx, scene.Cy, planetR) = PlanetRenderer.GetGasGiantSphere(d, w, h);
                     var ggLook = PlanetRenderer.GetGasGiantLook(d, iconCode);
                     PlanetRenderer.ApplyGasGiantRedDwarfLight(ggLook, d, iconCode, starK, starFlux);
-                    var e = GasGiantShaderEffect.Create(ggLook, new Point(scene.Cx / w, scene.Cy / h), new Point(planetR / w, planetR / h));
-                    Clock(e, GasGiantShaderEffect.TimeProperty);
+                    System.Windows.Media.Effects.ShaderEffect e = ggLook.BandStyle > 0 ? GasBandsShaderEffect.Create(ggLook, new Point(scene.Cx / w, scene.Cy / h), new Point(planetR / w, planetR / h)) : GasGiantShaderEffect.Create(ggLook, new Point(scene.Cx / w, scene.Cy / h), new Point(planetR / w, planetR / h));
+                    Clock(e, ggLook.BandStyle > 0 ? GasBandsShaderEffect.TimeProperty : GasGiantShaderEffect.TimeProperty);
                     planet = Host(e);
                 }
                 else

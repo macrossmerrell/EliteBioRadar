@@ -42,7 +42,7 @@ float  SmudgeAmt    : register(c28);  // 0..1 large soft dark smudges with clump
 float4 SmudgeCol    : register(c29);  // smudge tone
 float  RimAmt       : register(c30);  // limb glow strength, 1 = normal
 float  SmudgeJag    : register(c31);  // 0..1 crumbly, hard-edged smudge outlines instead of soft feathered ones (pastel decks)
-float  CloudStyle : register(c32);    // 1 = broken puffy cloud and lumpy storms as in game shots (2026-12-28); 0 = the earlier smooth clouds and spiral storms
+float  CloudStyle : register(c32);    // 1 = broken puffy cloud and lumpy storms as in game shots (2026-12-28); 0 = the earlier smooth clouds and soft oval storms
 
 static const float PI  = 3.14159265;
 static const float TAU = 6.28318531;
@@ -200,7 +200,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
     float shade = saturate(toward - puffy) * cover * CloudStyle;
     float relief = (puffy - toward) * cover * CloudStyle;
 
-    // Cyclones: white spiral storms with a dark eye, riding the same wind.
+    // Cyclones: soft storms riding the same wind.
     float cyc = 0.0, eye = 0.0;
     for (int i = 0; i < 12; i++)
     {
@@ -216,15 +216,12 @@ float4 main(float2 uv : TEXCOORD0) : COLOR0
         float rr = sqrt(dx * dx + dy * dy);
 
         float hemi = sLat >= 0.0 ? 1.0 : -1.0;
-        float twist = (1.8 - rr) * 3.6 * hemi;
-        float a = atan2(dy, dx);
-        float spiral = 0.5 + 0.5 * sin(2.0 * (a + twist - Time * 0.25 * hemi));
-        float cs = cos(twist), sn = sin(twist);
-        float wisp = Tex(float2(dx * cs - dy * sn, dx * sn + dy * cs) * 0.8 + i * 0.37 + Seed).x;
-        float body = smoothstep(1.55, 0.25, rr) * (0.50 + 0.50 * saturate(spiral * 0.6 + wisp * 0.55));
-        float eyeHere = smoothstep(0.22, 0.0, rr);
+        // The earlier smooth cloud's storm: a soft oval, no spiral arms or eye (the game has neither).
+        float wisp = Tex(float2(dx * 0.5, dy * 1.1) * 0.8 + i * 0.37 + Seed).x;
+        float body = smoothstep(1.55, 0.25, length(float2(dx * 0.75, dy * 1.2))) * (0.55 + 0.45 * wisp);
+        float eyeHere = 0.0;
         // The newer storm: a soft dense core with a small eye, its edge breaking into puffs, turned a little rather than wound into arms.
-        float tw = rr * 1.3 * hemi;
+        float tw = 0.35 * hemi;   // a slight lean, not wound
         float2 sq = float2(dx * cos(tw) - dy * sin(tw), dx * sin(tw) + dy * cos(tw));
         float lump = Tex(float2(dx, dy) * 0.16 + i * 0.37 + Seed).x - 0.5;
         float grain = Tex(sq * 0.42 + i * 0.61).y * 0.6 + Tex(sq * 0.80 + i * 0.23).z * 0.4;
